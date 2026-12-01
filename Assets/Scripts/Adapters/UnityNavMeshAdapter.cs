@@ -23,7 +23,7 @@ namespace Adapters
             return false;
         }
 
-        public int CalculatePath(Vector3 from, Vector3 to, Vector3[] corners)
+        public int CalculatePath(Vector3 from, Vector3 to, Vector3[] corners, bool requireComplete = false)
         {
             if (corners == null || corners.Length == 0)
                 return 0;
@@ -34,7 +34,8 @@ namespace Adapters
                 return 0;
 
             if (!NavMesh.CalculatePath(fromHit.position, toHit.position, NavMesh.AllAreas, _path)
-                || _path.status == NavMeshPathStatus.PathInvalid)
+                || _path.status == NavMeshPathStatus.PathInvalid
+                || (requireComplete && _path.status != NavMeshPathStatus.PathComplete))
                 return 0;
 
             return _path.GetCornersNonAlloc(corners);

@@ -62,6 +62,11 @@ recalculate damage, armor or eligibility.
 
 ## Entry points
 
+The hideout cleaner uses the scene model's initial floor position as its charging dock.
+Place a CleanerRobotView on the model root and assign ordered floor markers in Stops.
+The session snapshots their positions on start. Unreachable cleaning stops are skipped;
+an unreachable dock is retried before charging can start.
+
 Main menu, hideout, direct raid and test scenes all converge on the same App/Session composition.
 Scene-specific bootstrap code may select launch options, but cannot create alternate gameplay
 rules or hidden state.

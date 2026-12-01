@@ -108,6 +108,8 @@ namespace Editor
             Field("Projectiles", state.Projectiles.Count);
             Field("Grenades", state.Grenades.Count);
             Field("Bots", state.Bots.Count);
+            if (state.Cleaner != null)
+                Field("Cleaner", $"{state.Cleaner.RouteMode} · {state.Cleaner.Phase} · {state.Cleaner.Position} · {state.Cleaner.Remaining:F1}s");
             Field("Ground Items", state.GroundItems.Count);
             EditorGUILayout.Space(4);
         }

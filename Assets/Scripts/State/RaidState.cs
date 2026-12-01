@@ -4,6 +4,7 @@ namespace State
 {
     public class RaidState
     {
+        public CleanerRobotState Cleaner;
         public float ElapsedTime;
 
         // Raid clock (M1.2). Seconds the player has before RaidTimerSystem KIAs them.

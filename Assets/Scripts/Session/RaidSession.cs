@@ -73,6 +73,8 @@ namespace Session
             PlayerSpawnSystem.SpawnPlayer(
                 RaidState, spawnPos, _eventBuffer, LevelState.LevelId, playerMaxHp);
             SpawnFromScenePoints();
+            if (LevelState.LevelId == "hideout")
+                RaidState.Cleaner = Object.FindFirstObjectByType<View.CleanerRobotView>()?.Bind(_navMeshAdapter);
             SpawnActiveQuestItems();
             // SpawnTestGroundItems();
             // SpawnTestBots();
@@ -745,6 +747,7 @@ namespace Session
             StaminaSystem.Tick(RaidState, in context);
             RollSystem.Tick(RaidState, in context);
             MovementSystem.Tick(RaidState, in context);
+            CleanerRobotSystem.Tick(RaidState.Cleaner, context.NavMesh, context.DeltaTime);
             LootSystem.UpdateWorkbenchInteractionZones(RaidState);
             WeaponSyncSystem.Tick(RaidState, in context);
             WeaponEquipSystem.Tick(RaidState, in context);

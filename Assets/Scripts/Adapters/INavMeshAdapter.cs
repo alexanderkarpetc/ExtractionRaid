@@ -11,6 +11,6 @@ namespace Adapters
         /// its corners (including both endpoints) into <paramref name="corners"/>.
         /// Returns the corner count, capped at the buffer length; 0 means no path exists.
         /// </summary>
-        int CalculatePath(Vector3 from, Vector3 to, Vector3[] corners);
+        int CalculatePath(Vector3 from, Vector3 to, Vector3[] corners, bool requireComplete = false);
     }
 }
