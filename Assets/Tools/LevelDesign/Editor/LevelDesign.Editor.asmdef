@@ -2,6 +2,6 @@
     "name": "LevelDesign.Editor",
     "rootNamespace": "LevelDesign.Editor",
     "includePlatforms": ["Editor"],
-    "references": [],
+    "references": ["Unity.RenderPipelines.Universal.Runtime", "Unity.RenderPipelines.Core.Runtime"],
     "autoReferenced": true
 }

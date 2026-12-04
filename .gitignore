@@ -61,6 +61,9 @@ sysinfo.txt
 *.unitypackage
 
 # Crashlytics generated file
+/MapCaptures/
+/AssetCatalog/.export.lock
+/AssetCatalog/.stage-*/
 crashlytics-build.properties
 
 # Packed Addressables
