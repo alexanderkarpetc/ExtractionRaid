@@ -4,6 +4,7 @@ using NUnit.Framework;
 using UnityEditor;
 using UnityEngine;
 using UnityEngine.Rendering;
+using UnityEngine.SceneManagement;
 using Object = UnityEngine.Object;
 
 namespace LevelDesign.Editor.Tests
@@ -31,33 +32,53 @@ namespace LevelDesign.Editor.Tests
 
         [TestCase(true)]
         [TestCase(false)]
-        public void SharedReferenceContainsOnlyTheCompletedBundle(bool overview)
+        public void LoadOverviewRestoresGridAndAvailableRenderSettings(bool legacy)
         {
-            string root = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N"));
-            var source = Directory.CreateDirectory(Path.Combine(root, "capture")).FullName;
+            string source = Directory.CreateDirectory(Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N"))).FullName;
+            var window = ScriptableObject.CreateInstance<MapCaptureWindow>();
+            var image = new Texture2D(4096, 32);
+            var scene = SceneManager.GetActiveScene();
+            string originalName = scene.name;
             try
             {
-                var layout = new MapCaptureLayout(new Rect(0, 0, 100, 100), 8, "Assets/Scenes/Level_01.unity");
-                layout.sectorSize = 100;
-                layout.sectorId = overview ? "" : "D1";
+                if (string.IsNullOrEmpty(originalName)) scene.name = "MapOverviewTest";
+                var layout = new MapCaptureLayout(new Rect(-16, 23, 128, 1), 4096,
+                    string.IsNullOrEmpty(scene.path) ? scene.name : scene.path);
+                layout.sectorSize = 8;
+                layout.hasRenderSettings = !legacy;
+                layout.layerMask = 123;
+                layout.disableSceneFog = false;
+                var settings = new SerializedObject(window);
+                int originalMask = settings.FindProperty("layers").intValue;
+                bool originalFog = settings.FindProperty("disableSceneFog").boolValue;
+                File.WriteAllBytes(Path.Combine(source, "map.png"), image.EncodeToPNG());
                 File.WriteAllText(Path.Combine(source, "map.json"), JsonUtility.ToJson(layout));
-                File.WriteAllBytes(Path.Combine(source, "map.png"), new byte[] { 1, 2 });
-                File.WriteAllText(Path.Combine(source, "notes.txt"), "local");
-                string refs = Path.Combine(root, "References");
-                if (overview)
-                {
-                    Assert.Throws<FileNotFoundException>(() => MapCapture.ShareExport(source, refs));
-                    Assert.That(Directory.GetFileSystemEntries(Path.Combine(refs, "Level_01")), Is.Empty);
-                    File.WriteAllText(Path.Combine(source, "sectors.svg"), "<svg/>");
-                }
-                string shared = MapCapture.ShareExport(source, refs);
-                Assert.That(shared, Is.EqualTo(Path.Combine(refs, "Level_01", "capture")));
-                Assert.That(File.Exists(Path.Combine(shared, "sectors.svg")), Is.EqualTo(overview));
-                Assert.That(File.Exists(Path.Combine(shared, "notes.txt")), Is.False);
-                Assert.That(File.ReadAllBytes(Path.Combine(shared, "map.png")), Is.EqualTo(new byte[] { 1, 2 }));
-                Assert.Throws<IOException>(() => MapCapture.ShareExport(source, refs));
+                window.LoadOverview(source);
+                settings.Update();
+                Assert.That(settings.FindProperty("minXZ").vector2Value, Is.EqualTo(new Vector2(-16, 23)));
+                Assert.That(settings.FindProperty("maxXZ").vector2Value, Is.EqualTo(new Vector2(112, 24)));
+                Assert.That(settings.FindProperty("sectorSize").floatValue, Is.EqualTo(8));
+                Assert.That(settings.FindProperty("resolution").intValue, Is.EqualTo(4096));
+                Assert.That(settings.FindProperty("layers").intValue, Is.EqualTo(legacy ? originalMask : 123));
+                Assert.That(settings.FindProperty("disableSceneFog").boolValue, Is.EqualTo(legacy && originalFog));
+                layout.sectorId = "B2";
+                File.WriteAllText(Path.Combine(source, "map.json"), JsonUtility.ToJson(layout));
+                Assert.Throws<InvalidDataException>(() => window.LoadOverview(source));
             }
-            finally { Directory.Delete(root, true); }
+            finally
+            {
+                Object.DestroyImmediate(window);
+                Object.DestroyImmediate(image);
+                if (string.IsNullOrEmpty(originalName)) scene.name = originalName;
+                Directory.Delete(source, true);
+            }
+        }
+
+        [Test]
+        public void ExportsGoToTheSharedSceneFolder()
+        {
+            Assert.That(MapCapture.SceneFolder("Level_01"), Is.EqualTo(Path.GetFullPath(
+                Path.Combine(Application.dataPath, "../LevelDesign/References/Level_01"))));
         }
 
         [Test]
@@ -104,6 +125,73 @@ namespace LevelDesign.Editor.Tests
                 ((IDisposable)render).Dispose();
                 RenderPipelineManager.beginCameraRendering -= Observe;
                 Unsupported.SetRenderSettingsUseFogNoDirty(original);
+            }
+        }
+
+        [TestCase(1, -400, 150)]
+        [TestCase(2, -350, 150)]
+        [TestCase(3, -400, 100)]
+        [TestCase(4, -350, 100)]
+        public void SubsectorsUseTopLeftNumberingAndKeepTheirParentId(int part, float x, float z)
+        {
+            var grid = new MapSectorGrid(new Rect(-500, -500, 1000, 1000), 100);
+            const int b4 = 31;
+            Assert.That(grid.SubsectorId(b4, part), Is.EqualTo("B4-" + part));
+            Assert.That(grid.SubsectorBounds(b4, part), Is.EqualTo(new Rect(x, z, 50, 50)));
+            var capture = new MapCaptureLayout(grid.SubsectorBounds(b4, part), 4096, "fixture");
+            Assert.That(capture.width, Is.EqualTo(4096));
+            Assert.That(capture.height, Is.EqualTo(4096));
+            Assert.That(capture.maxX - capture.minX, Is.EqualTo(50));
+            Assert.Throws<ArgumentOutOfRangeException>(() => grid.SubsectorBounds(b4, 5));
+        }
+
+        [Test]
+        public void ClippedSectorSplitsIntoFourEqualRectangles()
+        {
+            var grid = new MapSectorGrid(new Rect(-10, 20, 130, 170), 100);
+            var parent = grid.Bounds(3);
+            float sum = 0;
+            for (int i = 1; i <= 4; i++)
+            {
+                var part = grid.SubsectorBounds(3, i);
+                Assert.That(part.size, Is.EqualTo(parent.size * 0.5f));
+                Assert.That(part.xMin, Is.GreaterThanOrEqualTo(parent.xMin));
+                Assert.That(part.yMin, Is.GreaterThanOrEqualTo(parent.yMin));
+                Assert.That(part.xMax, Is.LessThanOrEqualTo(parent.xMax));
+                Assert.That(part.yMax, Is.LessThanOrEqualTo(parent.yMax));
+                sum += part.width * part.height;
+            }
+            Assert.That(sum, Is.EqualTo(parent.width * parent.height));
+        }
+
+        [Test]
+        public void SubsectorExportIncludesParentAndWorldBounds()
+        {
+            var grid = new MapSectorGrid(new Rect(-500, -500, 1000, 1000), 100);
+            var layout = new MapCaptureLayout(grid.SubsectorBounds(3, 2), 64, "fixture")
+            {
+                sectorId = grid.SubsectorId(3, 2), parentSectorId = grid.Id(3),
+                subsectorIndex = 2, sectorSize = grid.Size
+            };
+            string folder = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N"));
+            var render = MapCapture.Render(layout, 0, _ => { }, image =>
+            {
+                string output = MapCapture.Save(folder, layout, image);
+                var saved = JsonUtility.FromJson<MapCaptureLayout>(File.ReadAllText(Path.Combine(output, "map.json")));
+                Assert.That(Path.GetFileName(output), Does.StartWith("Sector-D1-2-"));
+                Assert.That(saved.parentSectorId, Is.EqualTo("D1"));
+                Assert.That(saved.subsectorIndex, Is.EqualTo(2));
+                Assert.That(saved.minX, Is.EqualTo(-150));
+                Assert.That(saved.maxZ, Is.EqualTo(500));
+                Assert.That(saved.width, Is.EqualTo(64));
+                Assert.That(saved.sectorSize, Is.EqualTo(100));
+                Assert.That(saved.sectorId, Is.EqualTo("D1-2"));
+            }, true);
+            try { while (render.MoveNext()) { } }
+            finally
+            {
+                ((IDisposable)render).Dispose();
+                if (Directory.Exists(folder)) Directory.Delete(folder, true);
             }
         }
 

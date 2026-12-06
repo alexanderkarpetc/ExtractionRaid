@@ -14,7 +14,12 @@ namespace LevelDesign.Editor
     {
         public string scene;
         public string sectorId;
+        public string parentSectorId;
+        public int subsectorIndex;
         public float sectorSize;
+        public bool hasRenderSettings;
+        public int layerMask;
+        public bool disableSceneFog;
         public float minX, minZ, maxX, maxZ;
         public int width, height;
         public string pixelOrigin = "top-left";
@@ -49,40 +54,16 @@ namespace LevelDesign.Editor
     {
         public static string ReferenceRoot => Path.GetFullPath(Path.Combine(Application.dataPath, "../LevelDesign/References"));
 
-        public static string ShareExport(string exportFolder, string referenceRoot)
-        {
-            var source = new DirectoryInfo(exportFolder);
-            string metadata = Path.Combine(source.FullName, "map.json");
-            var layout = JsonUtility.FromJson<MapCaptureLayout>(File.ReadAllText(metadata));
-            string scene = Path.GetFileNameWithoutExtension(layout?.scene);
-            if (string.IsNullOrWhiteSpace(scene) || scene.TrimEnd(' ', '.') != scene ||
-                scene.IndexOfAny(Path.GetInvalidFileNameChars()) >= 0 || layout.width <= 0 || layout.height <= 0)
-                throw new InvalidDataException("Select a completed map export containing map.json and map.png.");
-
-            string parent = Directory.CreateDirectory(Path.Combine(referenceRoot, scene)).FullName;
-            string destination = Path.Combine(parent, source.Name);
-            if (Directory.Exists(destination)) throw new IOException("A reference with this export name already exists: " + destination);
-            string stage = Directory.CreateDirectory(Path.Combine(parent, ".sharing-" + Guid.NewGuid().ToString("N"))).FullName;
-            try
-            {
-                File.Copy(metadata, Path.Combine(stage, "map.json"));
-                File.Copy(Path.Combine(source.FullName, "map.png"), Path.Combine(stage, "map.png"));
-                string grid = Path.Combine(source.FullName, "sectors.svg");
-                if (File.Exists(grid) || (string.IsNullOrEmpty(layout.sectorId) && layout.sectorSize > 0))
-                    File.Copy(grid, Path.Combine(stage, "sectors.svg"));
-                Directory.Move(stage, destination);
-                return destination;
-            }
-            finally
-            {
-                if (Directory.Exists(stage)) Directory.Delete(stage, true);
-            }
-        }
+        public static string SceneFolder(string sceneName) =>
+            Path.Combine(ReferenceRoot, string.IsNullOrEmpty(sceneName) ? "Untitled" : sceneName);
 
         public static IEnumerator Render(MapCaptureLayout layout, int layers,
             Action<float> progress, Action<Texture2D> complete, bool disableSceneFog = false)
         {
             const int tileSize = 1024;
+            layout.hasRenderSettings = true;
+            layout.layerMask = layers;
+            layout.disableSceneFog = disableSceneFog;
             // Discard a border so screen-space sampling has neighbours at internal seams.
             const int border = 32;
             int tileWidth = Mathf.Min(tileSize, layout.width);

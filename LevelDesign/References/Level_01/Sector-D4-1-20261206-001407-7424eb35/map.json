@@ -1,0 +1,19 @@
+{
+    "scene": "Assets/Scenes/Level_01.unity",
+    "sectorId": "D4-1",
+    "parentSectorId": "D4",
+    "subsectorIndex": 1,
+    "sectorSize": 100.0,
+    "hasRenderSettings": true,
+    "layerMask": -289,
+    "disableSceneFog": true,
+    "minX": -73.8599853515625,
+    "minZ": -54.899993896484378,
+    "maxX": -23.8599853515625,
+    "maxZ": -4.899993896484375,
+    "width": 8192,
+    "height": 8192,
+    "pixelOrigin": "top-left",
+    "rightAxis": "+X",
+    "upAxis": "+Z"
+}

@@ -1,6 +1,292 @@
 {
     "entries": [
         {
+            "guid": "b6930c5d67cc47e42a024ccba82f7455",
+            "name": "AirCompressor_A",
+            "path": "Assets/Prefabs/Environment/Infrastructure/Industrial/AirCompressor_A.prefab",
+            "category": "Industrial",
+            "top": "previews/b6930c5d67cc47e42a024ccba82f7455-top-8F408A8BF6A1A2727CC33B85.png",
+            "angled": "previews/b6930c5d67cc47e42a024ccba82f7455-angled-4BA27789665CFF7FB19DD831.png",
+            "sizeMeters": {
+                "x": 2.0593888759613039,
+                "y": 1.5515943765640259,
+                "z": 1.100221872329712
+            }
+        },
+        {
+            "guid": "ad7b6fba48c9e614baa35ba039fb3ef8",
+            "name": "ER_ShippingBox_A",
+            "path": "Assets/Prefabs/Environment/Props/Containers/ER_ShippingBox_A.prefab",
+            "category": "Containers",
+            "top": "previews/ad7b6fba48c9e614baa35ba039fb3ef8-top-A882A9A09ED25236ACB4D5D9.png",
+            "angled": "previews/ad7b6fba48c9e614baa35ba039fb3ef8-angled-FD3645C108DD06662DDFD334.png",
+            "sizeMeters": {
+                "x": 0.962890625,
+                "y": 0.9726561903953552,
+                "z": 0.998046875
+            }
+        },
+        {
+            "guid": "d5eb5476b13149a4f957d3bfb9e745ee",
+            "name": "ER_ShippingBox_B",
+            "path": "Assets/Prefabs/Environment/Props/Containers/ER_ShippingBox_B.prefab",
+            "category": "Containers",
+            "top": "previews/d5eb5476b13149a4f957d3bfb9e745ee-top-47CD99285BE81403C6FC7FF6.png",
+            "angled": "previews/d5eb5476b13149a4f957d3bfb9e745ee-angled-2C041D030BEFCECA5D7D0B27.png",
+            "sizeMeters": {
+                "x": 1.2428534030914307,
+                "y": 0.5629215240478516,
+                "z": 1.5025432109832764
+            }
+        },
+        {
+            "guid": "a81a92662b540384984285a3de80790d",
+            "name": "ER_ShippingBox_C",
+            "path": "Assets/Prefabs/Environment/Props/Containers/ER_ShippingBox_C.prefab",
+            "category": "Containers",
+            "top": "previews/a81a92662b540384984285a3de80790d-top-AE532C908F3B6272DB46A513.png",
+            "angled": "previews/a81a92662b540384984285a3de80790d-angled-5DCA0B9274625F17F2D461A5.png",
+            "sizeMeters": {
+                "x": 0.87890625,
+                "y": 0.7011717557907105,
+                "z": 0.998046875
+            }
+        },
+        {
+            "guid": "fae3f3b698f3ca346a2d59245b201b7d",
+            "name": "ER_ShippingBox_D",
+            "path": "Assets/Prefabs/Environment/Props/Containers/ER_ShippingBox_D.prefab",
+            "category": "Containers",
+            "top": "previews/fae3f3b698f3ca346a2d59245b201b7d-top-D713F0F1F3CE5F368B473288.png",
+            "angled": "previews/fae3f3b698f3ca346a2d59245b201b7d-angled-A461C39AA446BD9A0CB398AC.png",
+            "sizeMeters": {
+                "x": 0.9980471730232239,
+                "y": 0.544921875,
+                "z": 0.7871096134185791
+            }
+        },
+        {
+            "guid": "dca5e5e6f738d5841b6bd8e4aeaae8d0",
+            "name": "ER_ShippingContainer_A",
+            "path": "Assets/Prefabs/Environment/Props/Containers/ER_ShippingContainer_A.prefab",
+            "category": "Containers",
+            "top": "previews/dca5e5e6f738d5841b6bd8e4aeaae8d0-top-45F8003F8211898B037A05D2.png",
+            "angled": "previews/dca5e5e6f738d5841b6bd8e4aeaae8d0-angled-8098305F2E9D75F217876B28.png",
+            "sizeMeters": {
+                "x": 4.990234375,
+                "y": 2.451172113418579,
+                "z": 2.451171636581421
+            }
+        },
+        {
+            "guid": "fe41e4eff9016334c8910a43c6da20b1",
+            "name": "ER_ShippingContainer_Blue_A",
+            "path": "Assets/Prefabs/Environment/Props/Containers/ER_ShippingContainer_Blue_A.prefab",
+            "category": "Containers",
+            "top": "previews/fe41e4eff9016334c8910a43c6da20b1-top-655155A6AD17A633A2F413C4.png",
+            "angled": "previews/fe41e4eff9016334c8910a43c6da20b1-angled-E7C68019D3B39579498D5716.png",
+            "sizeMeters": {
+                "x": 4.9673662185668949,
+                "y": 2.475039482116699,
+                "z": 2.4179694652557375
+            }
+        },
+        {
+            "guid": "9ad831e6212a91f4b913d8ffa0c6ae97",
+            "name": "ER_ShippingContainer_Blue_B",
+            "path": "Assets/Prefabs/Environment/Props/Containers/ER_ShippingContainer_Blue_B.prefab",
+            "category": "Containers",
+            "top": "previews/9ad831e6212a91f4b913d8ffa0c6ae97-top-10E8300E5B99FEA999C39343.png",
+            "angled": "previews/9ad831e6212a91f4b913d8ffa0c6ae97-angled-16C8027836C45921328BCE86.png",
+            "sizeMeters": {
+                "x": 4.9673662185668949,
+                "y": 2.475039482116699,
+                "z": 2.4179694652557375
+            }
+        },
+        {
+            "guid": "218211a435d37dd43b5228ae34b66237",
+            "name": "ER_ShippingContainer_Gray_A",
+            "path": "Assets/Prefabs/Environment/Props/Containers/ER_ShippingContainer_Gray_A.prefab",
+            "category": "Containers",
+            "top": "previews/218211a435d37dd43b5228ae34b66237-top-CB4FD03FECDA7AD7DD64FC62.png",
+            "angled": "previews/218211a435d37dd43b5228ae34b66237-angled-F96B0B2C6FC19CE7666CA873.png",
+            "sizeMeters": {
+                "x": 4.990234375,
+                "y": 2.451172113418579,
+                "z": 2.451171636581421
+            }
+        },
+        {
+            "guid": "6f25712516b89cc4784ed0131228ed0f",
+            "name": "ER_ShippingContainer_Green_A",
+            "path": "Assets/Prefabs/Environment/Props/Containers/ER_ShippingContainer_Green_A.prefab",
+            "category": "Containers",
+            "top": "previews/6f25712516b89cc4784ed0131228ed0f-top-B5FB9D6EC3B89970D280408B.png",
+            "angled": "previews/6f25712516b89cc4784ed0131228ed0f-angled-6F4AECCEC77AE1FE8CD893F1.png",
+            "sizeMeters": {
+                "x": 4.990234375,
+                "y": 2.451172113418579,
+                "z": 2.451171636581421
+            }
+        },
+        {
+            "guid": "5af7babff026ca9468d667bbe07bdbaf",
+            "name": "ER_ShippingContainer_Orange_A",
+            "path": "Assets/Prefabs/Environment/Props/Containers/ER_ShippingContainer_Orange_A.prefab",
+            "category": "Containers",
+            "top": "previews/5af7babff026ca9468d667bbe07bdbaf-top-A9A3F7E41926C761FD742A49.png",
+            "angled": "previews/5af7babff026ca9468d667bbe07bdbaf-angled-38478E3468D01BD0848113F6.png",
+            "sizeMeters": {
+                "x": 4.990234375,
+                "y": 2.451172113418579,
+                "z": 2.451171636581421
+            }
+        },
+        {
+            "guid": "bcd484eb07e2f814daac81f58dcc7f93",
+            "name": "ER_ShippingContainer_Red_A",
+            "path": "Assets/Prefabs/Environment/Props/Containers/ER_ShippingContainer_Red_A.prefab",
+            "category": "Containers",
+            "top": "previews/bcd484eb07e2f814daac81f58dcc7f93-top-177EAC37B8FC1787017368E4.png",
+            "angled": "previews/bcd484eb07e2f814daac81f58dcc7f93-angled-D5171FF5FA8D3DA891C2498E.png",
+            "sizeMeters": {
+                "x": 4.990234375,
+                "y": 2.451172113418579,
+                "z": 2.451171636581421
+            }
+        },
+        {
+            "guid": "eb84485035e0d8f43ad78ba11c87e3dd",
+            "name": "ER_WoodenBox_A",
+            "path": "Assets/Prefabs/Environment/Props/Containers/ER_WoodenBox_A.prefab",
+            "category": "Containers",
+            "top": "previews/eb84485035e0d8f43ad78ba11c87e3dd-top-DEBF86D5EC1F161A5DFC9CE6.png",
+            "angled": "previews/eb84485035e0d8f43ad78ba11c87e3dd-angled-0F06D0CC6155886A055DE4B4.png",
+            "sizeMeters": {
+                "x": 0.916015625,
+                "y": 0.9277343153953552,
+                "z": 0.998046875
+            }
+        },
+        {
+            "guid": "e995fa621ae12b449b67a6e21e6d9e2b",
+            "name": "ER_WoodenBox_B",
+            "path": "Assets/Prefabs/Environment/Props/Containers/ER_WoodenBox_B.prefab",
+            "category": "Containers",
+            "top": "previews/e995fa621ae12b449b67a6e21e6d9e2b-top-667202D75E4189E6E91A320A.png",
+            "angled": "previews/e995fa621ae12b449b67a6e21e6d9e2b-angled-A5F526EA01B0A8F86890D562.png",
+            "sizeMeters": {
+                "x": 1.9960941076278687,
+                "y": 0.8593751788139343,
+                "z": 1.2226566076278687
+            }
+        },
+        {
+            "guid": "027943de190d4334aae8e2fcb9acd9a2",
+            "name": "ER_WoodenBox_C",
+            "path": "Assets/Prefabs/Environment/Props/Containers/ER_WoodenBox_C.prefab",
+            "category": "Containers",
+            "top": "previews/027943de190d4334aae8e2fcb9acd9a2-top-5D79C8033295FCDDFBBAAE26.png",
+            "angled": "previews/027943de190d4334aae8e2fcb9acd9a2-angled-CC1756EAF504DA57305FE81F.png",
+            "sizeMeters": {
+                "x": 0.990234375,
+                "y": 0.7998047471046448,
+                "z": 0.998046875
+            }
+        },
+        {
+            "guid": "e3505991adb704d4a846e31aa3861bc7",
+            "name": "ER_WoodenBox_D",
+            "path": "Assets/Prefabs/Environment/Props/Containers/ER_WoodenBox_D.prefab",
+            "category": "Containers",
+            "top": "previews/e3505991adb704d4a846e31aa3861bc7-top-04A070BF0ACE4117A0B81B9F.png",
+            "angled": "previews/e3505991adb704d4a846e31aa3861bc7-angled-4EF5B55215858E254627ED71.png",
+            "sizeMeters": {
+                "x": 1.9960941076278687,
+                "y": 0.87109375,
+                "z": 1.2851566076278687
+            }
+        },
+        {
+            "guid": "43c3235fd7005f7459a9baa3fb7b7d84",
+            "name": "ER_WoodenBox_E",
+            "path": "Assets/Prefabs/Environment/Props/Containers/ER_WoodenBox_E.prefab",
+            "category": "Containers",
+            "top": "previews/43c3235fd7005f7459a9baa3fb7b7d84-top-576350D1A7997780C74755B5.png",
+            "angled": "previews/43c3235fd7005f7459a9baa3fb7b7d84-angled-53275C929C66AA2DC4A27A4B.png",
+            "sizeMeters": {
+                "x": 1.9960942268371583,
+                "y": 1.2539063692092896,
+                "z": 1.6210942268371583
+            }
+        },
+        {
+            "guid": "8745808e0ac5c744a96062f9e0b41e88",
+            "name": "ER_Rock_A",
+            "path": "Assets/Prefabs/Environment/Rocks/Rocks/ER_Rock_A.prefab",
+            "category": "Rocks",
+            "top": "previews/8745808e0ac5c744a96062f9e0b41e88-top-523BC608877CCB14F575C097.png",
+            "angled": "previews/8745808e0ac5c744a96062f9e0b41e88-angled-77EE6B5F935E909749252BA2.png",
+            "sizeMeters": {
+                "x": 4.917599678039551,
+                "y": 2.323566198348999,
+                "z": 4.875117301940918
+            }
+        },
+        {
+            "guid": "7c403c928bac69940b07df761e57616f",
+            "name": "ER_Rock_B",
+            "path": "Assets/Prefabs/Environment/Rocks/Rocks/ER_Rock_B.prefab",
+            "category": "Rocks",
+            "top": "previews/7c403c928bac69940b07df761e57616f-top-B260B2DDF3A34E9002B35580.png",
+            "angled": "previews/7c403c928bac69940b07df761e57616f-angled-A0AC9C744D99DF54446FE878.png",
+            "sizeMeters": {
+                "x": 4.48022985458374,
+                "y": 2.569103956222534,
+                "z": 3.9594311714172365
+            }
+        },
+        {
+            "guid": "f16bf575975f7214e97986d47edcd408",
+            "name": "ER_Rock_C",
+            "path": "Assets/Prefabs/Environment/Rocks/Rocks/ER_Rock_C.prefab",
+            "category": "Rocks",
+            "top": "previews/f16bf575975f7214e97986d47edcd408-top-8D2233C550E67AEA201BC2E3.png",
+            "angled": "previews/f16bf575975f7214e97986d47edcd408-angled-86B2809EC8034D39CC8672F2.png",
+            "sizeMeters": {
+                "x": 6.352794647216797,
+                "y": 2.146125316619873,
+                "z": 5.9592061042785648
+            }
+        },
+        {
+            "guid": "fbaf35b922b3e4d43ac65a61daa2502c",
+            "name": "ER_Rock_D",
+            "path": "Assets/Prefabs/Environment/Rocks/Rocks/ER_Rock_D.prefab",
+            "category": "Rocks",
+            "top": "previews/fbaf35b922b3e4d43ac65a61daa2502c-top-65D4BD4834886B2C7B9115D2.png",
+            "angled": "previews/fbaf35b922b3e4d43ac65a61daa2502c-angled-8FD1BD65AAEA8CFC9E15458E.png",
+            "sizeMeters": {
+                "x": 6.190464019775391,
+                "y": 2.011190891265869,
+                "z": 4.357436656951904
+            }
+        },
+        {
+            "guid": "9ae6659782ceb5840b1d024240df050c",
+            "name": "ER_Rock_E",
+            "path": "Assets/Prefabs/Environment/Rocks/Rocks/ER_Rock_E.prefab",
+            "category": "Rocks",
+            "top": "previews/9ae6659782ceb5840b1d024240df050c-top-C0ABEDD6094F32E8116B81B3.png",
+            "angled": "previews/9ae6659782ceb5840b1d024240df050c-angled-0533B15C15F04DE045A85C53.png",
+            "sizeMeters": {
+                "x": 6.2071990966796879,
+                "y": 2.475957155227661,
+                "z": 6.018318176269531
+            }
+        },
+        {
             "guid": "e4cefa351ae5d944eb65ba0db8f3c738",
             "name": "ER_FuelStationKiosk_A",
             "path": "Assets/Resources/Environment/Prefabs/Architecture/Buildings/ER_FuelStationKiosk_A.prefab",
@@ -577,8 +863,8 @@
             "name": "BunkerMain",
             "path": "Assets/Resources/Environment/Prefabs/Bunker/BunkerMain.prefab",
             "category": "Bunker",
-            "top": "previews/27b72faf8c021e64cbf2123fa03bfa7c-top-040E1E6C8B053AC4C1A229F5.png",
-            "angled": "previews/27b72faf8c021e64cbf2123fa03bfa7c-angled-F18C143DD5661A8ABA94ED17.png",
+            "top": "previews/27b72faf8c021e64cbf2123fa03bfa7c-top-2FC5A04730F7ED15FDC5D221.png",
+            "angled": "previews/27b72faf8c021e64cbf2123fa03bfa7c-angled-5553EE61B4A6FCD0CF79F0EA.png",
             "sizeMeters": {
                 "x": 135.40286254882813,
                 "y": 7.43455696105957,
@@ -1799,8 +2085,8 @@
             "name": "ER_CargoLiftPlatform_A ",
             "path": "Assets/Resources/Environment/Prefabs/Infrastructure/Industrial/ER_CargoLiftPlatform_A .prefab",
             "category": "Industrial",
-            "top": "previews/e1b87f8764c05c041b34a0d0bb8d1020-top-7FDA86B231116F2AF44261F4.png",
-            "angled": "previews/e1b87f8764c05c041b34a0d0bb8d1020-angled-835FC888C6D27FAEAC06E8E2.png",
+            "top": "previews/e1b87f8764c05c041b34a0d0bb8d1020-top-87CA4D0FAB228ACEBB1588C8.png",
+            "angled": "previews/e1b87f8764c05c041b34a0d0bb8d1020-angled-E461E31E29F516B0889952DD.png",
             "sizeMeters": {
                 "x": 3.690279006958008,
                 "y": 1.2673381567001343,
@@ -5127,8 +5413,8 @@
             "name": "ER_Bush_01_",
             "path": "Assets/Resources/Environment/Prefabs/Vegetation/Bush/ER_Bush_01_.prefab",
             "category": "Bush",
-            "top": "previews/0ef91777e418c664d954b524b3a86b42-top-20B517F56E2DFCECF278FF0E.png",
-            "angled": "previews/0ef91777e418c664d954b524b3a86b42-angled-86C12E87B82DAE1145A7CF86.png",
+            "top": "previews/0ef91777e418c664d954b524b3a86b42-top-8D0BAFACA09C8BE4E0B66767.png",
+            "angled": "previews/0ef91777e418c664d954b524b3a86b42-angled-A5E1035032094C94C05045EB.png",
             "sizeMeters": {
                 "x": 2.6827821731567385,
                 "y": 1.7519152164459229,
@@ -5140,8 +5426,8 @@
             "name": "ER_Bush_02_",
             "path": "Assets/Resources/Environment/Prefabs/Vegetation/Bush/ER_Bush_02_.prefab",
             "category": "Bush",
-            "top": "previews/bc35462496083b64dad4fcc5f6de8af7-top-CAF74F8E34DBC5047A2D5EF8.png",
-            "angled": "previews/bc35462496083b64dad4fcc5f6de8af7-angled-707D044E64EA8C50505EAF1F.png",
+            "top": "previews/bc35462496083b64dad4fcc5f6de8af7-top-556304AF8C006EF54FEF4A76.png",
+            "angled": "previews/bc35462496083b64dad4fcc5f6de8af7-angled-1C0BA12CC13CCC020DEF45FC.png",
             "sizeMeters": {
                 "x": 2.780107259750366,
                 "y": 2.7315855026245119,
@@ -5153,8 +5439,8 @@
             "name": "ER_Bush_03",
             "path": "Assets/Resources/Environment/Prefabs/Vegetation/Bush/ER_Bush_03.prefab",
             "category": "Bush",
-            "top": "previews/12de1d5f7f4f6e1468ffba4c66b89f87-top-5A6DEE013CB58C70CAA68FDB.png",
-            "angled": "previews/12de1d5f7f4f6e1468ffba4c66b89f87-angled-0058782B825B2CED01EB5A18.png",
+            "top": "previews/12de1d5f7f4f6e1468ffba4c66b89f87-top-4344797E21C6352B6FA14167.png",
+            "angled": "previews/12de1d5f7f4f6e1468ffba4c66b89f87-angled-2065BB36E202A6A529F3EBDD.png",
             "sizeMeters": {
                 "x": 2.6827821731567385,
                 "y": 1.7519152164459229,
@@ -5166,8 +5452,8 @@
             "name": "ER_Bush_04",
             "path": "Assets/Resources/Environment/Prefabs/Vegetation/Bush/ER_Bush_04.prefab",
             "category": "Bush",
-            "top": "previews/4b4f43dc5b7b3274bb16e0d1520b42ca-top-CBD82ED6CBBD8E4B62F91573.png",
-            "angled": "previews/4b4f43dc5b7b3274bb16e0d1520b42ca-angled-7D91E54EF5A176049C8787A6.png",
+            "top": "previews/4b4f43dc5b7b3274bb16e0d1520b42ca-top-37E8E8FC4BD985920D951F3E.png",
+            "angled": "previews/4b4f43dc5b7b3274bb16e0d1520b42ca-angled-7CA24C5684F124814B9201DB.png",
             "sizeMeters": {
                 "x": 1.7038774490356446,
                 "y": 2.2852988243103029,
@@ -5218,8 +5504,8 @@
             "name": "ER_Rad_Tree01",
             "path": "Assets/Resources/Environment/Prefabs/Vegetation/Trees 1/ER_Rad_Tree01.prefab",
             "category": "Trees 1",
-            "top": "previews/83bc89bfb9e3a4947be04b13eb367045-top-5C5E0C008EC846A06B551764.png",
-            "angled": "previews/83bc89bfb9e3a4947be04b13eb367045-angled-3E59CA638945744AFC2ADCC5.png",
+            "top": "previews/83bc89bfb9e3a4947be04b13eb367045-top-CCA4AC332E26229E7FB8B2DC.png",
+            "angled": "previews/83bc89bfb9e3a4947be04b13eb367045-angled-CE0B8077869F811B4CE7DE1F.png",
             "sizeMeters": {
                 "x": 4.877098083496094,
                 "y": 6.783452033996582,
@@ -5231,8 +5517,8 @@
             "name": "ER_Rad_Tree02",
             "path": "Assets/Resources/Environment/Prefabs/Vegetation/Trees 1/ER_Rad_Tree02.prefab",
             "category": "Trees 1",
-            "top": "previews/cbc11973d09c8984b8a9b77c91070a40-top-DDD488330933A65536A5DDDC.png",
-            "angled": "previews/cbc11973d09c8984b8a9b77c91070a40-angled-B3E14C760A74D5B6ACA81883.png",
+            "top": "previews/cbc11973d09c8984b8a9b77c91070a40-top-8C37069C5EB223A505511758.png",
+            "angled": "previews/cbc11973d09c8984b8a9b77c91070a40-angled-24656FEB34419D3F3A5378EA.png",
             "sizeMeters": {
                 "x": 4.877098083496094,
                 "y": 6.783452033996582,
@@ -5257,8 +5543,8 @@
             "name": "ER_TreeMaple01",
             "path": "Assets/Resources/Environment/Prefabs/Vegetation/Trees 1/ER_TreeMaple01.prefab",
             "category": "Trees 1",
-            "top": "previews/d3ea21c4a5ad8d24aae544c8706e1f3a-top-0DA1CC470B6B7470366C31F9.png",
-            "angled": "previews/d3ea21c4a5ad8d24aae544c8706e1f3a-angled-FC16BD1CAA4965072D06A4CD.png",
+            "top": "previews/d3ea21c4a5ad8d24aae544c8706e1f3a-top-6B7DE3F9ACD08A7C4A84AC39.png",
+            "angled": "previews/d3ea21c4a5ad8d24aae544c8706e1f3a-angled-44128703B50A07DC88A485F2.png",
             "sizeMeters": {
                 "x": 9.122294425964356,
                 "y": 7.5555853843688969,
@@ -5270,8 +5556,8 @@
             "name": "ER_TreeMaple02",
             "path": "Assets/Resources/Environment/Prefabs/Vegetation/Trees 1/ER_TreeMaple02.prefab",
             "category": "Trees 1",
-            "top": "previews/f1ae07d1740fe2643a2c43db573de16a-top-C51D1746A52D143A7454FC51.png",
-            "angled": "previews/f1ae07d1740fe2643a2c43db573de16a-angled-F04917FB101EFD9C7D296A8F.png",
+            "top": "previews/f1ae07d1740fe2643a2c43db573de16a-top-DBF75F77495CF370D8B4AD4C.png",
+            "angled": "previews/f1ae07d1740fe2643a2c43db573de16a-angled-72F100D5B6FCFF2F5EBD603F.png",
             "sizeMeters": {
                 "x": 9.122294425964356,
                 "y": 7.5555853843688969,
@@ -5283,8 +5569,8 @@
             "name": "ER_TreeMaple03",
             "path": "Assets/Resources/Environment/Prefabs/Vegetation/Trees 1/ER_TreeMaple03.prefab",
             "category": "Trees 1",
-            "top": "previews/609ebb7b851227444b212339b9cdc736-top-A2987BD8F71FB00A6CBD879B.png",
-            "angled": "previews/609ebb7b851227444b212339b9cdc736-angled-C8370EF073A0E7C487F8B147.png",
+            "top": "previews/609ebb7b851227444b212339b9cdc736-top-491615A588E7FD6B4FEEC3F8.png",
+            "angled": "previews/609ebb7b851227444b212339b9cdc736-angled-963B9B695BA5AEFF714F1944.png",
             "sizeMeters": {
                 "x": 9.122294425964356,
                 "y": 7.5555853843688969,
@@ -5296,8 +5582,8 @@
             "name": "ER_TreeMaple04",
             "path": "Assets/Resources/Environment/Prefabs/Vegetation/Trees 1/ER_TreeMaple04.prefab",
             "category": "Trees 1",
-            "top": "previews/93856463b436b6d4d8dedf8e9102a4b7-top-93830FDDA2A45173C3D21065.png",
-            "angled": "previews/93856463b436b6d4d8dedf8e9102a4b7-angled-A91CEEE5D178A58EC80B0F6D.png",
+            "top": "previews/93856463b436b6d4d8dedf8e9102a4b7-top-BD969F55A41C05B96DAE0CEF.png",
+            "angled": "previews/93856463b436b6d4d8dedf8e9102a4b7-angled-63C79812FBD6009913B6863F.png",
             "sizeMeters": {
                 "x": 7.427786827087402,
                 "y": 7.541123390197754,
@@ -5309,8 +5595,8 @@
             "name": "ER_TreeMaple05",
             "path": "Assets/Resources/Environment/Prefabs/Vegetation/Trees 1/ER_TreeMaple05.prefab",
             "category": "Trees 1",
-            "top": "previews/3888493ce16256a4dbec21f79ec50d23-top-EB63F2420D58A641C3CA682A.png",
-            "angled": "previews/3888493ce16256a4dbec21f79ec50d23-angled-1FCB24FE55276D4D0B1003A1.png",
+            "top": "previews/3888493ce16256a4dbec21f79ec50d23-top-953045A98987869E772BF315.png",
+            "angled": "previews/3888493ce16256a4dbec21f79ec50d23-angled-AEE692A5092B212650B168C7.png",
             "sizeMeters": {
                 "x": 7.427786827087402,
                 "y": 7.541123390197754,
@@ -5322,8 +5608,8 @@
             "name": "ER_TreeMaple06",
             "path": "Assets/Resources/Environment/Prefabs/Vegetation/Trees 1/ER_TreeMaple06.prefab",
             "category": "Trees 1",
-            "top": "previews/c042d962927718a48a879ec025addc89-top-E2BD8E65A64E5A444B026B03.png",
-            "angled": "previews/c042d962927718a48a879ec025addc89-angled-7FD3B5ADC79B8EE98F209005.png",
+            "top": "previews/c042d962927718a48a879ec025addc89-top-E9EACEFD4B17E25CF7DDCD2B.png",
+            "angled": "previews/c042d962927718a48a879ec025addc89-angled-80252966D6816DDBD5C15E08.png",
             "sizeMeters": {
                 "x": 7.427786827087402,
                 "y": 7.541123390197754,
@@ -5335,8 +5621,8 @@
             "name": "ER_TreeMaple07",
             "path": "Assets/Resources/Environment/Prefabs/Vegetation/Trees 1/ER_TreeMaple07.prefab",
             "category": "Trees 1",
-            "top": "previews/85e9a768de15baa479a9cdd75a62607a-top-D51262D004CAA75BA369829A.png",
-            "angled": "previews/85e9a768de15baa479a9cdd75a62607a-angled-620FA2BA5AD7FCC8678EB4F1.png",
+            "top": "previews/85e9a768de15baa479a9cdd75a62607a-top-E65E5CE45D037E04364E647A.png",
+            "angled": "previews/85e9a768de15baa479a9cdd75a62607a-angled-D69F92C5FF203817F1749F7F.png",
             "sizeMeters": {
                 "x": 7.427786827087402,
                 "y": 7.541123390197754,
@@ -5348,8 +5634,8 @@
             "name": "ER_TreePine01",
             "path": "Assets/Resources/Environment/Prefabs/Vegetation/Trees 1/ER_TreePine01.prefab",
             "category": "Trees 1",
-            "top": "previews/1222b35705bb2904e8c5bb9287712c72-top-9E4C3C8C267B73BE7D68561A.png",
-            "angled": "previews/1222b35705bb2904e8c5bb9287712c72-angled-E11105D56A1BB8C0C82A643D.png",
+            "top": "previews/1222b35705bb2904e8c5bb9287712c72-top-61F32B90CD76B8029F7149C3.png",
+            "angled": "previews/1222b35705bb2904e8c5bb9287712c72-angled-484779CA1052780A709D223A.png",
             "sizeMeters": {
                 "x": 6.633875370025635,
                 "y": 5.723465919494629,
@@ -5361,8 +5647,8 @@
             "name": "ER_TreePine02",
             "path": "Assets/Resources/Environment/Prefabs/Vegetation/Trees 1/ER_TreePine02.prefab",
             "category": "Trees 1",
-            "top": "previews/29570cfc4b4cac640a7230991f00de83-top-F1924FC4348C00BE7808DA96.png",
-            "angled": "previews/29570cfc4b4cac640a7230991f00de83-angled-0A18564BD9D5B46A04B8575B.png",
+            "top": "previews/29570cfc4b4cac640a7230991f00de83-top-FB1711A6DF9DA838EBC88838.png",
+            "angled": "previews/29570cfc4b4cac640a7230991f00de83-angled-81BC94C99A407CB0B42CAEB6.png",
             "sizeMeters": {
                 "x": 6.633875370025635,
                 "y": 7.592357635498047,
@@ -5374,8 +5660,8 @@
             "name": "ER_TreePine03",
             "path": "Assets/Resources/Environment/Prefabs/Vegetation/Trees 1/ER_TreePine03.prefab",
             "category": "Trees 1",
-            "top": "previews/ca19b550543f73e4db23306d00b1a563-top-0336E3F3EFBAE8173CF51D60.png",
-            "angled": "previews/ca19b550543f73e4db23306d00b1a563-angled-37350BA75F26E225A4926929.png",
+            "top": "previews/ca19b550543f73e4db23306d00b1a563-top-1C5D01FD94FBB891EB9C4398.png",
+            "angled": "previews/ca19b550543f73e4db23306d00b1a563-angled-B3AD313C208525496A37ED9B.png",
             "sizeMeters": {
                 "x": 9.950813293457032,
                 "y": 5.883671760559082,
@@ -5387,8 +5673,8 @@
             "name": "ER_TreePine04",
             "path": "Assets/Resources/Environment/Prefabs/Vegetation/Trees 1/ER_TreePine04.prefab",
             "category": "Trees 1",
-            "top": "previews/14862afe9b631f54f87720131b3871a1-top-3AFF681250F108CB19FD4E0A.png",
-            "angled": "previews/14862afe9b631f54f87720131b3871a1-angled-7413ED71972A237CBF23374C.png",
+            "top": "previews/14862afe9b631f54f87720131b3871a1-top-D24CB20637F2C12E2956A0F1.png",
+            "angled": "previews/14862afe9b631f54f87720131b3871a1-angled-18DB77501EC943D9237E2489.png",
             "sizeMeters": {
                 "x": 9.950813293457032,
                 "y": 6.312671661376953,
@@ -5400,8 +5686,8 @@
             "name": "ER_TreePine06",
             "path": "Assets/Resources/Environment/Prefabs/Vegetation/Trees 1/ER_TreePine06.prefab",
             "category": "Trees 1",
-            "top": "previews/5567d783e31694845a39bd3548b76069-top-8E319E027FFA37DA69CEC42E.png",
-            "angled": "previews/5567d783e31694845a39bd3548b76069-angled-34B2173F974762530FB4BE48.png",
+            "top": "previews/5567d783e31694845a39bd3548b76069-top-5A2D0066327D459D987D56B1.png",
+            "angled": "previews/5567d783e31694845a39bd3548b76069-angled-6D713F2A5ACE9CE4F9DDF2FE.png",
             "sizeMeters": {
                 "x": 1.83765709400177,
                 "y": 6.620202541351318,
@@ -5413,8 +5699,8 @@
             "name": "ER_TreePine08",
             "path": "Assets/Resources/Environment/Prefabs/Vegetation/Trees 1/ER_TreePine08.prefab",
             "category": "Trees 1",
-            "top": "previews/665854b7337e87244ae2c7f7d4fcf7a5-top-ED621FC8806C5381BAD1DB03.png",
-            "angled": "previews/665854b7337e87244ae2c7f7d4fcf7a5-angled-69A8E854DD2A4F0FA9B79440.png",
+            "top": "previews/665854b7337e87244ae2c7f7d4fcf7a5-top-6A56843B8AA96A478C50A65F.png",
+            "angled": "previews/665854b7337e87244ae2c7f7d4fcf7a5-angled-1469683E338E01B3C994E471.png",
             "sizeMeters": {
                 "x": 3.67531418800354,
                 "y": 6.2826008796691898,
@@ -5426,8 +5712,8 @@
             "name": "ER_TreePine05",
             "path": "Assets/Resources/Environment/Prefabs/Vegetation/Trees 1/Old/ER_TreePine05.prefab",
             "category": "Old",
-            "top": "previews/61282bf9691fa214bafb315caa2ce2fc-top-2CB214A13BF032DDC7E9D928.png",
-            "angled": "previews/61282bf9691fa214bafb315caa2ce2fc-angled-A932E1DFBC1B4E5359D41BED.png",
+            "top": "previews/61282bf9691fa214bafb315caa2ce2fc-top-60A78D395B12279F4D7DD07C.png",
+            "angled": "previews/61282bf9691fa214bafb315caa2ce2fc-angled-B6B5997732369D5F34393400.png",
             "sizeMeters": {
                 "x": 1.547297716140747,
                 "y": 6.84883975982666,
@@ -5439,8 +5725,8 @@
             "name": "ER_TreePine07",
             "path": "Assets/Resources/Environment/Prefabs/Vegetation/Trees 1/Old/ER_TreePine07.prefab",
             "category": "Old",
-            "top": "previews/954a9e19c92e0ea4b866fb64511c4532-top-D06838FE0EB42087DACBEBAD.png",
-            "angled": "previews/954a9e19c92e0ea4b866fb64511c4532-angled-9B8548E0080755B55F6C9EA8.png",
+            "top": "previews/954a9e19c92e0ea4b866fb64511c4532-top-857DE1A1F9639CE82DEB833D.png",
+            "angled": "previews/954a9e19c92e0ea4b866fb64511c4532-angled-964205B1C0F17640655334DC.png",
             "sizeMeters": {
                 "x": 3.67531418800354,
                 "y": 7.752601146697998,
@@ -5505,7 +5791,7 @@
             "path": "Assets/Resources/Environment/Prefabs/Vegetation/Vine/ER_Liana_01.prefab",
             "category": "Vine",
             "top": "previews/d124f4bfea63828429a706b31e082140-top-04A98930BFA67ED6731A48AD.png",
-            "angled": "previews/d124f4bfea63828429a706b31e082140-angled-8424ABFAA337F1B162D793AD.png",
+            "angled": "previews/d124f4bfea63828429a706b31e082140-angled-DC017CC1E9A5FA15167675CD.png",
             "sizeMeters": {
                 "x": 2.2080554962158205,
                 "y": 5.469138145446777,
@@ -5518,7 +5804,7 @@
             "path": "Assets/Resources/Environment/Prefabs/Vegetation/Vine/ER_Liana_02.prefab",
             "category": "Vine",
             "top": "previews/55df215f741097f458371ef6db80028d-top-04A98930BFA67ED6731A48AD.png",
-            "angled": "previews/55df215f741097f458371ef6db80028d-angled-CCFCF29964727AD7D3E92043.png",
+            "angled": "previews/55df215f741097f458371ef6db80028d-angled-E7EC9E270EE90EF56989008C.png",
             "sizeMeters": {
                 "x": 2.2080554962158205,
                 "y": 5.469138145446777,
@@ -5531,7 +5817,7 @@
             "path": "Assets/Resources/Environment/Prefabs/Vegetation/Vine/ER_Liana_03.prefab",
             "category": "Vine",
             "top": "previews/86ce1afb71ae55d44ad453b7144428c8-top-04A98930BFA67ED6731A48AD.png",
-            "angled": "previews/86ce1afb71ae55d44ad453b7144428c8-angled-031D7B2DFD95A99538490A98.png",
+            "angled": "previews/86ce1afb71ae55d44ad453b7144428c8-angled-241D7745DF2D4BEC524F4EA8.png",
             "sizeMeters": {
                 "x": 2.2080554962158205,
                 "y": 5.469138145446777,
@@ -5544,7 +5830,7 @@
             "path": "Assets/Resources/Environment/Prefabs/Vegetation/Vine/ER_Liana_04.prefab",
             "category": "Vine",
             "top": "previews/024a12724ae96ef428ac9db45eabffc7-top-04A98930BFA67ED6731A48AD.png",
-            "angled": "previews/024a12724ae96ef428ac9db45eabffc7-angled-E1E79366A02E7FF3740F9C9D.png",
+            "angled": "previews/024a12724ae96ef428ac9db45eabffc7-angled-85890F0E0043C4ACCA8759EF.png",
             "sizeMeters": {
                 "x": 2.2080554962158205,
                 "y": 5.469138145446777,
@@ -5557,7 +5843,7 @@
             "path": "Assets/Resources/Environment/Prefabs/Vegetation/Vine/ER_Liana_05.prefab",
             "category": "Vine",
             "top": "previews/e5a275c85b570ba45bf1e389db723186-top-04A98930BFA67ED6731A48AD.png",
-            "angled": "previews/e5a275c85b570ba45bf1e389db723186-angled-F8046F036FF21FDABFE5C1B3.png",
+            "angled": "previews/e5a275c85b570ba45bf1e389db723186-angled-09E5B45188923FAE4BEE403A.png",
             "sizeMeters": {
                 "x": 2.2080554962158205,
                 "y": 5.469138145446777,
@@ -5569,8 +5855,8 @@
             "name": "ER_Vine_01",
             "path": "Assets/Resources/Environment/Prefabs/Vegetation/Vine/ER_Vine_01.prefab",
             "category": "Vine",
-            "top": "previews/4203b628faed2fe4c805e14cb068889b-top-0732CC80D42FB0A770742B6B.png",
-            "angled": "previews/4203b628faed2fe4c805e14cb068889b-angled-1F14223750D3035315853A67.png",
+            "top": "previews/4203b628faed2fe4c805e14cb068889b-top-6523293259689CBC33D43349.png",
+            "angled": "previews/4203b628faed2fe4c805e14cb068889b-angled-334D059351A286ECD2738C1A.png",
             "sizeMeters": {
                 "x": 3.0830979347229006,
                 "y": 5.469138145446777,
@@ -5582,8 +5868,8 @@
             "name": "ER_Vine_02",
             "path": "Assets/Resources/Environment/Prefabs/Vegetation/Vine/ER_Vine_02.prefab",
             "category": "Vine",
-            "top": "previews/2a2d13beb33edf749a7017b92559307f-top-C1644C0EB7574E354D7F8459.png",
-            "angled": "previews/2a2d13beb33edf749a7017b92559307f-angled-0ED376A898C42987C6CD6054.png",
+            "top": "previews/2a2d13beb33edf749a7017b92559307f-top-6D645E545B61575F7090F2C0.png",
+            "angled": "previews/2a2d13beb33edf749a7017b92559307f-angled-92E623C0EF427A66C26B44E8.png",
             "sizeMeters": {
                 "x": 3.0830979347229006,
                 "y": 5.469138145446777,
@@ -5595,8 +5881,8 @@
             "name": "ER_Vine_03",
             "path": "Assets/Resources/Environment/Prefabs/Vegetation/Vine/ER_Vine_03.prefab",
             "category": "Vine",
-            "top": "previews/0f82b3aa3e35cf74a8a698b96b1567f3-top-589F48331D5532FA1B86CAB5.png",
-            "angled": "previews/0f82b3aa3e35cf74a8a698b96b1567f3-angled-81FA459CF1886D006C17A685.png",
+            "top": "previews/0f82b3aa3e35cf74a8a698b96b1567f3-top-A0404565E21961F75F7BF2EC.png",
+            "angled": "previews/0f82b3aa3e35cf74a8a698b96b1567f3-angled-D6296BCB3618E3A9E5D76E70.png",
             "sizeMeters": {
                 "x": 3.0830979347229006,
                 "y": 5.469138145446777,
@@ -5608,8 +5894,8 @@
             "name": "ER_Vine_04",
             "path": "Assets/Resources/Environment/Prefabs/Vegetation/Vine/ER_Vine_04.prefab",
             "category": "Vine",
-            "top": "previews/ca49cf20c7b49cc4982d257eb216c774-top-B7D34D502079D57722DA3EE9.png",
-            "angled": "previews/ca49cf20c7b49cc4982d257eb216c774-angled-E8771A0D1C2182825919198B.png",
+            "top": "previews/ca49cf20c7b49cc4982d257eb216c774-top-31DF829A4B4804284CFCFDC0.png",
+            "angled": "previews/ca49cf20c7b49cc4982d257eb216c774-angled-A6F5B0CF81BFC6E5265A8BF2.png",
             "sizeMeters": {
                 "x": 3.0830979347229006,
                 "y": 5.469138145446777,
@@ -5621,8 +5907,8 @@
             "name": "ER_Vine_05",
             "path": "Assets/Resources/Environment/Prefabs/Vegetation/Vine/ER_Vine_05.prefab",
             "category": "Vine",
-            "top": "previews/b26e9aae4e9ca784ea730d9263159986-top-D9615AAAD5F44B83398C30FC.png",
-            "angled": "previews/b26e9aae4e9ca784ea730d9263159986-angled-10535BBADB80EB4E532E3F92.png",
+            "top": "previews/b26e9aae4e9ca784ea730d9263159986-top-EA0AF731A15708E4253E58B7.png",
+            "angled": "previews/b26e9aae4e9ca784ea730d9263159986-angled-876C5DEEB745A313D0B579E8.png",
             "sizeMeters": {
                 "x": 3.0830979347229006,
                 "y": 5.469138145446777,
@@ -5634,8 +5920,8 @@
             "name": "ER_Vine_06",
             "path": "Assets/Resources/Environment/Prefabs/Vegetation/Vine/ER_Vine_06.prefab",
             "category": "Vine",
-            "top": "previews/0dd39e079fff9134bbc54206e3698242-top-7AA24A165D76B19B0DC76B19.png",
-            "angled": "previews/0dd39e079fff9134bbc54206e3698242-angled-72E04F3AD2F1E4A38EB28FB7.png",
+            "top": "previews/0dd39e079fff9134bbc54206e3698242-top-D80D36FD5647914F3B534493.png",
+            "angled": "previews/0dd39e079fff9134bbc54206e3698242-angled-A2C6F3AFAD66B1BF5D3DCA6C.png",
             "sizeMeters": {
                 "x": 3.853872299194336,
                 "y": 5.469138145446777,

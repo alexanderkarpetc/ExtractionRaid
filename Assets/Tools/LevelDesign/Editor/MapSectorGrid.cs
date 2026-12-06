@@ -45,6 +45,21 @@ namespace LevelDesign.Editor
                 Mathf.Min(Area.xMax, Area.xMin + (col + 1) * Size), Area.yMax - row * Size);
         }
 
+        public Rect SubsectorBounds(int index, int part)
+        {
+            if (part < 1 || part > 4) throw new ArgumentOutOfRangeException(nameof(part));
+            var parent = Bounds(index);
+            float width = parent.width * 0.5f, height = parent.height * 0.5f;
+            int column = (part - 1) % 2, row = (part - 1) / 2;
+            return new Rect(parent.xMin + column * width, parent.yMax - (row + 1) * height, width, height);
+        }
+
+        public string SubsectorId(int index, int part)
+        {
+            SubsectorBounds(index, part);
+            return Id(index) + "-" + part.ToString(CultureInfo.InvariantCulture);
+        }
+
         // Screen and SVG coordinates grow down from the north-west corner.
         public Rect DisplayRect(int index, Rect display)
         {
