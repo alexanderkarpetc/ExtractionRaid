@@ -35,6 +35,19 @@ External `Texture`/`RenderTexture` values must be wrapped in `RTHandle` and impo
 work on one backend but fail on DX12. Keep blur/composite resources linear; unintended sRGB fallback
 can make the fog disappear or invert.
 
+## Permanent map fog zones
+
+Create one **GameObject → Level Design → Map Fog Zone** per closed area. Place its transform at
+terrain height. In top Scene view, select the zone and Shift-click its perimeter in order.
+Ctrl/Cmd-Shift-click a highlighted edge to insert a vertex between its endpoints.
+Drag vertices to move them or Ctrl/Cmd-click to remove them. Use a simple contour with
+3–128 vertices. **Edge Softness** is the inward fade distance in world metres (zero for a
+hard edge). Narrow strips need a smaller fade to reach full opacity.
+
+The renderer projects each contour in world XZ using scene depth, with the zone height as
+fallback over empty background. Its pass follows visibility and scope composition and also
+previews in Scene view. The component is visual only.
+
 ## Sniper scope
 
 ADS scope reveal is a second screen-space SDF circle centered on `AimVisualPoint`. Gameplay computes

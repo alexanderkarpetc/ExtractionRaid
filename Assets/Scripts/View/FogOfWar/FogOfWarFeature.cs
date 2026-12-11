@@ -22,9 +22,11 @@ namespace View.FogOfWar
         public Material compositeMaterial;
 
         FogOfWarPass _pass;
+        MapFogPass _mapFog;
 
         public override void Create()
         {
+            _mapFog = new MapFogPass();
             _pass = new FogOfWarPass
             {
                 renderPassEvent = RenderPassEvent.BeforeRenderingPostProcessing
@@ -33,15 +35,31 @@ namespace View.FogOfWar
 
         public override void AddRenderPasses(ScriptableRenderer renderer, ref RenderingData renderingData)
         {
-            if (blurMaterial == null || compositeMaterial == null) return;
+            if (compositeMaterial == null) return;
+            if (renderingData.cameraData.cameraType == CameraType.SceneView)
+            {
+                EnqueueMapFog(renderer);
+                return;
+            }
             if (renderingData.cameraData.cameraType != CameraType.Game) return;
             if (renderingData.cameraData.camera.targetTexture != null) return;
 
-            _pass.Setup(blurMaterial, temporalBlendMaterial, compositeMaterial,
-                DevCheats.FogBlurRadius, DevCheats.FogBlurIterations,
-                DevCheats.FogIntensity, DevCheats.FogDesaturation,
-                DevCheats.FogColor, DevCheats.FogTemporalBlend);
-            renderer.EnqueuePass(_pass);
+            if (blurMaterial != null)
+            {
+                _pass.Setup(blurMaterial, temporalBlendMaterial, compositeMaterial,
+                    DevCheats.FogBlurRadius, DevCheats.FogBlurIterations,
+                    DevCheats.FogIntensity, DevCheats.FogDesaturation,
+                    DevCheats.FogColor, DevCheats.FogTemporalBlend);
+                renderer.EnqueuePass(_pass);
+            }
+            EnqueueMapFog(renderer);
+        }
+
+        void EnqueueMapFog(ScriptableRenderer renderer)
+        {
+            if (MapFogZone.Active.Count == 0) return;
+            _mapFog.Material = compositeMaterial;
+            renderer.EnqueuePass(_mapFog);
         }
 
         protected override void Dispose(bool disposing)

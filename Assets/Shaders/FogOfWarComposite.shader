@@ -123,5 +123,68 @@ Shader "FogOfWar/Composite"
             #pragma fragment Frag
             ENDHLSL
         }
+
+        Pass
+        {
+            Name "MapFogZone"
+            Blend SrcAlpha OneMinusSrcAlpha
+            ColorMask RGB
+            HLSLPROGRAM
+            #pragma target 3.5
+            #pragma vertex ZoneVert
+            #pragma fragment ZoneFrag
+            #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/DeclareDepthTexture.hlsl"
+
+            float4 _ZonePoints[128];
+            int _ZoneCount;
+            float4 _ZoneBounds, _ZoneColor;
+            float _ZoneSoftness, _ZoneHeight;
+
+            float4 ZoneVert(uint id : SV_VertexID) : SV_POSITION
+            {
+                return GetFullScreenTriangleVertexPosition(id);
+            }
+
+            float4 ZoneFrag(float4 position : SV_POSITION) : SV_Target
+            {
+                float2 uv = GetNormalizedScreenSpaceUV(position);
+                float depth = SampleSceneDepth(uv);
+                #if !UNITY_REVERSED_Z
+                    depth = lerp(UNITY_NEAR_CLIP_VALUE, 1, depth);
+                #endif
+                float3 world = ComputeWorldSpacePosition(uv, depth, UNITY_MATRIX_I_VP);
+                // Empty terrain beyond the map still needs a stable footprint.
+                if (abs(depth - UNITY_RAW_FAR_CLIP_VALUE) < 0.000001)
+                {
+                    float3 origin = ComputeWorldSpacePosition(uv, UNITY_NEAR_CLIP_VALUE, UNITY_MATRIX_I_VP);
+                    float3 ray = world - origin;
+                    if (abs(ray.y) < 0.0001) discard;
+                    float t = (_ZoneHeight - origin.y) / ray.y;
+                    if (t < 0) discard;
+                    world = origin + t * ray;
+                }
+                float2 p = world.xz;
+                if (any(p < _ZoneBounds.xy) || any(p > _ZoneBounds.zw)) discard;
+
+                bool inside = false;
+                float distanceSq = 1e20;
+                float2 a = _ZonePoints[_ZoneCount - 1].xy;
+                [loop] for (int i = 0; i < _ZoneCount; ++i)
+                {
+                    float2 b = _ZonePoints[i].xy;
+                    float2 edge = b - a;
+                    float2 offset = p - a;
+                    float2 nearest = offset - edge * saturate(dot(offset, edge) / max(dot(edge, edge), 1e-10));
+                    distanceSq = min(distanceSq, dot(nearest, nearest));
+                    if ((a.y > p.y) != (b.y > p.y))
+                        if (offset.x < edge.x * offset.y / edge.y) inside = !inside;
+                    a = b;
+                }
+                if (!inside) discard;
+                float alpha = _ZoneSoftness > 0 ? smoothstep(0, _ZoneSoftness, sqrt(distanceSq)) : 1;
+                return float4(_ZoneColor.rgb, alpha);
+            }
+            ENDHLSL
+        }
     }
 }
