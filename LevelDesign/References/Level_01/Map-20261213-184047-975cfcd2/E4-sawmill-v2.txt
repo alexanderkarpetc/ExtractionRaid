@@ -1,0 +1,11 @@
+E4 · Лісопилка v2 · Підкова
+Захід — відкритий навіс 10 × 19 м із частково пошкодженим дахом, пилорама, тирса. Це три нові асети.
+Орієнтовний набір із каталогу
+Захід — ER_FlatbedTruck_A × 1, ER_MetalDrum_A × 2, ER_WoodenPallet_A × 3, ER_WoodScrapPile_A × 2.
+Південь — ER_WoodLog_Large_A × 18 у трьох штабелях, видовжити по локальній X.
+Схід — ER_ShippingContainer_Green_A × 1, ER_Forklift_A × 1, ER_WoodPlankPile_A × 4.
+Край двору — ER_TreeStump_A × 7. Центр і з’їзд залишити вільними. Колії та бруд нанести на ґрунт.
+Ескіз без перевірки масштабу в Unity.
+
+ImageGen
+Use the supplied E4 Unity screenshot as the exact base for a square top-down stylized game environment paintover. Preserve the entire upper 62%, existing campsite, rock ridge, all original vehicles, road shapes, trees and right asphalt corner. Maintain strict overhead orthographic camera, 100 m square, no zoom. In the southern meadow only, create an atmospheric weathered woodland sawmill arranged as a horseshoe around a spacious oval turning yard. The main focal point is a long narrow open-sided saw shed on the WEST (left) side of the clearing at x 32%, y 83%, long axis running north-south slightly diagonal, footprint 10 x 19m, patchy rusty red corrugated roof, exposed wooden trusses, partially roofless so the bright yellow saw carriage, rails and pale sawdust trail along its east edge are easily recognizable. At bottom centre arrange three offset horizontal stacks of raw bark-covered logs, pale cut ends. On east side near the forest edge an olive shipping container, a compact yellow forklift and strapped bundles of golden planks. A small faded blue flatbed truck with lumber parked off to the side near the shed. Leave centre as empty compacted dirt with sweeping paired curved muddy tire marks connecting the existing spur at x57% y65%. Irregular fern, pine, stump and undergrowth edge. A few pallet and scrap clusters by posts. Grounded restrained detail, chunky low-poly geometry matching base, warm late afternoon sunlight from upper left, soft shadows, legible silhouettes. Keep new items scaled to world, truck only 7% of image width. Preserve a leafy margin below yard. No writing, no labels, no borders, no diagram, no people.

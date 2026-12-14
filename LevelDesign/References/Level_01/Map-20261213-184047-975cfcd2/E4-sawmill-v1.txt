@@ -1,0 +1,24 @@
+E4 · Лісопилка · Level_01 · огляд 13.12.2026
+Ескіз для збірки. Розміри на малюнку перебільшені. Позиції нижче в метрах від верхнього лівого кута E4, вправо / вниз.
+Двір близько 48 × 25 м. Залишити з’їзд 57 / 65 вільним. Центр навісу 53 / 83, габарит 15 × 9 м. Західний склад 36 / 83, східний 72 / 83. Проїзд між навісом і дошками 5–6 м.
+
+Префаби в каталозі та Assets/Resources/Environment · орієнтовна кількість
+ER_WoodLog_Large_A × 18 — три штабелі по 3+2+1. Базовий габарит 2,84 × 1 × 1 м. Для довгих стовбурів спробувати масштаб X 2, Y/Z 0,55.
+ER_WoodPlankPile_A × 8 — чотири пари по торцях, базова довжина 2,99 м.
+ER_Forklift_A × 1 — біля дощок, 4,39 × 2,31 м у плані.
+ER_MobileGenerator_A × 1 — за навісом.
+ER_ElectricalCabinet_A × 1 — біля стійки.
+ER_WoodenPallet_A × 3 — зона відвантаження.
+ER_WoodScrapPile_A × 4 — біля виходу верстата.
+ER_TreeStump_A × 5 — узлісся.
+ER_MetalDrum_A × 2 — під навісом.
+ER_WoodenCrate_A × 2 — біля генератора.
+
+Нові асети за пріоритетом
+1. Помаранчева стрічкова пилорама з напрямними й роликами, близько 9 × 2 м.
+2. Відкритий навіс із профнастилу, дах окремо для огляду зверху.
+3. Декаль світлої тирси біля верстата.
+10 із 13 типів є в каталозі. Розстановку й масштаб у Unity ще не перевірено.
+
+ImageGen · prompt
+Edit this exact square Unity map crop into a practical level design paintover, perfectly vertical orthographic view of 100 x 100 metres. Preserve scale and framing. Keep the existing upper 62 percent essentially pixel-identical including camp, rocks, existing truck and yard, all roads, right asphalt corner. Place a SMALL rustic working sawmill ONLY in the lower central meadow below the horizontal road, using the existing dirt spur at 57% width. Main addition should be clearly readable and detailed. Worn ochre dirt work yard x=34–81%, y=72–97%, irregular forest edge. On left of yard three neat parallel piles of long brown logs with bark, pale cut ends and timber chocks. In middle a 15m x 9m open-sided corrugated muted faded teal roof shelter, partly cut away to reveal a bright orange industrial bandsaw mill on long steel bed with a log, feed rollers, pale sawdust and offcuts. On right several tidy rectangular pale golden sawn lumber packs with dark straps and one small yellow forklift 4m long. Maintain open turning space connecting spur to yard, shallow curving tire ruts, a few felled stumps, generator, pallets. Preserve green margin at bottom. Restrained low poly stylized Unity art exactly like original, crisp silhouettes, warm afternoon shadows. No text, no UI, no border, no perspective tilt, no extra roads or buildings.
