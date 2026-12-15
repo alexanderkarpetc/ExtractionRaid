@@ -14,7 +14,10 @@ namespace SceneBuilder.Editor
         public Action Render;
 
         // Add new levels here.
-        public static readonly SceneRecipe[] All = { UndergroundLabBuilder.Recipe, CatShelterBuilder.Recipe, MilitaryGarageBuilder.Recipe };
+        public static readonly SceneRecipe[] All =
+        {
+            UndergroundLabBuilder.Recipe, CatShelterBuilder.Recipe, MilitaryGarageBuilder.Recipe, SchoolBuilder.Recipe,
+        };
     }
 
     internal readonly struct SceneShot
