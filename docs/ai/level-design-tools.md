@@ -67,6 +67,14 @@ Surface Layers (тригери виключені). Для дороги потр
 лівого кута з нуля: X = minX + (u + 0.5) × (maxX − minX) / width,
 Z = maxZ − (v + 0.5) × (maxZ − minZ) / height. Поле scene вказує активну сцену.
 
+## Scene Builder
+
+`Tools → Level Design → Scene Builder` збирає рівні-оточення (без геймплею) зі скриптів.
+Кожна збірка повністю замінює сцену рівня разом із ручними змінами. Рендери зберігаються
+в `LevelDesign/<рівень>`; клік по превью при відкритій сцені наводить на це місце Scene View.
+Новий рівень — окремий builder із `SceneRecipe`, доданий до `SceneRecipe.All` (спільні деталі — у `SceneKit`)
+в [окремій Editor-only збірці](../../Assets/Tools/SceneBuilder/Editor).
+
 ## Splat Map Painter
 
 Малювання RGBA-карти шарів та окремої маски видимості по UV статичного меша для `ExtractShaders/SplatRGBA`:

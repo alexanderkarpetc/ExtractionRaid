@@ -1,0 +1,14 @@
+{
+    "name": "SceneBuilder.Editor",
+    "rootNamespace": "SceneBuilder.Editor",
+    "includePlatforms": [
+        "Editor"
+    ],
+    "references": [
+        "Unity.RenderPipelines.Universal.Runtime",
+        "Unity.RenderPipelines.Core.Runtime",
+        "Unity.TextMeshPro",
+        "UnityEngine.UI"
+    ],
+    "autoReferenced": true
+}
