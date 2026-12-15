@@ -19,6 +19,17 @@ namespace Session
         public LevelState LevelState { get; private set; }
         public bool IsActive => RaidState.IsRunning;
 
+        public SlotConfig SlotSettings { get; } = SlotConfig.Default;
+        readonly System.Random _slotRandom = new System.Random();
+        System.Action<SlotSpin?> _pendingSpin;
+
+        public bool RequestSpin(System.Action<SlotSpin?> completed)
+        {
+            if (!IsActive || _pendingSpin != null || completed == null) return false;
+            _pendingSpin = completed;
+            return true;
+        }
+
         readonly RaidEventBuffer _eventBuffer;
         readonly ITimeAdapter _timeAdapter;
         readonly IInputAdapter _inputAdapter;
@@ -169,6 +180,8 @@ namespace Session
                 wb.InteractionRotation = sp.transform.rotation;
                 RaidState.Workbenches.Add(wb);
                 sp.Bind(wb);
+                if (sp.kind == BuildingKind.SlotMachine)
+                    (_inputAdapter as IWorkbenchPointer)?.RegisterMachine(sp);
             }
 
             var deployPoints = Object.FindObjectsByType<DeploySpawnPoint>(FindObjectsSortMode.None);
@@ -591,6 +604,7 @@ namespace Session
 
             var context = new RaidContext(
                 deltaTime: _timeAdapter.DeltaTime,
+                slotConfig: SlotSettings,
                 events: _eventBuffer,
                 time: _timeAdapter,
                 input: _inputAdapter,
@@ -749,6 +763,21 @@ namespace Session
             MovementSystem.Tick(RaidState, in context);
             CleanerRobotSystem.Tick(RaidState.Cleaner, context.NavMesh, context.DeltaTime);
             LootSystem.UpdateWorkbenchInteractionZones(RaidState);
+            var actor = RaidState.PlayerEntity;
+            if (actor != null && !actor.IsInMenu && !actor.IsInventoryOpen
+                && context.Input is IWorkbenchPointer pointer)
+            {
+                var clicked = pointer.ConsumeMachineClick();
+                if (clicked.IsValid) actor.CraftTargetId = clicked;
+            }
+            if (_pendingSpin != null)
+            {
+                var completed = _pendingSpin;
+                _pendingSpin = null;
+                bool accepted = SlotMachineSystem.TrySpin(RaidState, App.Instance.Player,
+                    context.SlotConfig, _slotRandom.Next(SlotMachineSystem.Outcomes), out var result);
+                completed(accepted ? result : (SlotSpin?)null);
+            }
             WeaponSyncSystem.Tick(RaidState, in context);
             WeaponEquipSystem.Tick(RaidState, in context);
             WeaponStateMachineSystem.Tick(RaidState, in context);
@@ -915,6 +944,7 @@ namespace Session
 
         public void End()
         {
+            (_inputAdapter as IWorkbenchPointer)?.ClearMachines();
             RaidState.IsRunning = false;
             _eventBuffer.RaidEnded();
         }

@@ -364,8 +364,15 @@ namespace Session
         };
     }
 
+    public struct SlotConfig
+    {
+        public int Bet, Triple, Jackpot;
+        public static SlotConfig Default => new SlotConfig { Bet = 10, Triple = 12, Jackpot = 30 };
+    }
+
     public readonly struct RaidContext
     {
+        public readonly SlotConfig SlotConfig;
         public readonly float DeltaTime;
         public readonly IRaidEvents Events;
         public readonly ITimeAdapter Time;
@@ -406,8 +413,10 @@ namespace Session
             BarrelHeatConfig? barrelHeatConfig = null,
             CheatsConfig? cheatsConfig = null,
             RaidTimerConfig? raidTimerConfig = null,
-            PlayerProgressionConfig? playerProgressionConfig = null)
+            PlayerProgressionConfig? playerProgressionConfig = null,
+            SlotConfig? slotConfig = null)
         {
+            SlotConfig = slotConfig ?? SlotConfig.Default;
             DeltaTime = deltaTime;
             Events = events;
             Time = time;

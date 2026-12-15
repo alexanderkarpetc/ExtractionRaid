@@ -404,6 +404,7 @@ PT-пунктів лише в погодженому маршруті; ширш�
 
 | ID | Фіча | Статус | Підтвердження |
 |---|---|---:|---|
+| SLOT | Автомат Lucky Atom у HideoutScene_New | ✅ done | Взаємодія через F або клік, 3D-барабани, ставки з профілю. EditMode та перевірка в Play Mode. |
 | M1.1 | Gear loss + baseline floor | ✅ done | KIA очищає raid inventory, stash зберігається; порожньому інвентарю видається анти-soft-lock комплект. |
 | M1.2 | Raid timer + timeout fail-state | ✅ done | Timeout іде через звичайний KIA pipeline; HUD і focused EditMode coverage додані. |
 | M1.4 | Bot weapon migration | ✅ done | Боти використовують `WeaponConfiguration`; legacy player/bot weapon IDs і orphan ammo прибрані. |

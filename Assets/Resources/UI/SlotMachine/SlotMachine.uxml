@@ -1,0 +1,39 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements" editor-extension-mode="False">
+    <Style src="SlotMachine.uss"/>
+    <ui:VisualElement name="slot-screen" class="slot-screen">
+        <ui:VisualElement class="slot-shade">
+            <ui:VisualElement name="slot-stage">
+                <ui:Button name="slot-spin">
+                    <ui:VisualElement class="slot-tail" picking-mode="Ignore"/>
+                    <ui:Label name="slot-tip" class="slot-bubble" picking-mode="Ignore"/>
+                </ui:Button>
+            </ui:VisualElement>
+        </ui:VisualElement>
+        <ui:VisualElement class="slot-side">
+            <ui:Button name="slot-close" class="slot-caption">
+                <ui:Label text="Esc" class="slot-key" picking-mode="Ignore"/>
+                <ui:Label text="Close" picking-mode="Ignore"/>
+            </ui:Button>
+            <ui:VisualElement class="slot-rules">
+                <ui:Label text="RULES"/>
+                <ui:Label name="slot-guide" class="slot-guide"/>
+                <ui:VisualElement class="slot-row">
+                    <ui:Label text="7   7   7"/>
+                    <ui:Label name="jackpot"/>
+                </ui:VisualElement>
+                <ui:VisualElement class="slot-row">
+                    <ui:Label text="Other triples"/>
+                    <ui:Label name="triple"/>
+                </ui:VisualElement>
+                <ui:VisualElement class="slot-row">
+                    <ui:Label text="Any pair"/>
+                    <ui:Label text="Bet returned"/>
+                </ui:VisualElement>
+            </ui:VisualElement>
+        </ui:VisualElement>
+        <ui:VisualElement class="slot-wallet slot-caption">
+            <ui:Label name="slot-result"/>
+            <ui:Label name="slot-balance"/>
+        </ui:VisualElement>
+    </ui:VisualElement>
+</ui:UXML>
