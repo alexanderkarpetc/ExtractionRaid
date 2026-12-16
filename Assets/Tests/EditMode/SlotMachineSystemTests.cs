@@ -23,6 +23,19 @@ public class SlotMachineSystemTests
     }
 
     [TestCase(0, 1, 2, 0)]
+    [TestCase(7, 0, 1, 3)]
+    [TestCase(2, 1, 8, 5)]
+    [TestCase(1, 8, 2, 6)]
+    [TestCase(8, 2, 8, 7)]
+    [TestCase(7, 0, 7, 7)]
+    public void HighlightsOnlyPaidSymbols(int a, int b, int c, int mask)
+    {
+        Assert.IsTrue(SlotMachineSystem.TrySpin(_state, _wallet, SlotConfig.Default,
+            a + 9 * b + 81 * c, out var spin));
+        Assert.AreEqual(mask, spin.WinningReels);
+    }
+
+    [TestCase(0, 1, 2, 0)]
     [TestCase(2, 1, 8, 10)]
     [TestCase(8, 2, 8, 120)]
     [TestCase(7, 0, 7, 300)]

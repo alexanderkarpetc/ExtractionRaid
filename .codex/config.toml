@@ -1,0 +1,3 @@
+[mcp_servers.unity]
+command = 'C:\Users\User\AppData\Local\Unity\bin\unity.exe'
+args = ['mcp', '--tool-groups', '--project-path', 'E:\ExtractionRaid\DevRepo']
