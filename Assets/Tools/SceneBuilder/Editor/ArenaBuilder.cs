@@ -44,7 +44,7 @@ namespace SceneBuilder.Editor
             Name = "Factory Arena",
             Description = "Walled factory yard for team fights: two bases in opposite corners and three points - container maze, ruined " +
                           "workshop and pump station behind a canal. 90 x 66 m, environment only.",
-            ScenePath = "Assets/Scenes/FactoryArena_Environment.unity",
+            ScenePath = "Assets/Scenes/Concepts/FactoryArena_Environment.unity",
             RenderFolder = "LevelDesign/FactoryArena",
             Build = () => BuildScene(Recipe, Map, NoEdges, NoEdges, 67, Compose),
             Render = () => RenderShots(Recipe),

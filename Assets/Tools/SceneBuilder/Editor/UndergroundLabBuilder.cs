@@ -46,7 +46,7 @@ namespace SceneBuilder.Editor
         {
             Name = "Underground Lab",
             Description = "Abandoned missile silo and laboratory next to a metro platform. 60 x 48 m, environment only.",
-            ScenePath = "Assets/Scenes/UndergroundLab_Environment.unity",
+            ScenePath = "Assets/Scenes/Concepts/UndergroundLab_Environment.unity",
             RenderFolder = "LevelDesign/UndergroundLab",
             Build = () => BuildScene(Recipe, Map, Doors, Openings, 7, Compose),
             Render = () => RenderShots(Recipe),

@@ -44,7 +44,7 @@ namespace SceneBuilder.Editor
             Name = "Cat Shelter",
             Description = "Ten small zones joined by short passages: from a cosy living room to the laboratory the cats came from. " +
                           "63 x 42 m, environment only.",
-            ScenePath = "Assets/Scenes/CatShelter_Environment.unity",
+            ScenePath = "Assets/Scenes/Concepts/CatShelter_Environment.unity",
             RenderFolder = "LevelDesign/CatShelter",
             Build = () => BuildScene(Recipe, Map, Doors, Openings, 9, Compose),
             Render = () => RenderShots(Recipe),

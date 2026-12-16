@@ -65,7 +65,7 @@ namespace SceneBuilder.Editor
             Name = "School",
             Description = "Abandoned single-storey Soviet school: wings around an inner yard, corridors with classrooms, gym, assembly hall, " +
                           "canteen, library and headmaster's office. 90 x 66 m, environment only.",
-            ScenePath = "Assets/Scenes/School_Environment.unity",
+            ScenePath = "Assets/Scenes/Concepts/School_Environment.unity",
             RenderFolder = "LevelDesign/School",
             Build = () => BuildScene(Recipe, Map, AllDoors(), Openings, 41, Compose),
             Render = () => RenderShots(Recipe),

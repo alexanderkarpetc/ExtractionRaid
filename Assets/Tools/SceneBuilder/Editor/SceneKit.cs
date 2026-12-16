@@ -16,7 +16,8 @@ namespace SceneBuilder.Editor
     // Grid: 3 m cells, X to the right, Z up the map. Prop fronts face +Z at yaw 0 unless noted.
     internal static class SceneKit
     {
-        const string AssetFolder = "Assets/Scenes/SceneBuilder_Materials";
+        const string ConceptFolder = "Assets/Scenes/Concepts";
+        const string AssetFolder = ConceptFolder + "/SceneBuilder_Materials";
         const string Textures = "Assets/Resources/Environment/Textures/Ground/";
         internal const string Materials = "Assets/Resources/Environment/Materials/";
         internal const float Cell = 3f;
@@ -61,8 +62,10 @@ namespace SceneBuilder.Editor
             missing.Clear();
             ownMaterials.Clear();
             IndexPrefabs();
+            if (!AssetDatabase.IsValidFolder(ConceptFolder))
+                AssetDatabase.CreateFolder("Assets/Scenes", "Concepts");
             if (!AssetDatabase.IsValidFolder(AssetFolder))
-                AssetDatabase.CreateFolder("Assets/Scenes", "SceneBuilder_Materials");
+                AssetDatabase.CreateFolder(ConceptFolder, "SceneBuilder_Materials");
             var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
 
             CreateMaterials();

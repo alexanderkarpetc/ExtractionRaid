@@ -48,7 +48,7 @@ namespace SceneBuilder.Editor
             Name = "Military Garage",
             Description = "Underground motor pool: a surface ramp, a winding drive lane and cluttered halls with vehicles parked nose to " +
                           "the gates. 57 x 48 m, environment only.",
-            ScenePath = "Assets/Scenes/MilitaryGarage_Environment.unity",
+            ScenePath = "Assets/Scenes/Concepts/MilitaryGarage_Environment.unity",
             RenderFolder = "LevelDesign/MilitaryGarage",
             Build = () => BuildScene(Recipe, Map, Doors, Openings, 21, Compose),
             Render = () => RenderShots(Recipe),
