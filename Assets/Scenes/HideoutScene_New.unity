@@ -4744,6 +4744,10 @@ PrefabInstance:
       propertyPath: m_LocalEulerAnglesHint.z
       value: -0.00031265066
       objectReference: {fileID: 0}
+    - target: {fileID: 8538088187659363166, guid: 27b72faf8c021e64cbf2123fa03bfa7c, type: 3}
+      propertyPath: m_IsActive
+      value: 1
+      objectReference: {fileID: 0}
     - target: {fileID: 8583324280157128782, guid: 27b72faf8c021e64cbf2123fa03bfa7c, type: 3}
       propertyPath: interactionSize.x
       value: 3.24

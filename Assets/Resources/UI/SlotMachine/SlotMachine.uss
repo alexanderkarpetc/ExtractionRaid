@@ -71,8 +71,8 @@
     position: absolute;
     left: 641px;
     top: 84px;
-    width: 409px;
-    height: 464px;
+    width: 700px;
+    height: 700px;
     background-image: url("SlotPayouts.png");
     -unity-background-scale-mode: stretch-to-fill;
     color: #f8dfaa;

@@ -35,6 +35,19 @@ public class SlotMachineSystemTests
         Assert.AreEqual(expected, _wallet.ToSaveData().Credits);
     }
 
+    [TestCase(0, 1, 2, 0)]
+    [TestCase(2, 1, 8, 25)]
+    [TestCase(8, 2, 8, 175)]
+    [TestCase(7, 0, 7, 500)]
+    public void UsesConfiguredBetAndMultipliers(int a, int b, int c, int expected)
+    {
+        _wallet.ProfileState.Credits = 25;
+        var config = new SlotConfig { Bet = 25, Triple = 7, Jackpot = 20 };
+        Assert.IsTrue(SlotMachineSystem.TrySpin(_state, _wallet, config, a + 9 * b + 81 * c, out var spin));
+        Assert.AreEqual(expected, spin.Payout);
+        Assert.AreEqual(expected, _wallet.Credits);
+    }
+
     [TestCase(9, 0)]
     [TestCase(10, -1)]
     [TestCase(10, 729)]

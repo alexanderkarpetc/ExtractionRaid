@@ -175,9 +175,18 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: a2c7ab560d657d740a9c268fd020be5e, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Game::View.SlotPayoutLayout
-  _positionX: 725
-  _positionY: 80
-  _scale: 0.8
+  _positionX: 620
+  _positionY: -44
+  _scale: 0.757
+  _content:
+    Size: {x: 624, y: 716.5}
+    RowInsets: {x: 20, y: 18}
+    BalanceInsets: {x: 24, y: 24}
+    JackpotY: 45
+    TripleY: 55
+    PairY: 65
+    BalanceY: 84
+    ResultY: 33.9
   _machinePositionX: 120
   _machinePositionY: 0
   _machineScale: 1

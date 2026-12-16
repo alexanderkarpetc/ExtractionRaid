@@ -160,6 +160,7 @@ namespace Editor
                 DrawSection("💀 Cheats", _config.Cheats);
                 DrawSection("⏱ Raid clock", _config.Raid);
                 DrawRaidSection();
+                DrawSection("Slot Machine", _config.SlotMachine);
                 DrawProgressionDebugSection();
                 DrawNumericHealthBarToggle();
                 DrawQuestsSection();
@@ -1279,6 +1280,7 @@ namespace Editor
             CreateSectionIfMissing<DevCheatsBarrelHeatSection>(so, "_barrelHeat", folder, "BarrelHeat");
             CreateSectionIfMissing<DevCheatsStaminaSection>(so, "_stamina", folder, "Stamina");
             CreateSectionIfMissing<DevCheatsRaidSection>(so, "_raid", folder, "Raid");
+            CreateSectionIfMissing<DevCheatsSlotMachineSection>(so, "_slotMachine", folder, "SlotMachine");
 
             so.ApplyModifiedPropertiesWithoutUndo();
         }

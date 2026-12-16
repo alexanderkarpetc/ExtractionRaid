@@ -95,4 +95,5 @@ passed unless they actually ran.
 | Interactable outline / lifecycle | `architecture.md` |
 | UI Toolkit | `ui-styling.md` |
 | Level design scatter / map diagnostics | `level-design-tools.md` |
+| Art generation / concepts / textures / 3D optimization | [ArtPipeline.md](ArtPipeline.md) |
 | Impact/armor FX authoring | `combat.md` |

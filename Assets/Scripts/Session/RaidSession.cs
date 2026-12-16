@@ -19,7 +19,7 @@ namespace Session
         public LevelState LevelState { get; private set; }
         public bool IsActive => RaidState.IsRunning;
 
-        public SlotConfig SlotSettings { get; } = SlotConfig.Default;
+        public SlotConfig SlotSettings => DevCheats.SlotMachineSettings;
         readonly System.Random _slotRandom = new System.Random();
         System.Action<SlotSpin?> _pendingSpin;
 

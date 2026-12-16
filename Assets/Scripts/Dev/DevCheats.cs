@@ -11,6 +11,8 @@ namespace Dev
     {
         static DevCheatsConfig _cfg;
 
+        public static Session.SlotConfig SlotMachineSettings => Config.SlotMachine.Settings;
+
         public static DevCheatsConfig Config
         {
             get
