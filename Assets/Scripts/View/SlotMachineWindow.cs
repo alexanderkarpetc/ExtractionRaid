@@ -14,10 +14,14 @@ namespace View
         readonly GameObject _host;
         readonly PanelSettings _panel;
         readonly SlotMachinePreview _preview;
-        readonly RenderTexture _backdrop;
-        readonly Label _balance, _result, _tip;
+        readonly Texture2D _vignette;
+        readonly VisualElement _backdrop;
+        const float FadeDuration = .25f;
+        float _fadeTime;
+        readonly Label _balance, _result;
         readonly Button _spin, _close;
         readonly Action _onClose;
+        Action _restoreGameplayView;
         bool _waiting, _closed;
         SlotSpin _outcome;
         int _displayedBalance = -1;
@@ -40,10 +44,14 @@ namespace View
             var root = doc.rootVisualElement;
             root.style.flexGrow = 1;
             _preview = new SlotMachinePreview(Resources.Load<GameObject>(
-                "Environment/Prefabs/Props/Household/ER_SlotMachine_A"));
+                "UI/SlotMachine/SlotMachinePreview"));
             var screen = root.Q("slot-screen");
-            _backdrop = CaptureRoom(Camera.main);
-            if (_backdrop) screen.style.backgroundImage = Background.FromRenderTexture(_backdrop);
+            _vignette = CreateVignette();
+            _backdrop = new VisualElement { pickingMode = PickingMode.Ignore };
+            _backdrop.AddToClassList("slot-backdrop");
+            _backdrop.style.backgroundImage = _vignette;
+            _backdrop.style.opacity = 0;
+            screen.Insert(0, _backdrop);
             var stage = root.Q("slot-stage");
             stage.style.backgroundImage = Background.FromRenderTexture(_preview.Texture);
             screen.RegisterCallback<GeometryChangedEvent>(e =>
@@ -53,10 +61,14 @@ namespace View
                 stage.style.width = size;
                 stage.style.height = size;
             });
-            _tip = root.Q<Label>("slot-tip");
             _balance = root.Q<Label>("slot-balance");
             _result = root.Q<Label>("slot-result");
             _spin = root.Q<Button>("slot-spin");
+            var hit = _preview.ButtonRect();
+            _spin.style.left = Length.Percent(hit.x * 100);
+            _spin.style.top = Length.Percent(hit.y * 100);
+            _spin.style.width = Length.Percent(hit.width * 100);
+            _spin.style.height = Length.Percent(hit.height * 100);
             _close = root.Q<Button>("slot-close");
             var config = session.SlotSettings;
             root.Q<Label>("jackpot").text = $"{config.Jackpot * config.Bet} CR";
@@ -65,43 +77,81 @@ namespace View
             _spin.clicked += Request;
             _close.clicked += _onClose;
             Ready();
+            SuspendGameplayView();
             _spin.Focus();
             UI.UiPanelHitTest.Invalidate();
             root.RegisterCallback<GeometryChangedEvent>(_ => UI.UiPanelHitTest.Invalidate());
         }
 
-        // One soft, low-resolution world frame behind the modal, without the gameplay HUD.
-        static RenderTexture CaptureRoom(Camera source)
+        void SuspendGameplayView()
         {
-            if (!source) return null;
-            const int height = 180;
-            int width = Mathf.Max(1, Mathf.RoundToInt(height * source.aspect));
-            var room = new RenderTexture(width, height, 0)
+            // Leave the world camera rendering, but stop its independent cursor tracking.
+            var camera = Camera.main;
+            if (camera) Suspend(camera.GetComponent<RaidCameraController>());
+
+            HideHud(UI.BattleHud.BattleHudOverlay.Instance);
+            HideHud(UI.Hotbar.HotbarOverlay.Instance);
+            HideHud(UI.Minimap.MinimapWindow.Instance);
+            HideHud(UI.Controls.ControlsOverlay.Instance);
+            Suspend(UI.Controls.ControlsOverlay.Instance);
+            Suspend(Object.FindFirstObjectByType<MinimapPresenter>());
+            Suspend(Object.FindFirstObjectByType<DeployArrowPresenter>());
+
+            // Progress and status icons are children of the player's health bar.
+            var player = Object.FindFirstObjectByType<PlayerView>();
+            if (player) HideObject(player.GetComponentInChildren<WorldHealthBar>());
+            HideObject(Object.FindFirstObjectByType<WorldStaminaRing>());
+        }
+
+        void HideHud(Component owner)
+        {
+            if (!owner || !owner.TryGetComponent<UIDocument>(out var document)) return;
+            var root = document.rootVisualElement;
+            if (root == null) return;
+            // Some HUD presenters rewrite display every frame. Keep their bindings alive.
+            var previous = root.style.visibility;
+            root.style.visibility = Visibility.Hidden;
+            _restoreGameplayView += () => root.style.visibility = previous;
+        }
+
+        void Suspend(Behaviour behaviour)
+        {
+            if (!behaviour || !behaviour.enabled) return;
+            behaviour.enabled = false;
+            _restoreGameplayView += () => { if (behaviour) behaviour.enabled = true; };
+        }
+
+        void HideObject(Component component)
+        {
+            if (!component || !component.gameObject.activeSelf) return;
+            var target = component.gameObject;
+            target.SetActive(false);
+            _restoreGameplayView += () => { if (target) target.SetActive(true); };
+        }
+
+        static Texture2D CreateVignette()
+        {
+            const int size = 128;
+            var texture = new Texture2D(size, size, TextureFormat.RGBA32, false)
             {
-                filterMode = FilterMode.Bilinear
+                name = "Slot vignette",
+                filterMode = FilterMode.Bilinear,
+                wrapMode = TextureWrapMode.Clamp
             };
-            var camera = new GameObject("Slot backdrop").AddComponent<Camera>();
-            camera.CopyFrom(source);
-            camera.enabled = false;
-            var frame = RenderTexture.GetTemporary(width * 4, height * 4, 24);
-            var half = RenderTexture.GetTemporary(width * 2, height * 2);
-            var previous = RenderTexture.active;
-            try
+            var center = new Color(1, 1, 1, .70f);
+            var rim = new Color(.48f, .56f, .64f, .82f);
+            var pixels = new Color32[size * size];
+            for (int y = 0; y < size; y++)
+            for (int x = 0; x < size; x++)
             {
-                camera.targetTexture = frame;
-                camera.Render();
-                Graphics.Blit(frame, half);
-                Graphics.Blit(half, room);
+                float u = 2f * x / (size - 1) - 1f;
+                float v = 2f * y / (size - 1) - 1f;
+                float edge = Mathf.SmoothStep(0, 1, (u * u + v * v) * .65f);
+                pixels[y * size + x] = Color.Lerp(center, rim, edge);
             }
-            finally
-            {
-                camera.targetTexture = null;
-                RenderTexture.active = previous;
-                RenderTexture.ReleaseTemporary(half);
-                RenderTexture.ReleaseTemporary(frame);
-                Object.Destroy(camera.gameObject);
-            }
-            return room;
+            texture.SetPixels32(pixels);
+            texture.Apply(false, true);
+            return texture;
         }
 
         void Ready()
@@ -110,7 +160,6 @@ namespace View
             _balance.text = $"Balance   {_displayedBalance:N0} CR";
             bool enabled = SlotMachineSystem.CanSpin(_wallet, _session.SlotSettings);
             _spin.SetEnabled(enabled);
-            _tip.text = enabled ? $"Spin  ·  {_session.SlotSettings.Bet} CR" : "Unavailable";
             if (!enabled && _displayedBalance < _session.SlotSettings.Bet)
                 _result.text = $"Need {_session.SlotSettings.Bet} CR to spin";
         }
@@ -120,7 +169,6 @@ namespace View
             if (_waiting || _closed || _preview.Moving || !_session.RequestSpin(Resolve)) return;
             _waiting = true;
             _spin.SetEnabled(false);
-            _tip.text = "Spinning...";
             _result.text = "";
         }
 
@@ -140,6 +188,11 @@ namespace View
 
         public void Tick()
         {
+            if (_fadeTime < FadeDuration)
+            {
+                _fadeTime += Time.unscaledDeltaTime;
+                _backdrop.style.opacity = Mathf.SmoothStep(0, 1, _fadeTime / FadeDuration);
+            }
             bool moving = _preview.Moving;
             _preview.Tick(Time.unscaledDeltaTime, _spin.enabledSelf && _spin.hasHoverPseudoState);
             if (_waiting || _preview.Moving) return;
@@ -148,10 +201,32 @@ namespace View
                 if (_displayedBalance != _wallet.Credits) Ready();
                 return;
             }
-            var config = _session.SlotSettings;
             int prize = _outcome.Payout;
-            _result.text = prize == 0 ? "No match" : prize == config.Bet ? "Pair   /   Bet returned"
-                : prize == config.Bet * config.Jackpot ? $"JACKPOT   /   {prize} CR" : $"WIN   /   {prize} CR";
+            if (prize == 0)
+            {
+                _result.text = "No match";
+            }
+            else
+            {
+                var left = SlotMachineSystem.SymbolAt(_outcome.Left);
+                bool triple = left == SlotMachineSystem.SymbolAt(_outcome.Middle)
+                           && left == SlotMachineSystem.SymbolAt(_outcome.Right);
+                if (!triple)
+                {
+                    _preview.PlayRefund();
+                    _result.text = "Pair   /   Bet returned";
+                }
+                else if (left == SlotMachineSystem.Symbol.Seven)
+                {
+                    _preview.PlayJackpot();
+                    _result.text = $"JACKPOT   /   {prize} CR";
+                }
+                else
+                {
+                    _preview.PlayWin();
+                    _result.text = $"WIN   /   {prize} CR";
+                }
+            }
             Ready();
         }
 
@@ -159,6 +234,8 @@ namespace View
         {
             if (_closed) return;
             _closed = true;
+            _restoreGameplayView?.Invoke();
+            _restoreGameplayView = null;
             _spin.clicked -= Request;
             _close.clicked -= _onClose;
             // During scene teardown Unity can destroy either root before the presenter.
@@ -169,7 +246,7 @@ namespace View
             }
             UI.UiPanelHitTest.Invalidate();
             _preview.Dispose();
-            if (_backdrop) Object.Destroy(_backdrop);
+            if (_vignette) Object.Destroy(_vignette);
             if (_panel) Object.Destroy(_panel);
         }
     }

@@ -83,6 +83,8 @@ namespace View
             if (!_arrow.enabled) _arrow.enabled = true;
         }
 
+        void OnDisable() => Hide();
+
         void Hide()
         {
             if (_arrow != null && _arrow.enabled) _arrow.enabled = false;

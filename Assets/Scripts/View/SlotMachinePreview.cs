@@ -1,6 +1,6 @@
+using Dev;
 using Systems;
 using UnityEngine;
-using UnityEngine.Rendering;
 
 namespace View
 {
@@ -20,6 +20,12 @@ namespace View
         readonly Quaternion _leverRest;
         readonly GameObject _stage;
         readonly Camera _camera;
+        readonly AudioSource _mechanism, _roll;
+        readonly AudioClip _pull = Resources.Load<AudioClip>("Audio/UI/SlotPull");
+        readonly AudioClip _stop = Resources.Load<AudioClip>("Audio/UI/SlotStop");
+        readonly AudioClip _refund = Resources.Load<AudioClip>("Audio/UI/SlotReturn");
+        readonly AudioClip _win = Resources.Load<AudioClip>("Audio/UI/SlotWin");
+        readonly AudioClip _jackpot = Resources.Load<AudioClip>("Audio/UI/SlotJackpot");
         readonly Transform[] _reels = new Transform[3];
         readonly Quaternion[] _rest = new Quaternion[3];
         readonly float[] _start = new float[3], _travel = new float[3];
@@ -32,37 +38,26 @@ namespace View
 
         public SlotMachinePreview(GameObject prefab)
         {
-            _stage = new GameObject("Jackpot preview");
-            _stage.transform.position = Vector3.up * 500;
-            var model = Object.Instantiate(prefab, _stage.transform, false);
-            model.transform.SetLocalPositionAndRotation(Vector3.zero, Quaternion.identity);
-            if (model.TryGetComponent<InteractableOutlineTarget>(out var outline))
-                outline.enabled = false;
-            foreach (var r in model.GetComponentsInChildren<Renderer>())
-            {
-                r.gameObject.layer = 5;
-                r.shadowCastingMode = ShadowCastingMode.Off;
-                r.receiveShadows = false;
-            }
-            _button = model.transform.Find("SM_SlotButton");
-            _lever = model.transform.Find("SM_R");
+            _stage = Object.Instantiate(prefab, Vector3.up * 500, Quaternion.identity);
+            _mechanism = CreateAudioSource();
+            _roll = CreateAudioSource();
+            _roll.loop = true;
+            _roll.clip = Resources.Load<AudioClip>("Audio/UI/SlotRoll");
+            _camera = _stage.GetComponentInChildren<Camera>(true);
+            var model = _stage.transform.Find("ER_SlotMachine_A");
+            _button = model.Find("SM_SlotButton");
+            _lever = model.Find("SM_R");
             if (_button)
             {
                 _buttonRenderer = _button.GetComponent<Renderer>();
-                if (_buttonRenderer)
-                {
-                    _buttonGlow = new MaterialPropertyBlock();
-                    var buttonMaterial = Resources.Load<Material>(
-                        "Environment/3D/Props/Household/SlotMachine_A/M_SlotMachine_Button_A");
-                    if (buttonMaterial) _buttonRenderer.sharedMaterial = buttonMaterial;
-                }
+                if (_buttonRenderer) _buttonGlow = new MaterialPropertyBlock();
                 _buttonRest = _button.localPosition;
                 _buttonTravel = _button.localRotation * Vector3.down * .012f;
             }
             if (_lever) _leverRest = _lever.localRotation;
-            _reels[0] = model.transform.Find("ER_Slot_Drum");
-            _reels[1] = model.transform.Find("ER_Slot_Drum02");
-            _reels[2] = model.transform.Find("ER_Slot_Drum03");
+            _reels[0] = model.Find("ER_Slot_Drum");
+            _reels[1] = model.Find("ER_Slot_Drum02");
+            _reels[2] = model.Find("ER_Slot_Drum03");
             for (int i = 0; i < 3; i++)
             {
                 _rest[i] = _reels[i].localRotation;
@@ -73,28 +68,9 @@ namespace View
             _raw = new RenderTexture(1152, 1152, 24, RenderTextureFormat.ARGB32);
             Texture = new RenderTexture(_raw.width, _raw.height, 0, RenderTextureFormat.ARGB32);
             _cutout = new Material(Resources.Load<Shader>("UI/SlotMachine/SlotCutout"));
-            _camera = Child<Camera>("Reel camera", new Vector3(-.93f, 1.76f, 3.8f));
-            _camera.transform.LookAt(_stage.transform.position + new Vector3(-.002f, 1.323f, .17f));
-            _camera.orthographic = false;
-            _camera.fieldOfView = 20.3f;
-            _camera.farClipPlane = 5;
-            _camera.cullingMask = 1 << 5;
-            _camera.clearFlags = CameraClearFlags.SolidColor;
-            _camera.backgroundColor = Color.magenta;
-            _camera.allowHDR = false;
-            _camera.targetTexture = _raw;
-            var key = Child<Light>("Cabinet light", new Vector3(-.45f, 1.82f, 1.48f));
-            key.type = LightType.Point;
-            key.range = 4;
-            key.intensity = 2.65f;
-            key.color = new Color(1f, .88f, .74f);
-            var rim = Child<Light>("Cabinet rim", new Vector3(-1.6f, 1.68f, -.32f));
-            rim.type = LightType.Point;
-            rim.range = 3;
-            rim.intensity = .84f;
-            rim.cullingMask = _camera.cullingMask;
-            key.cullingMask = _camera.cullingMask;
             _camera.enabled = false;
+            _camera.targetTexture = _raw;
+            _camera.aspect = 1;
             DrawCabinet();
         }
 
@@ -106,12 +82,25 @@ namespace View
             RenderTexture.active = previous;
         }
 
-        T Child<T>(string label, Vector3 position) where T : Component
+        // Project the circular cap in its resting pose into the square UI image.
+        public Rect ButtonRect()
         {
-            var go = new GameObject(label);
-            go.transform.SetParent(_stage.transform, false);
-            go.transform.localPosition = position;
-            return go.AddComponent<T>();
+            if (!_buttonRenderer) return new Rect(.39f, .765f, .10f, .08f);
+            var bounds = _buttonRenderer.localBounds;
+            var center = bounds.center + Vector3.up * (bounds.extents.y * .5f);
+            var min = Vector2.positiveInfinity;
+            var max = Vector2.negativeInfinity;
+            for (int i = 0; i < 16; i++)
+            {
+                float angle = i * Mathf.PI / 8;
+                var point = center + new Vector3(Mathf.Cos(angle) * bounds.extents.x, 0,
+                    Mathf.Sin(angle) * bounds.extents.z);
+                var viewport = _camera.WorldToViewportPoint(_button.TransformPoint(point));
+                var ui = new Vector2(viewport.x, 1 - viewport.y);
+                min = Vector2.Min(min, ui);
+                max = Vector2.Max(max, ui);
+            }
+            return Rect.MinMaxRect(min.x, min.y, max.x, max.y);
         }
 
         // Imported reel UVs span 0.003..0.997. Local -Z faces the player at U=0.2018.
@@ -120,6 +109,23 @@ namespace View
 
         void Pose(int i, float angle) =>
             _reels[i].localRotation = _rest[i] * Quaternion.AngleAxis(angle, Vector3.right);
+
+        AudioSource CreateAudioSource()
+        {
+            var source = _stage.AddComponent<AudioSource>();
+            source.playOnAwake = false;
+            source.spatialBlend = 0;
+            return source;
+        }
+
+        void Play(AudioClip clip, float gain)
+        {
+            if (clip) _mechanism.PlayOneShot(clip, gain * ViewCheats.Config.Audio.MasterSfx);
+        }
+
+        public void PlayRefund() => Play(_refund, .36f);
+        public void PlayWin() => Play(_win, .34f);
+        public void PlayJackpot() => Play(_jackpot, .38f);
 
         public void Spin(SlotSpin spin)
         {
@@ -130,6 +136,9 @@ namespace View
             }
             _elapsed = 0;
             Moving = true;
+            Play(_pull, .52f);
+            _roll.volume = 0;
+            if (_roll.clip) _roll.Play();
         }
 
         void AnimateControls(float time)
@@ -165,16 +174,24 @@ namespace View
                 if (fading) DrawCabinet();
                 return;
             }
+            float previous = _elapsed;
             _elapsed += dt;
+            float speed = Mathf.Clamp01(1 - _elapsed / LastStop);
+            _roll.pitch = .64f + .56f * speed;
+            _roll.volume = .24f * ViewCheats.Config.Audio.MasterSfx
+                         * Mathf.Clamp01(_elapsed / .16f) * Mathf.Sqrt(speed);
             AnimateControls(_elapsed);
             for (int i = 0; i < 3; i++)
             {
-                float t = Mathf.Clamp01(_elapsed / (FirstStop + i * StopInterval));
+                float stopTime = FirstStop + i * StopInterval;
+                if (previous < stopTime && _elapsed >= stopTime) Play(_stop, .44f);
+                float t = Mathf.Clamp01(_elapsed / stopTime);
                 float angle = _start[i] + _travel[i] * (1 - (1 - t) * (1 - t));
                 Pose(i, angle);
                 if (i != 2 || t < 1) continue;
                 for (int j = 0; j < 3; j++)
                     _start[j] = Mathf.Repeat(_start[j] + _travel[j], 360);
+                _roll.Stop();
                 Moving = false;
             }
             DrawCabinet();

@@ -3,10 +3,7 @@
     <ui:VisualElement name="slot-screen" class="slot-screen">
         <ui:VisualElement class="slot-shade">
             <ui:VisualElement name="slot-stage">
-                <ui:Button name="slot-spin">
-                    <ui:VisualElement class="slot-tail" picking-mode="Ignore"/>
-                    <ui:Label name="slot-tip" class="slot-bubble" picking-mode="Ignore"/>
-                </ui:Button>
+                <ui:Button name="slot-spin"/>
             </ui:VisualElement>
         </ui:VisualElement>
         <ui:VisualElement class="slot-side">
