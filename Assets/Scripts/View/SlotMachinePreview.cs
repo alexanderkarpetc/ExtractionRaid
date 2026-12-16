@@ -12,6 +12,9 @@ namespace View
         const float FirstStop = 1.25f;
         const float StopInterval = .42f;
         const float LastStop = FirstStop + 2 * StopInterval;
+        const float SettleTime = .22f;
+        readonly Transform _cabinet;
+        readonly Quaternion _cabinetRest;
         const float LeverPull = .18f;
         const float LeverRelease = .25f;
         readonly Transform _button, _lever;
@@ -51,6 +54,8 @@ namespace View
             _roll.clip = Resources.Load<AudioClip>("Audio/UI/SlotRoll");
             _camera = _stage.GetComponentInChildren<Camera>(true);
             var model = _stage.transform.Find("ER_SlotMachine_A");
+            _cabinet = model;
+            _cabinetRest = model.localRotation;
             _button = model.Find("SM_SlotButton");
             _lever = model.Find("SM_R");
             if (_button)
@@ -155,8 +160,16 @@ namespace View
             if (_roll.clip) _roll.Play();
         }
 
+        static float Rebound(float elapsed, float duration)
+        {
+            float t = Mathf.Clamp01(elapsed / duration);
+            return Mathf.Sin(t * 3 * Mathf.PI) * (1 - t) * (1 - t);
+        }
+
         void AnimateControls(float time)
         {
+            float kick = Rebound(time - LeverPull * .6f, .34f);
+            _cabinet.localRotation = _cabinetRest * Quaternion.Euler(1.1f * kick, 0, -.65f * kick);
             if (_button)
             {
                 float press = Mathf.SmoothStep(0, 1, time / .07f)
@@ -201,8 +214,10 @@ namespace View
                 if (previous < stopTime && _elapsed >= stopTime) Play(_stop, .44f);
                 float t = Mathf.Clamp01(_elapsed / stopTime);
                 float angle = _start[i] + _travel[i] * (1 - (1 - t) * (1 - t));
-                Pose(i, angle);
-                if (i != 2 || t < 1) continue;
+                Pose(i, angle + 7f * Rebound(_elapsed - stopTime, SettleTime));
+            }
+            if (_elapsed >= LastStop + SettleTime)
+            {
                 for (int j = 0; j < 3; j++)
                     _start[j] = Mathf.Repeat(_start[j] + _travel[j], 360);
                 _roll.Stop();

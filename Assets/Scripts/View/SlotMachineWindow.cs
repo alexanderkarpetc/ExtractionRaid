@@ -14,6 +14,7 @@ namespace View
         readonly GameObject _host;
         readonly PanelSettings _panel;
         readonly SlotMachinePreview _preview;
+        readonly SlotPayline _payline = new SlotPayline();
         readonly Texture2D _vignette;
         readonly VisualElement _backdrop;
         const float FadeDuration = .25f;
@@ -27,6 +28,8 @@ namespace View
         bool _waiting, _closed;
         SlotSpin _outcome;
         int _displayedBalance = -1;
+        int _balanceFrom, _balanceTarget;
+        float _balanceTime;
         SlotConfig _displayedConfig;
 
         public SlotMachineWindow(RaidSession session, Player wallet, Action onClose)
@@ -57,6 +60,7 @@ namespace View
             _backdrop.style.opacity = 0;
             screen.Insert(0, _backdrop);
             stage.style.backgroundImage = Background.FromRenderTexture(_preview.Texture);
+            stage.Add(_payline);
             var layout = root.Q("slot-layout");
             screen.RegisterCallback<GeometryChangedEvent>(e =>
             {
@@ -175,10 +179,31 @@ namespace View
             _paidRow?.AddToClassList("paid");
         }
 
+        void AnimateBalance(int target)
+        {
+            _balanceFrom = _displayedBalance;
+            _balanceTarget = target;
+            _balanceTime = 0;
+            if (_balanceFrom >= 0) return;
+            _displayedBalance = target;
+            SetAmount(_balance, target);
+        }
+
+        void TickBalance(float dt)
+        {
+            if (_displayedBalance == _balanceTarget) return;
+            _balanceTime += dt;
+            float duration = _balanceTarget > _balanceFrom ? .55f : .32f;
+            double t = Mathf.SmoothStep(0, 1, _balanceTime / duration);
+            int value = (int)Math.Round(_balanceFrom + (_balanceTarget - _balanceFrom) * t);
+            if (value == _displayedBalance) return;
+            _displayedBalance = value;
+            SetAmount(_balance, value);
+        }
+
         void Ready()
         {
-            _displayedBalance = _wallet.Credits;
-            SetAmount(_balance, _displayedBalance);
+            AnimateBalance(_wallet.Credits);
             var config = _session.SlotSettings;
             if (!SameSettings(config, _displayedConfig))
             {
@@ -190,7 +215,7 @@ namespace View
             _displayedConfig = config;
             bool enabled = SlotMachineSystem.CanSpin(_wallet, config);
             _spin.SetEnabled(enabled);
-            if (!enabled && _displayedBalance < config.Bet)
+            if (!enabled && _wallet.Credits < config.Bet)
                 _result.text = $"Need {config.Bet} CR to spin";
             else if (wasInsufficient) _result.text = "";
         }
@@ -202,6 +227,7 @@ namespace View
         {
             if (_waiting || _closed || _preview.Moving || !_session.RequestSpin(Resolve)) return;
             ShowPaidRow(null);
+            _payline.Show(0);
             _waiting = true;
             _spin.SetEnabled(false);
             _result.text = "";
@@ -218,41 +244,46 @@ namespace View
                 return;
             }
             _outcome = spin.Value;
+            // The wallet has already settled. Reveal the payout only after the last stop.
+            AnimateBalance(_wallet.Credits - _outcome.Payout);
             _preview.Spin(_outcome);
         }
 
         public void Tick()
         {
+            // A slow import or first render should not skip a complete mechanical beat.
+            float dt = Mathf.Min(Time.unscaledDeltaTime, 1f / 15f);
+            TickBalance(dt);
+            _payline.Tick(dt);
             if (_fadeTime < FadeDuration)
             {
                 _fadeTime += Time.unscaledDeltaTime;
                 _backdrop.style.opacity = Mathf.SmoothStep(0, 1, _fadeTime / FadeDuration);
             }
             bool moving = _preview.Moving;
-            _preview.Tick(Time.unscaledDeltaTime, _spin.enabledSelf && _spin.hasHoverPseudoState);
+            _preview.Tick(dt, _spin.enabledSelf && _spin.hasHoverPseudoState);
             if (_waiting || _preview.Moving) return;
             if (!moving)
             {
-                if (_displayedBalance != _wallet.Credits || !SameSettings(_displayedConfig, _session.SlotSettings)) Ready();
+                if (_balanceTarget != _wallet.Credits || !SameSettings(_displayedConfig, _session.SlotSettings)) Ready();
                 return;
             }
             int prize = _outcome.Payout;
+            int winners = _outcome.WinningReels;
+            _payline.Show(winners);
             if (prize == 0)
             {
                 _result.text = "No match";
             }
             else
             {
-                var left = SlotMachineSystem.SymbolAt(_outcome.Left);
-                bool triple = left == SlotMachineSystem.SymbolAt(_outcome.Middle)
-                           && left == SlotMachineSystem.SymbolAt(_outcome.Right);
-                if (!triple)
+                if (winners != 7)
                 {
                     ShowPaidRow(_pairRow);
                     _preview.PlayRefund();
                     _result.text = "Pair";
                 }
-                else if (left == SlotMachineSystem.Symbol.Seven)
+                else if (SlotMachineSystem.SymbolAt(_outcome.Left) == SlotMachineSystem.Symbol.Seven)
                 {
                     ShowPaidRow(_jackpotRow);
                     _preview.PlayJackpot();

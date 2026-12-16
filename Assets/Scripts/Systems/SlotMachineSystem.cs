@@ -6,6 +6,18 @@ namespace Systems
     public readonly struct SlotSpin
     {
         public readonly int Left, Middle, Right, Payout;
+        // Bits 0..2 correspond to the left, middle and right windows.
+        public int WinningReels
+        {
+            get
+            {
+                if (Payout == 0) return 0;
+                var a = SlotMachineSystem.SymbolAt(Left);
+                var b = SlotMachineSystem.SymbolAt(Middle);
+                var c = SlotMachineSystem.SymbolAt(Right);
+                return (a == b ? 3 : 0) | (a == c ? 5 : 0) | (b == c ? 6 : 0);
+            }
+        }
         public SlotSpin(int left, int middle, int right, int payout)
         {
             Left = left;
