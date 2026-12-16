@@ -1,6 +1,6 @@
 # ExtractionRaid — Agent Contract
 
-Read this before non-trivial work. Collaboration is in Ukrainian and concise.
+Read this before non-trivial work. Collaboration is concise.
 
 ## Goal and architecture
 

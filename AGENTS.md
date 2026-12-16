@@ -13,7 +13,7 @@ defines release scope and `docs/ai/tasks.md` is the only task tracker.
 ## Absolute rules (full detail in `docs/ai/CLAUDE.md`)
 
 - **Project:** Unity 6 (6000.3.10f1, URP) top-down extraction shooter. 5-layer architecture:
-  App → Session → Systems → Adapters → View/Presenter. Collaboration is in **Ukrainian**, terse.
+  App → Session → Systems → Adapters → View/Presenter. Collaboration is terse.
 - Gameplay logic = **stateless static Systems**; the only singleton is `App.Instance`; Systems must
   not call `App.Instance`. **State** holds values/IDs only (no Unity object refs). View/Presenter hold
   Unity refs and no game rules. **Never add new singletons.**
