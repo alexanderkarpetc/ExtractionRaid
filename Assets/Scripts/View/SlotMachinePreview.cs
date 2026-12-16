@@ -1,12 +1,14 @@
 using Dev;
 using Systems;
 using UnityEngine;
+using UnityEngine.UIElements;
 
 namespace View
 {
     // An isolated copy of the authored prop. Render only when the pose or button lighting changes.
     public sealed class SlotMachinePreview : System.IDisposable
     {
+        internal const float FramePadding = 1.25f;
         const float FirstStop = 1.25f;
         const float StopInterval = .42f;
         const float LastStop = FirstStop + 2 * StopInterval;
@@ -36,9 +38,13 @@ namespace View
         public RenderTexture Texture { get; }
         public bool Moving { get; private set; }
 
-        public SlotMachinePreview(GameObject prefab)
+        public SlotMachinePreview(GameObject prefab, VisualElement payouts, VisualElement stage)
         {
             _stage = Object.Instantiate(prefab, Vector3.up * 500, Quaternion.identity);
+            if (_stage.TryGetComponent<SlotPayoutLayout>(out var layout))
+                layout.Bind(payouts, stage, prefab);
+            else
+                SlotPayoutLayout.ApplyMachine(stage, new Vector3(35f, 0f, 1f));
             _mechanism = CreateAudioSource();
             _roll = CreateAudioSource();
             _roll.loop = true;
@@ -65,12 +71,18 @@ namespace View
                 Pose(i, _start[i]);
             }
 
-            _raw = new RenderTexture(1152, 1152, 24, RenderTextureFormat.ARGB32);
+            _raw = new RenderTexture(1440, 1440, 24, RenderTextureFormat.ARGB32);
             Texture = new RenderTexture(_raw.width, _raw.height, 0, RenderTextureFormat.ARGB32);
             _cutout = new Material(Resources.Load<Shader>("UI/SlotMachine/SlotCutout"));
             _camera.enabled = false;
             _camera.targetTexture = _raw;
             _camera.aspect = 1;
+            // Widen the frustum and compensate in UI to keep the same apparent size.
+            if (_camera.orthographic)
+                _camera.orthographicSize *= FramePadding;
+            else
+                _camera.fieldOfView = 2f * Mathf.Rad2Deg * Mathf.Atan(
+                    Mathf.Tan(_camera.fieldOfView * .5f * Mathf.Deg2Rad) * FramePadding);
             DrawCabinet();
         }
 
@@ -85,7 +97,9 @@ namespace View
         // Project the circular cap in its resting pose into the square UI image.
         public Rect ButtonRect()
         {
-            if (!_buttonRenderer) return new Rect(.39f, .765f, .10f, .08f);
+            if (!_buttonRenderer)
+                return new Rect(.5f + (.39f - .5f) / FramePadding,
+                    .5f + (.765f - .5f) / FramePadding, .10f / FramePadding, .08f / FramePadding);
             var bounds = _buttonRenderer.localBounds;
             var center = bounds.center + Vector3.up * (bounds.extents.y * .5f);
             var min = Vector2.positiveInfinity;

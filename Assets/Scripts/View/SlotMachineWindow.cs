@@ -19,6 +19,8 @@ namespace View
         const float FadeDuration = .25f;
         float _fadeTime;
         readonly Label _balance, _result;
+        readonly VisualElement _jackpotRow, _tripleRow, _pairRow;
+        VisualElement _paidRow;
         readonly Button _spin, _close;
         readonly Action _onClose;
         Action _restoreGameplayView;
@@ -43,8 +45,9 @@ namespace View
             doc.visualTreeAsset = Resources.Load<VisualTreeAsset>("UI/SlotMachine/SlotMachine");
             var root = doc.rootVisualElement;
             root.style.flexGrow = 1;
-            _preview = new SlotMachinePreview(Resources.Load<GameObject>(
-                "UI/SlotMachine/SlotMachinePreview"));
+            var stage = root.Q("slot-stage");
+            _preview = new SlotMachinePreview(Resources.Load<GameObject>("UI/SlotMachine/SlotMachinePreview"),
+                root.Q("payouts"), stage);
             var screen = root.Q("slot-screen");
             _vignette = CreateVignette();
             _backdrop = new VisualElement { pickingMode = PickingMode.Ignore };
@@ -52,14 +55,12 @@ namespace View
             _backdrop.style.backgroundImage = _vignette;
             _backdrop.style.opacity = 0;
             screen.Insert(0, _backdrop);
-            var stage = root.Q("slot-stage");
             stage.style.backgroundImage = Background.FromRenderTexture(_preview.Texture);
+            var layout = root.Q("slot-layout");
             screen.RegisterCallback<GeometryChangedEvent>(e =>
             {
-                // Keep the button hot spot in model space even on ultrawide panels.
-                float size = Mathf.Min(e.newRect.height, e.newRect.width * .59f);
-                stage.style.width = size;
-                stage.style.height = size;
+                float scale = Mathf.Min(e.newRect.width / 1157f, e.newRect.height / 637f);
+                layout.style.scale = new Scale(new Vector3(scale, scale, 1));
             });
             _balance = root.Q<Label>("slot-balance");
             _result = root.Q<Label>("slot-result");
@@ -71,9 +72,12 @@ namespace View
             _spin.style.height = Length.Percent(hit.height * 100);
             _close = root.Q<Button>("slot-close");
             var config = session.SlotSettings;
-            root.Q<Label>("jackpot").text = $"{config.Jackpot * config.Bet} CR";
-            root.Q<Label>("triple").text = $"{config.Triple * config.Bet} CR";
-            root.Q<Label>("slot-guide").text = $"One spin costs {config.Bet} CR. Match symbols on the center row.";
+            _jackpotRow = root.Q("jackpot-row");
+            _tripleRow = root.Q("triple-row");
+            _pairRow = root.Q("pair-row");
+            SetAmount(_jackpotRow.Q<Label>("jackpot"), (long)config.Jackpot * config.Bet);
+            SetAmount(_tripleRow.Q<Label>("triple"), (long)config.Triple * config.Bet);
+            SetAmount(_pairRow.Q<Label>("pair"), config.Bet);
             _spin.clicked += Request;
             _close.clicked += _onClose;
             Ready();
@@ -154,10 +158,28 @@ namespace View
             return texture;
         }
 
+        static void SetAmount(Label label, long credits)
+        {
+            string value = credits.ToString("N0", System.Globalization.CultureInfo.InvariantCulture)
+                .Replace(',', ' ');
+            label.text = value + " CR";
+            // Leave room for the caption even for a ten-digit wallet.
+            bool wallet = label.name == "slot-balance";
+            int extra = Mathf.Max(0, value.Length - (wallet ? 5 : 4));
+            label.style.fontSize = (wallet ? 23f : 27f) * 8f / (8 + extra);
+        }
+
+        void ShowPaidRow(VisualElement row)
+        {
+            _paidRow?.RemoveFromClassList("paid");
+            _paidRow = row;
+            _paidRow?.AddToClassList("paid");
+        }
+
         void Ready()
         {
             _displayedBalance = _wallet.Credits;
-            _balance.text = $"Balance   {_displayedBalance:N0} CR";
+            SetAmount(_balance, _displayedBalance);
             bool enabled = SlotMachineSystem.CanSpin(_wallet, _session.SlotSettings);
             _spin.SetEnabled(enabled);
             if (!enabled && _displayedBalance < _session.SlotSettings.Bet)
@@ -167,6 +189,7 @@ namespace View
         void Request()
         {
             if (_waiting || _closed || _preview.Moving || !_session.RequestSpin(Resolve)) return;
+            ShowPaidRow(null);
             _waiting = true;
             _spin.SetEnabled(false);
             _result.text = "";
@@ -213,16 +236,19 @@ namespace View
                            && left == SlotMachineSystem.SymbolAt(_outcome.Right);
                 if (!triple)
                 {
+                    ShowPaidRow(_pairRow);
                     _preview.PlayRefund();
                     _result.text = "Pair   /   Bet returned";
                 }
                 else if (left == SlotMachineSystem.Symbol.Seven)
                 {
+                    ShowPaidRow(_jackpotRow);
                     _preview.PlayJackpot();
                     _result.text = $"JACKPOT   /   {prize} CR";
                 }
                 else
                 {
+                    ShowPaidRow(_tripleRow);
                     _preview.PlayWin();
                     _result.text = $"WIN   /   {prize} CR";
                 }

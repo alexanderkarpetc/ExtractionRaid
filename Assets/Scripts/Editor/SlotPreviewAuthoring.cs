@@ -36,6 +36,7 @@ namespace View.Editor
             {
                 var root = new GameObject("SlotMachinePreview");
                 UnityEngine.SceneManagement.SceneManager.MoveGameObjectToScene(root, scene);
+                root.AddComponent<SlotPayoutLayout>();
                 var model = (GameObject)PrefabUtility.InstantiatePrefab(source, scene);
                 model.transform.SetParent(root.transform, false);
                 model.transform.SetLocalPositionAndRotation(Vector3.zero, Quaternion.identity);
