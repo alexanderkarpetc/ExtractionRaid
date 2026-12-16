@@ -331,21 +331,6 @@ namespace SceneBuilder.Editor
             Ring("Court Circle", x, z, 1.8f, 0.07f, white);
         }
 
-        static void Ring(string name, float x, float z, float radius, float width, Material material)
-        {
-            var sketch = new MeshSketch();
-            const int Segments = 40;
-            for (int i = 0; i < Segments; i++)
-            {
-                float a = i * Mathf.PI * 2f / Segments, middle = a + Mathf.PI / Segments, length = 2f * radius * Mathf.Sin(Mathf.PI / Segments) + 0.01f;
-                var outward = new Vector3(Mathf.Sin(middle), 0, Mathf.Cos(middle));
-                var tangent = new Vector3(outward.z, 0, -outward.x);
-                sketch.Face(new Vector3(x, 0.014f, z) + outward * (radius - width / 2f) - tangent * (length / 2f), tangent * length, outward * width,
-                    Vector3.up, material, Vector2.zero, Vector2.right, Vector2.up);
-            }
-            sketch.ToObject(name);
-        }
-
         static void Hoop(float x, float z, float yaw) => Piece("Basketball Hoop", x, z, yaw, s =>
         {
             s.Box(0, 2.35f, 0.25f, 0.12f, 0.12f, 0.5f, metal);

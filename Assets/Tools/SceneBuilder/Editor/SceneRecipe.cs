@@ -17,6 +17,7 @@ namespace SceneBuilder.Editor
         public static readonly SceneRecipe[] All =
         {
             UndergroundLabBuilder.Recipe, CatShelterBuilder.Recipe, MilitaryGarageBuilder.Recipe, SchoolBuilder.Recipe,
+            ArenaBuilder.Recipe,
         };
     }
 

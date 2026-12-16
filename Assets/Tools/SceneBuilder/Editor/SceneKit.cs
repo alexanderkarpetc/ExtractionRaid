@@ -390,7 +390,7 @@ namespace SceneBuilder.Editor
         internal static void Mist(float x, float y, float z, float width, float depth, Material material) =>
             Quad("Mist", x, y, z, width, depth, material);
 
-        internal static void Label(string text, float x, float z, float size)
+        internal static void Label(string text, float x, float z, float size, float alpha = 0.3f)
         {
             var go = new GameObject("Floor Text " + text);
             go.transform.SetParent(group);
@@ -401,7 +401,7 @@ namespace SceneBuilder.Editor
             label.fontSize = size;
             label.fontStyle = FontStyles.Bold;
             label.alignment = TextAlignmentOptions.Center;
-            label.color = new Color(0.85f, 0.78f, 0.6f, 0.3f);
+            label.color = new Color(0.85f, 0.78f, 0.6f, alpha);
         }
 
         internal static void Quad(string name, float x, float y, float z, float width, float depth, Material material)
@@ -410,6 +410,22 @@ namespace SceneBuilder.Editor
             quad.transform.SetPositionAndRotation(new Vector3(x, y, z), Quaternion.Euler(90, 0, 0));
             quad.transform.localScale = new Vector3(width, depth, 1);
             quad.GetComponent<MeshRenderer>().shadowCastingMode = ShadowCastingMode.Off;
+        }
+
+        // Flat circle painted on the ground.
+        internal static void Ring(string name, float x, float z, float radius, float width, Material material)
+        {
+            var sketch = new MeshSketch();
+            const int Segments = 40;
+            for (int i = 0; i < Segments; i++)
+            {
+                float a = i * Mathf.PI * 2f / Segments, middle = a + Mathf.PI / Segments, length = 2f * radius * Mathf.Sin(Mathf.PI / Segments) + 0.01f;
+                var outward = new Vector3(Mathf.Sin(middle), 0, Mathf.Cos(middle));
+                var tangent = new Vector3(outward.z, 0, -outward.x);
+                sketch.Face(new Vector3(x, 0.014f, z) + outward * (radius - width / 2f) - tangent * (length / 2f), tangent * length, outward * width,
+                    Vector3.up, material, Vector2.zero, Vector2.right, Vector2.up);
+            }
+            sketch.ToObject(name);
         }
 
         internal static void Box(string name, float x, float bottom, float z, float width, float height, float depth, Material material)
