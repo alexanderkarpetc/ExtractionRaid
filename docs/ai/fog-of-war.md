@@ -14,6 +14,13 @@ player origin + aim/config
 The simulation owns player vision parameters; the view builds/renderers the visibility mask. Fog is
 disabled in the hideout.
 
+The Night Shift hideout uses its own camera overlay, `BunkerSightView`. It draws only on the
+attached game camera and uses scene depth and the player's XZ position to hide the exterior
+and dim rooms behind partitions. The Sight material's Interior Shade controls only the
+interior shadow opacity. The unmasked Scene view remains available for editing.
+Assign the fixed, axis-aligned wall colliders to the camera component, leaving doorway gaps.
+Bounds are cached on enable. This overlay does not affect interaction or simulation.
+
 ## Visibility
 
 `FOVRaySweep` samples the configured arc and raycasts against the occluder mask. A second pass around

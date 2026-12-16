@@ -45,7 +45,7 @@ Material:
         m_Scale: {x: 0.3, y: 0.3}
         m_Offset: {x: 0, y: 0}
     - _MaskMap:
-        m_Texture: {fileID: 2800000, guid: a8b78ddf2b5084d4d941bbb0fad8fe04, type: 3}
+        m_Texture: {fileID: 2800000, guid: 8818bbf2e66568a46968072eeef5366e, type: 3}
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
     - _SplatMap:

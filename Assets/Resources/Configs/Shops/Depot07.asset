@@ -1,0 +1,27 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1bf34a543e6235045b5ff54214918af0, type: 3}
+  m_Name: Depot07
+  m_EditorClassIdentifier: Game::Constants.ShopDefinitionAsset
+  OwnerNpcId: Depot07
+  RequiredQuestId: 
+  Stock:
+  - ItemDefId: Adhesive
+    Quantity: 3
+  - ItemDefId: Metal_Parts
+    Quantity: 3
+  - ItemDefId: Mechanical_Parts
+    Quantity: 3
+  - ItemDefId: Plastic
+    Quantity: 3
+  SellRatio: 0.5
+  DefaultSellPrice: 1
