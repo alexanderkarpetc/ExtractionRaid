@@ -5,7 +5,14 @@ using View;
 
 namespace Adapters
 {
-    public class UnityInputAdapter : IInputAdapter, IDisposable
+    public interface IWorkbenchPointer
+    {
+        void RegisterMachine(View.SpawnPoints.WorkbenchSpawnPoint point);
+        void ClearMachines();
+        State.EId ConsumeMachineClick();
+    }
+
+    public class UnityInputAdapter : IInputAdapter, IDisposable, IWorkbenchPointer
     {
         static readonly Key[] HotbarKeys =
         {
@@ -17,6 +24,36 @@ namespace Adapters
             Key.Digit3, Key.Digit4, Key.Digit5,
             Key.Digit6, Key.Digit7, Key.Digit8, Key.Digit9,
         };
+
+        readonly System.Collections.Generic.List<(View.SpawnPoints.WorkbenchSpawnPoint point, Renderer body)> _machines = new();
+        int _consumedClickFrame = -1;
+
+        public void RegisterMachine(View.SpawnPoints.WorkbenchSpawnPoint point)
+        {
+            if (point.TryGetComponent<Renderer>(out var body))
+                _machines.Add((point, body));
+        }
+
+        public void ClearMachines() => _machines.Clear();
+
+        public State.EId ConsumeMachineClick()
+        {
+            var mouse = Mouse.current;
+            if (BlockGameplayInput || IsPointerOverUi || !_camera || mouse == null
+                || !mouse.leftButton.wasPressedThisFrame) return State.EId.None;
+
+            var ray = _camera.ScreenPointToRay(mouse.position.ReadValue());
+            foreach (var (point, body) in _machines)
+            {
+                if (!point || !body || point.RuntimeState?.IsPlayerInInteractionZone != true) continue;
+                var local = body.worldToLocalMatrix;
+                var hit = new Ray(local.MultiplyPoint3x4(ray.origin), local.MultiplyVector(ray.direction));
+                if (!body.localBounds.IntersectRay(hit)) continue;
+                _consumedClickFrame = Time.frameCount;
+                return point.RuntimeState.Id;
+            }
+            return State.EId.None;
+        }
 
         readonly InputSystem_Actions _actions;
         Camera _camera;
@@ -43,8 +80,8 @@ namespace Adapters
         public bool SprintPressed => !BlockGameplayInput && _actions.Player.Sprint.IsPressed();
         // Attack/ADS are extra-gated on IsPointerOverUi — clicking on a UI panel
         // never produces a shot, but walk + other inputs continue to work.
-        public bool AttackPressed => !BlockGameplayInput && !IsPointerOverUi && _actions.Player.Attack.IsPressed();
-        public bool AttackJustPressed => !BlockGameplayInput && !IsPointerOverUi && _actions.Player.Attack.WasPressedThisFrame();
+        public bool AttackPressed => _consumedClickFrame != Time.frameCount && !BlockGameplayInput && !IsPointerOverUi && _actions.Player.Attack.IsPressed();
+        public bool AttackJustPressed => _consumedClickFrame != Time.frameCount && !BlockGameplayInput && !IsPointerOverUi && _actions.Player.Attack.WasPressedThisFrame();
 
         void UpdateConvergence()
         {

@@ -27,6 +27,7 @@ namespace View
     public class BuildingDialoguePresenter : MonoBehaviour
     {
         NpcDialogueWindow _window;
+        SlotMachineWindow _slots;
         CraftingMockupWindow _craftWindow;
 
         bool _triedFind;
@@ -42,7 +43,15 @@ namespace View
         {
             var session = App.Instance?.RaidSession;
             var player = session?.RaidState?.PlayerEntity;
-            if (player == null) return;
+            if (player == null)
+            {
+                if (_slots != null)
+                {
+                    _lastCraftTargetId = EId.None;
+                    CloseEverything();
+                }
+                return;
+            }
             if (!EnsureRefs()) return;
 
             // Detect transitions on CraftTargetId (= "I'm standing at a workbench").
@@ -65,7 +74,13 @@ namespace View
             }
 
             // Keep gameplay input blocked while either UI surface is up.
-            if (_window != null && _window.IsVisible)
+            if (_slots != null)
+            {
+                _slots.Tick();
+                if (UnityEngine.InputSystem.Keyboard.current?.escapeKey.wasPressedThisFrame == true)
+                    ExitDialogue();
+            }
+            if (_slots != null || (_window != null && _window.IsVisible))
                 App.Instance.SetGameplayInputBlocked(true);
         }
 
@@ -82,6 +97,12 @@ namespace View
         {
             var wb = FindWorkbench(state, workbenchId);
             if (wb == null) return;
+            if (wb.Kind == BuildingKind.SlotMachine)
+            {
+                _window.Hide();
+                _slots ??= new SlotMachineWindow(App.Instance.RaidSession, App.Instance.Player, ExitDialogue);
+                return;
+            }
 
             var player = App.Instance?.Player;
             int level = player != null ? BuildingSystem.GetLevel(player, wb.Kind) : 0;
@@ -319,6 +340,8 @@ namespace View
 
         void CloseEverything()
         {
+            _slots?.Dispose();
+            _slots = null;
             _expectingCraftReturn = false;
             _expectingBuilderReturn = false;
             if (_window != null) _window.Hide();
@@ -348,6 +371,7 @@ namespace View
 
         void OnDestroy()
         {
+            _slots?.Dispose();
             UnsubscribeCraftWindow();
         }
     }

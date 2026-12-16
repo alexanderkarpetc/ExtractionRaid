@@ -127,6 +127,7 @@ namespace View
                     BuildingKind.SupplyTerminal => "Supply Terminal",
                     BuildingKind.MedStation => "Med Station",
                     BuildingKind.QuestTerminal => "Quest Terminal",
+                    BuildingKind.SlotMachine => "Slot Machine",
                     _ => "Workbench",
                 };
             }

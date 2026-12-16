@@ -1,0 +1,128 @@
+.slot-screen {
+    flex-grow: 1;
+    background-color: var(--color-inset-bg);
+    color: var(--color-accent);
+    font-size: var(--font-preview-archetype);
+    -unity-font-style: bold;
+    -unity-background-scale-mode: scale-and-crop;
+    overflow: hidden;
+}
+.slot-shade {
+    flex-grow: 1;
+    align-items: center;
+    justify-content: center;
+    background-color: var(--color-modal-backdrop);
+}
+#slot-stage {
+    flex-shrink: 0;
+    -unity-background-scale-mode: scale-to-fit;
+}
+.slot-caption {
+    text-shadow: 0 2px 4px black;
+}
+.slot-screen Button {
+    margin: 0;
+    padding: 0;
+    border-width: 0;
+    background-image: none;
+    background-color: transparent;
+    color: var(--color-accent);
+    -unity-font-style: bold;
+    font-size: var(--font-window-title);
+}
+#slot-close {
+    flex-direction: row;
+    align-items: center;
+    align-self: flex-end;
+    margin-bottom: var(--space-modal-pad-y);
+}
+.slot-key {
+    -unity-text-align: middle-center;
+    border-color: var(--color-accent);
+    border-width: var(--border-window);
+    border-radius: var(--radius-inset);
+    padding-left: var(--space-card-pad-x);
+    padding-right: var(--space-card-pad-x);
+    margin-right: var(--space-card-pad-x);
+}
+#slot-close:hover { color: var(--color-text-title); }
+#slot-spin {
+    position: absolute;
+    /* Orange cap in the square preview. Keep the hint outside the hit area. */
+    left: 39%;
+    top: 76.5%;
+    width: 10%;
+    height: 8%;
+    overflow: visible;
+}
+.slot-bubble {
+    position: absolute;
+    left: 75%;
+    bottom: 135%;
+    white-space: nowrap;
+    background-color: var(--color-accent);
+    color: var(--color-inset-bg);
+    border-radius: var(--font-window-title);
+    border-color: var(--color-card-bg-selected);
+    border-width: var(--border-window);
+    padding-top: var(--space-card-pad-y);
+    padding-bottom: var(--space-card-pad-y);
+    padding-left: var(--space-tooltip-pad-x);
+    padding-right: var(--space-tooltip-pad-x);
+}
+.slot-tail {
+    position: absolute;
+    left: 92%;
+    bottom: 120%;
+    width: 20%;
+    height: 31.5%;
+    background-color: var(--color-accent);
+    rotate: 45deg;
+}
+#slot-spin:hover .slot-bubble, #slot-spin:hover .slot-tail {
+    background-color: var(--color-text-title);
+}
+#slot-spin:active { translate: 0 2%; }
+#slot-spin:disabled { opacity: 0.8; }
+.slot-side {
+    position: absolute;
+    top: var(--space-modal-pad-y);
+    right: var(--space-modal-pad-x);
+    width: 22%;
+    align-items: flex-end;
+}
+.slot-rules {
+    width: 100%;
+    max-width: 100%;
+    padding-left: var(--space-slot-pad-x);
+    padding-right: var(--space-slot-pad-x);
+    padding-top: var(--space-slot-pad-y);
+    padding-bottom: var(--space-slot-pad-y);
+    background-color: var(--color-modal-backdrop);
+    border-radius: var(--radius-window);
+    font-size: var(--font-section-heading);
+}
+.slot-guide {
+    white-space: normal;
+    color: var(--color-text-body-strong);
+    -unity-font-style: normal;
+    margin-top: var(--space-card-pad-y);
+    margin-bottom: var(--space-card-pad-y);
+}
+.slot-row {
+    flex-direction: row;
+    justify-content: space-between;
+    padding-top: var(--space-row-pad-y);
+    padding-bottom: var(--space-row-pad-y);
+}
+.slot-wallet {
+    position: absolute;
+    bottom: var(--space-modal-pad-x);
+    left: var(--space-modal-pad-x);
+    font-size: var(--font-window-title);
+}
+#slot-result {
+    color: var(--color-text-title);
+    font-size: var(--font-preview-archetype);
+    margin-bottom: var(--space-card-pad-y);
+}

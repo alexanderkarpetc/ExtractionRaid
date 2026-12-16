@@ -55,6 +55,13 @@ craft actions, then refreshes from inventory versions. Inventory intentionally a
 combat while open; Attack/ADS are blocked when the pointer is over UI. Blocking modals use the shared
 window policy. Visual drag state is never authoritative.
 
+## Hideout slot machine
+
+The cabinet uses a workbench zone. A request resolves against the current player and active
+zone on the next session tick. The profile receives the whole settlement before animation starts.
+Closing the panel cannot refund or replay it. Stops refer to physical positions on the paper strip,
+so repeated symbols must compare by identity, not by index.
+
 ## Persistence
 
 Save data includes owned item instances, stash, weapon configurations, durability, quest/building

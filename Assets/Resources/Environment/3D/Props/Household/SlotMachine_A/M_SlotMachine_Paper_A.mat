@@ -1,0 +1,79 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!21 &2100000
+Material:
+  serializedVersion: 8
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_Name: M_SlotMachine_Paper_A
+  m_Shader: {fileID: 4800000, guid: dab7d69df0dddc04fa07634ca4c1e0d4, type: 3}
+  m_Parent: {fileID: 0}
+  m_ModifiedSerializedProperties: 0
+  m_ValidKeywords: []
+  m_InvalidKeywords: []
+  m_LightmapFlags: 4
+  m_EnableInstancingVariants: 0
+  m_DoubleSidedGI: 0
+  m_CustomRenderQueue: -1
+  stringTagMap: {}
+  disabledShaderPasses: []
+  m_LockedProperties: 
+  m_SavedProperties:
+    serializedVersion: 3
+    m_TexEnvs:
+    - _BaseMap:
+        m_Texture: {fileID: 2800000, guid: 307947753fe8add4795f6932e6201496, type: 3}
+        m_Scale: {x: 1, y: 1.45}
+        m_Offset: {x: 0, y: -0.18}
+    - _DitherTexture:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _EmissionMap:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _MaskMap:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _Texture:
+        m_Texture: {fileID: 2800000, guid: 530c9fda5b3db58429d5e0dec84b04f2, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    m_Ints: []
+    m_Floats:
+    - Dither: 0
+    - _AlphaClip: 0
+    - _BlendMode: 0
+    - _Brightness: 1
+    - _ColorStreng: 1
+    - _Cull: 2
+    - _Cutoff: 0.5
+    - _DepthOffset: -1
+    - _Dither: 0
+    - _DitherEnabled: 0
+    - _DitherPatternScale: 0.003
+    - _DitherSoftness: 0.1
+    - _DitherTextureEnabled: 0
+    - _DstBlend: 10
+    - _Emission: 0
+    - _LightingInfluence: 1
+    - _MaskChannel: 0
+    - _Metallic: 0
+    - _Occlusion: 1
+    - _Opacity: 1
+    - _Saturate: 1
+    - _ShadowStrength: 0.75
+    - _Smoothness: 0.509
+    - _SrcBlend: 5
+    - _UseRoadMaskUV: 0
+    - _ZoneDitherEnabled: 1
+    m_Colors:
+    - _BaseColor: {r: 1, g: 1, b: 1, a: 1}
+    - _Color2: {r: 1, g: 1, b: 1, a: 1}
+    - _ColorEmission: {r: 1, g: 1, b: 1, a: 1}
+  m_BuildTextureStacks: []
+  m_AllowLocking: 1

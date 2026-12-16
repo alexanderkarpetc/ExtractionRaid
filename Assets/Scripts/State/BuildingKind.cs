@@ -16,5 +16,6 @@ namespace State
         SupplyTerminal = 3,
         MedStation = 4,
         QuestTerminal = 5,
+        SlotMachine = 6,
     }
 }

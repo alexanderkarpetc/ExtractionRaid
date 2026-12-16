@@ -647,9 +647,9 @@ namespace SceneBuilder.Editor
                 var request = new RenderPipeline.StandardRequest { destination = target };
                 if (!RenderPipeline.SupportsRenderRequest(camera, request))
                     throw new InvalidOperationException("The active render pipeline does not support render requests.");
-                // The first frame after a rebuild is rendered unlit, so spend it on a discarded shot.
+                // The first frames after a rebuild miss lighting and new materials, so spend them on discarded shots.
                 AimGameCamera(camera.transform, recipe.Shots[0].Target, recipe.Shots[0].Distance);
-                RenderPipeline.SubmitRenderRequest(camera, request);
+                for (int i = 0; i < 4; i++) RenderPipeline.SubmitRenderRequest(camera, request);
                 foreach (var shot in recipe.Shots)
                 {
                     AimGameCamera(camera.transform, shot.Target, shot.Distance);
