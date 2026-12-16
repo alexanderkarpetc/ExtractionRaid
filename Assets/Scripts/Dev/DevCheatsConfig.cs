@@ -33,6 +33,9 @@ namespace Dev
         [SerializeField] DevCheatsBarrelHeatSection _barrelHeat;
         [SerializeField] DevCheatsStaminaSection _stamina;
         [SerializeField] DevCheatsRaidSection _raid;
+        [SerializeField] DevCheatsSlotMachineSection _slotMachine;
+
+        public DevCheatsSlotMachineSection SlotMachine => _slotMachine ? _slotMachine : (_slotMachine = CreateInstance<DevCheatsSlotMachineSection>());
 
         // Lazy-create fallbacks for null sections (in-memory defaults)
         public DevCheatsCheatsSection Cheats => _cheats ? _cheats : (_cheats = CreateInstance<DevCheatsCheatsSection>());

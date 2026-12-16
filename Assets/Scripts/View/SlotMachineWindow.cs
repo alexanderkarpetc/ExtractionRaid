@@ -27,6 +27,7 @@ namespace View
         bool _waiting, _closed;
         SlotSpin _outcome;
         int _displayedBalance = -1;
+        SlotConfig _displayedConfig;
 
         public SlotMachineWindow(RaidSession session, Player wallet, Action onClose)
         {
@@ -71,13 +72,11 @@ namespace View
             _spin.style.width = Length.Percent(hit.width * 100);
             _spin.style.height = Length.Percent(hit.height * 100);
             _close = root.Q<Button>("slot-close");
-            var config = session.SlotSettings;
+
             _jackpotRow = root.Q("jackpot-row");
             _tripleRow = root.Q("triple-row");
             _pairRow = root.Q("pair-row");
-            SetAmount(_jackpotRow.Q<Label>("jackpot"), (long)config.Jackpot * config.Bet);
-            SetAmount(_tripleRow.Q<Label>("triple"), (long)config.Triple * config.Bet);
-            SetAmount(_pairRow.Q<Label>("pair"), config.Bet);
+
             _spin.clicked += Request;
             _close.clicked += _onClose;
             Ready();
@@ -180,11 +179,24 @@ namespace View
         {
             _displayedBalance = _wallet.Credits;
             SetAmount(_balance, _displayedBalance);
-            bool enabled = SlotMachineSystem.CanSpin(_wallet, _session.SlotSettings);
+            var config = _session.SlotSettings;
+            if (!SameSettings(config, _displayedConfig))
+            {
+                SetAmount(_jackpotRow.Q<Label>("jackpot"), (long)config.Jackpot * config.Bet);
+                SetAmount(_tripleRow.Q<Label>("triple"), (long)config.Triple * config.Bet);
+                SetAmount(_pairRow.Q<Label>("pair"), config.Bet);
+            }
+            bool wasInsufficient = _result.text == $"Need {_displayedConfig.Bet} CR to spin";
+            _displayedConfig = config;
+            bool enabled = SlotMachineSystem.CanSpin(_wallet, config);
             _spin.SetEnabled(enabled);
-            if (!enabled && _displayedBalance < _session.SlotSettings.Bet)
-                _result.text = $"Need {_session.SlotSettings.Bet} CR to spin";
+            if (!enabled && _displayedBalance < config.Bet)
+                _result.text = $"Need {config.Bet} CR to spin";
+            else if (wasInsufficient) _result.text = "";
         }
+
+        static bool SameSettings(SlotConfig a, SlotConfig b) =>
+            a.Bet == b.Bet && a.Triple == b.Triple && a.Jackpot == b.Jackpot;
 
         void Request()
         {
@@ -221,7 +233,7 @@ namespace View
             if (_waiting || _preview.Moving) return;
             if (!moving)
             {
-                if (_displayedBalance != _wallet.Credits) Ready();
+                if (_displayedBalance != _wallet.Credits || !SameSettings(_displayedConfig, _session.SlotSettings)) Ready();
                 return;
             }
             int prize = _outcome.Payout;
@@ -238,19 +250,19 @@ namespace View
                 {
                     ShowPaidRow(_pairRow);
                     _preview.PlayRefund();
-                    _result.text = "Pair   /   Bet returned";
+                    _result.text = "Pair";
                 }
                 else if (left == SlotMachineSystem.Symbol.Seven)
                 {
                     ShowPaidRow(_jackpotRow);
                     _preview.PlayJackpot();
-                    _result.text = $"JACKPOT   /   {prize} CR";
+                    _result.text = $"JACKPOT / {prize} CR";
                 }
                 else
                 {
                     ShowPaidRow(_tripleRow);
                     _preview.PlayWin();
-                    _result.text = $"WIN   /   {prize} CR";
+                    _result.text = $"WIN / {prize} CR";
                 }
             }
             Ready();
