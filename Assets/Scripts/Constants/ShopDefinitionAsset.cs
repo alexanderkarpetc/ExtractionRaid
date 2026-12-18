@@ -19,6 +19,9 @@ namespace Constants
             [Tooltip("ItemDefinition id (matches ItemDefinition.Get(id)).")]
             public string ItemDefId;
 
+            [Tooltip("Required for Weapon stock. Each unit gets its own configuration.")]
+            public State.WeaponPresetDefinition WeaponPreset;
+
             [Tooltip("How many units the shop offers per raid. Stacks honor MaxStackSize.")]
             public int Quantity = 1;
 

@@ -43,6 +43,11 @@ caliber is usable and restockable.
 
 ## Physical prop impacts
 
+Range targets use the surface collision path. The resolved projectile owner determines whether
+the hit contributes to the current raid's range score. Each projectile counts separately.
+Keep the target marker on the collider and animate only its visual child. The scoreboard
+displays session state and is never persisted to a player profile.
+
 Payload tier stats author `ImpactImpulse` independently of damage, in N*s per projectile
 (each scatter pellet carries this amount). Zero disables pushing; existing assets default to zero.
 Player, burst and bot shots snapshot the composed value into projectile state at spawn.

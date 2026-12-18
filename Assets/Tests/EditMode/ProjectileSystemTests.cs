@@ -11,6 +11,43 @@ namespace Tests.EditMode
     [TestFixture]
     public class ProjectileSystemTests
     {
+        [TestCase(true, true, 10)]
+        [TestCase(false, true, 0)]
+        [TestCase(true, false, 0)]
+        public void RangeScore_OnlyPlayerProjectilesOnMarkedTargetsScoreOnce(
+            bool playerOwned, bool marked, int expected)
+        {
+            var state = RaidState.Create(EditModeTestsUtils.NewAllocator());
+            state.PlayerEntity = new PlayerEntityState { Id = state.AllocateEId() };
+            var projectile = CreateProjectile(state, Vector3.zero, Vector3.forward);
+            projectile.OwnerId = playerOwned ? state.PlayerEntity.Id : state.AllocateEId();
+            var context = TestContextFactory.Create(events: new RaidEventBuffer());
+            var collision = new CollisionSignal { ProjectileId = projectile.Id, IsRangeTarget = marked };
+
+            ProjectileSystem.ResolveCollision(state, collision, context);
+            ProjectileSystem.ResolveCollision(state, collision, context);
+
+            Assert.AreEqual(expected, state.RangeScore);
+        }
+
+        [Test]
+        public void RangeScore_AccumulatesAcrossProjectilesAndResetsForNextSession()
+        {
+            var state = RaidState.Create(EditModeTestsUtils.NewAllocator());
+            state.PlayerEntity = new PlayerEntityState { Id = state.AllocateEId() };
+            var context = TestContextFactory.Create(events: new RaidEventBuffer());
+            for (int i = 0; i < 2; i++)
+            {
+                var projectile = CreateProjectile(state, Vector3.zero, Vector3.forward);
+                projectile.OwnerId = state.PlayerEntity.Id;
+                var collision = new CollisionSignal { ProjectileId = projectile.Id, IsRangeTarget = true };
+                ProjectileSystem.ResolveCollision(state, collision, context);
+            }
+
+            Assert.AreEqual(20, state.RangeScore);
+            Assert.AreEqual(0, RaidState.Create(EditModeTestsUtils.NewAllocator()).RangeScore);
+        }
+
         [TestCase(2.5f, 2.5f)]
         [TestCase(0f, 0f)]
         [TestCase(-1f, 0f)]

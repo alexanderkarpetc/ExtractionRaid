@@ -18,6 +18,7 @@ namespace View
         float _bleedChance;
         bool _hit;
         ImpactReactiveProp _impactTarget;
+        RangeTargetView _rangeTarget;
         EId _targetedEntityId;
         EId _ownerId;
 
@@ -26,6 +27,7 @@ namespace View
             EId ownerId = default)
         {
             _hit = false;
+            _rangeTarget = null;
             _impactTarget = null;
             EId = id;
             _damage = damage;
@@ -59,7 +61,8 @@ namespace View
                 var dmg = col.GetComponent<IDamageableView>();
                 var prop = col.attachedRigidbody != null
                     ? col.attachedRigidbody.GetComponent<ImpactReactiveProp>() : null;
-                if (dmg == null && (prop == null || !prop.isActiveAndEnabled || col.isTrigger)) continue;
+                if (dmg == null && (col.isTrigger || (!(prop && prop.isActiveAndEnabled) &&
+                    !RangeTargetView.FindActive(col)))) continue;
                 // Skip the shooter's own capsule — spawn pos sits inside it when the bot fires
                 // straight forward (FeedbackRange turrets, point-blank shots). Without this gate
                 // the projectile self-hits on frame 0 and stalls visually.
@@ -102,8 +105,11 @@ namespace View
             transform.position = newPos;
         }
 
-        public void ApplyImpact(Vector3 impulse, Vector3 point)
+        public void ApplyImpact(Vector3 impulse, Vector3 point, int rangeScore)
         {
+            if (_rangeTarget && _rangeTarget.isActiveAndEnabled)
+                _rangeTarget.React(rangeScore);
+            _rangeTarget = null;
             if (_impactTarget != null) _impactTarget.ApplyImpulse(impulse, point);
             _impactTarget = null;
         }
@@ -132,8 +138,10 @@ namespace View
             {
                 _impactTarget = other.attachedRigidbody != null
                     ? other.attachedRigidbody.GetComponent<ImpactReactiveProp>() : null;
+                _rangeTarget = RangeTargetView.FindActive(other);
                 session.ReportCollision(new CollisionSignal
                 {
+                    IsRangeTarget = _rangeTarget != null,
                     ProjectileId = EId,
                     Position = hitPoint,
                     Normal   = hitNormal,

@@ -49,7 +49,18 @@ namespace Systems
                         continue;
                     }
 
-                    catalog[entry.ItemDefId] = ItemBalanceAsset.PriceOf(entry.ItemDefId);
+                    bool weapon = entry.ItemDefId == "Weapon";
+                    if (weapon)
+                    {
+                        var preset = entry.WeaponPreset;
+                        if (!preset || !preset.IsValid || preset.WeaponDefinitionId != entry.ItemDefId ||
+                            WeaponComponentValue(preset.BuildConfiguration()) <= 0)
+                        {
+                            Debug.LogWarning($"[Shop] '{def.OwnerNpcId}' needs a valid priced weapon preset.");
+                            continue;
+                        }
+                    }
+                    else catalog[entry.ItemDefId] = ItemBalanceAsset.PriceOf(entry.ItemDefId);
 
                     // Stacks honor MaxStackSize: a stock entry of 50 ammo with cap=30
                     // spreads into two backpack slots (30 + 20). Weapons never stack,
@@ -60,7 +71,9 @@ namespace Systems
                     {
                         int count = Mathf.Min(remaining, maxStack);
                         var itemId = state.AllocateEId();
-                        inv.Backpack[slot++] = ItemState.Create(itemId, entry.ItemDefId, count);
+                        inv.Backpack[slot++] = weapon
+                            ? ItemState.CreateWeapon(itemId, entry.ItemDefId, entry.WeaponPreset.BuildConfiguration())
+                            : ItemState.Create(itemId, entry.ItemDefId, count);
                         remaining -= count;
                     }
                 }
@@ -98,6 +111,7 @@ namespace Systems
         public static int GetBuyPrice(LootableContainerState shop, ItemState item)
         {
             if (shop == null || item == null) return 0;
+            if (item.HasWeaponConfiguration) return WeaponComponentValue(item.WeaponConfiguration);
             int unit = (shop.ShopCatalog != null
                         && shop.ShopCatalog.TryGetValue(item.DefinitionId, out var p))
                        ? p

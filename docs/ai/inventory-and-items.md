@@ -37,6 +37,9 @@ equipment/inventory. Ammo drops resolve from the weapon payload caliber, prevent
 
 ## Crafting, shop and building
 
+Weapon stock requires a valid preset. Each copy is assembled independently and priced from its
+configuration because several presets can share one item ID. Unpriced presets are skipped.
+
 These systems share the same ownership rule: validate the entire cost first, consume through system
 helpers, then grant the result. UI previews costs but never performs authoritative accounting.
 Progression/building material consumption prefers stash before backpack so prepared raid gear is not

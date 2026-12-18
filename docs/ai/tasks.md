@@ -352,7 +352,7 @@ NPC marker, умови здачі, вимоги Builder, спосіб зібра
 | M2.5 | Per-archetype VFX/SFX | 🔄 active | M | Ballistic/Laser/Rocket мають послідовну власну мову пострілу, польоту й impact. Ballistic audio та частина VFX уже є. |
 | M2.6 | Weapon Builder UX polish | 🔄 active | S–M | Builder читається як headline-фіча: зрозуміла композиція, preview, compare, validation і завершений visual pass. Основний UI та compare flow уже працюють. |
 | M3.2 | Баланс spawn/loot/extract | ⬜ queued | M | Обидві бойові мапи мають перевірену щільність ботів, loot tiers, ризик і розташування виходів. |
-| M3.3 | Економіка | 🔄 active | M | Кілька торговців, buy-back, узгоджені ціни та material sinks. `ShopSystem` і один shop уже працюють. |
+| M3.3 | Економіка | 🔄 active | M | У HideoutScene_V3 додано торговців зброєю та бронею. Залишаються buy-back, баланс цін та material sinks. |
 | M3.4 | Наскрізний quest arc | 🔄 active | M | Квести ведуть гравця від онбордингу через основні системи до довшої цілі. Quest framework і стартовий контент уже є. |
 | M3.5 | Повне покриття іконками | 🔄 active | M | Усі player-facing items мають читабельні іконки та mapping у чинному registry/atlas. Pipeline уже працює, покриття неповне. |
 | M4.1 | UI і Settings pass | 🔄 active | S–M | `DeployUI` перенесено з IMGUI, settings завершені включно з audio sliders, building UX не показує placeholder-потоків. |

@@ -12,6 +12,10 @@ defines release scope and `docs/ai/tasks.md` is the only task tracker.
 
 ## Absolute rules (full detail in `docs/ai/CLAUDE.md`)
 
+- **Never use anything from `PolygonApocalypse`.** These are legacy third-party test assets.
+  This includes nested dependencies, copies, variants and reference material. See
+  [ArtPipeline.md](docs/ai/ArtPipeline.md) for alternatives and dependency checks.
+
 - **Project:** Unity 6 (6000.3.10f1, URP) top-down extraction shooter. 5-layer architecture:
   App → Session → Systems → Adapters → View/Presenter. Collaboration is terse.
 - Gameplay logic = **stateless static Systems**; the only singleton is `App.Instance`; Systems must

@@ -12,11 +12,10 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: a9cdf1487f49c45b8b53983ce1a7c5a2, type: 3}
   m_Name: CrosshairV2
   m_EditorClassIdentifier: Game::Dev.ViewCheatsCrosshairV2Section
-  UseV2Crosshair: 1
-  Gap: 15
-  LineLength: 24
-  LineThickness: 5
-  DotRadius: 4
+  Gap: 10
+  LineLength: 5
+  LineThickness: 1
+  DotRadius: 2
   AdsGap: 10
   BloomExtraGap: 18
   AdsBloomExtraGap: 8

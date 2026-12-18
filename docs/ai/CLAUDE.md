@@ -54,6 +54,10 @@ debugger.
 
 ## Art source files
 
+**Do not use any content from `PolygonApocalypse`.** The folder contains old third-party test
+assets. This applies to all work, including prototypes, indirect references and runtime loads.
+Check [ArtPipeline.md](ArtPipeline.md) for replacement options. Leave unrelated legacy files intact.
+
 Store art source files (Blender/Maya scenes, rigging and animation working files) in
 `E:\ExtractionRaid\ArtRepo\ArtSource`, not in this DevRepo. Use that location for future art
 authoring work; DevRepo holds the game-ready assets used by Unity.
@@ -95,5 +99,6 @@ passed unless they actually ran.
 | Interactable outline / lifecycle | `architecture.md` |
 | UI Toolkit | `ui-styling.md` |
 | Level design scatter / map diagnostics | `level-design-tools.md` |
+| Meshy downloads / Incoming / Blender to Unity prefab import | [Meshy import workflow](ArtPipeline.md#meshy-import-workflow) |
 | Art generation / concepts / textures / 3D optimization | [ArtPipeline.md](ArtPipeline.md) |
 | Impact/armor FX authoring | `combat.md` |
