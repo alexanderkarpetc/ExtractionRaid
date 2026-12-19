@@ -315,7 +315,6 @@ namespace View
             }
 
             _fill = newFill;
-            _canvasGroup.alpha = 1f;
 
             // 3-stop color gradient: green >70%, yellow 70–30%, red <30%
             // Pure green stays until StopHigh, then transitions
@@ -461,8 +460,9 @@ namespace View
 
         void OnDestroy()
         {
-            if (_material != null)
-                Destroy(_material);
+            if (_material == null) return;
+            if (Application.isPlaying) Destroy(_material);
+            else DestroyImmediate(_material);
         }
     }
 }
