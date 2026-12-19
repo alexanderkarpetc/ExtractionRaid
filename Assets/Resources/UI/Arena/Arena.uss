@@ -1,0 +1,195 @@
+/* Team arena: connect screen, side selection and match HUD. Shared values come from
+ * Theme/_tokens.uss; only the two team colors are defined here. */
+
+.ar-root { flex-grow: 1; }
+
+.ar-blue-text { color: rgb(90, 160, 255); }
+.ar-red-text { color: rgb(255, 95, 90); }
+.ar-neutral-text { color: var(--color-text-body); }
+
+/* ── Screens ─────────────────────────────────────── */
+
+.ar-screen {
+    position: absolute;
+    left: 0; right: 0; top: 0; bottom: 0;
+    align-items: center;
+    justify-content: center;
+    background-color: var(--color-modal-backdrop);
+}
+
+.ar-panel {
+    width: 460px;
+    padding: 32px;
+    background-color: var(--color-window-bg);
+    border-width: 2px;
+    border-color: var(--color-border);
+    border-radius: 12px;
+}
+
+.ar-panel--wide { width: 760px; }
+
+.ar-title {
+    margin-bottom: 20px;
+    color: var(--color-text-title);
+    font-size: var(--font-window-title);
+    -unity-font-style: bold;
+    -unity-text-align: middle-center;
+}
+
+.ar-btn {
+    height: 44px;
+    margin: 8px 0 0 0;
+    color: var(--color-btn-build-text);
+    background-color: var(--color-btn-build-bg);
+    border-width: 1px;
+    border-color: var(--color-btn-build-border);
+    border-radius: 8px;
+    font-size: var(--font-button);
+}
+
+.ar-btn:hover { background-color: var(--color-btn-build-bg-hover); }
+
+.ar-btn:disabled {
+    color: var(--color-btn-build-text-disabled);
+    background-color: var(--color-btn-build-bg-disabled);
+}
+
+.ar-btn--quiet {
+    color: var(--color-text-button-cancel);
+    background-color: var(--color-btn-cancel-bg);
+    border-color: var(--color-btn-cancel-border);
+}
+
+.ar-btn--quiet:hover { background-color: var(--color-btn-cancel-bg-hover); }
+
+.ar-field {
+    margin: 24px 0 0 0;
+    font-size: var(--font-stat-label);
+    color: var(--color-text-body);
+}
+
+.ar-status {
+    min-height: 22px;
+    margin: 16px 0 8px 0;
+    color: var(--color-text-secondary);
+    font-size: var(--font-stat-label);
+    -unity-text-align: middle-center;
+    white-space: normal;
+}
+
+.ar-team-row { flex-direction: row; justify-content: space-between; }
+
+.ar-team {
+    width: 48%;
+    height: 200px;
+    margin: 0;
+    padding: 20px;
+    border-width: 2px;
+    border-radius: 8px;
+    justify-content: flex-start;
+}
+
+.ar-team--blue { background-color: rgb(28, 48, 84); border-color: rgb(90, 160, 255); }
+.ar-team--blue:hover { background-color: rgb(38, 66, 116); }
+.ar-team--red { background-color: rgb(84, 32, 34); border-color: rgb(255, 95, 90); }
+.ar-team--red:hover { background-color: rgb(116, 42, 44); }
+
+.ar-team-name {
+    margin-bottom: 12px;
+    color: var(--color-text-title);
+    font-size: var(--font-window-title);
+    -unity-font-style: bold;
+    -unity-text-align: middle-center;
+}
+
+.ar-team-roster {
+    color: var(--color-text-body);
+    font-size: var(--font-stat-label);
+    -unity-text-align: upper-center;
+    white-space: normal;
+}
+
+.ar-friends-title { color: var(--color-text-muted); font-size: var(--font-group-label); }
+
+.ar-friends { max-height: 180px; margin: 6px 0 8px 0; }
+
+.ar-friend {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    padding: 4px 8px;
+}
+
+.ar-friend > Label { color: var(--color-text-body); font-size: var(--font-stat-label); }
+
+.ar-friend > .ar-btn { width: 110px; height: 30px; margin: 0; }
+
+/* ── HUD ─────────────────────────────────────────── */
+
+.ar-hud { position: absolute; left: 0; right: 0; top: 0; bottom: 0; }
+
+.ar-score {
+    position: absolute;
+    top: 20px;
+    left: 50%;
+    width: 320px;
+    margin-left: -160px;
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    padding: 6px 24px;
+    background-color: var(--color-modal-window-bg);
+    border-radius: 8px;
+}
+
+.ar-score-value {
+    width: 90px;
+    font-size: 36px;
+    -unity-font-style: bold;
+    -unity-text-align: middle-center;
+}
+
+.ar-score-target { color: var(--color-text-muted); font-size: var(--font-group-label); }
+
+.ar-feed { position: absolute; left: 24px; top: 24px; align-items: flex-start; }
+
+.ar-feed-row {
+    flex-direction: row;
+    margin-bottom: 4px;
+    padding: 4px 10px;
+    background-color: var(--color-modal-window-bg);
+    border-radius: 6px;
+}
+
+.ar-feed-row > Label { margin: 0 4px; padding: 0; font-size: var(--font-stat-value); }
+.ar-feed-points { color: var(--color-accent); -unity-font-style: bold; }
+
+.ar-center {
+    position: absolute;
+    left: 0; right: 0; top: 28%;
+    align-items: center;
+}
+
+.ar-center-title {
+    font-size: 48px;
+    color: var(--color-text-title);
+    -unity-font-style: bold;
+    -unity-text-align: middle-center;
+    text-shadow: 0 2px 6px rgba(0, 0, 0, 0.8);
+}
+
+.ar-center-text {
+    font-size: var(--font-window-title);
+    color: var(--color-text-body);
+    -unity-text-align: middle-center;
+    text-shadow: 0 2px 6px rgba(0, 0, 0, 0.8);
+}
+
+.ar-results {
+    margin-top: 20px;
+    font-size: var(--font-card-title);
+    color: var(--color-text-body-strong);
+    -unity-text-align: upper-center;
+    white-space: nowrap;
+    text-shadow: 0 1px 4px rgba(0, 0, 0, 0.9);
+}

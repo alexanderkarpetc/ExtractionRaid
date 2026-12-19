@@ -204,6 +204,14 @@ namespace ApplicationCore
                 Debug.LogWarning("[AppBootstrap] Skipping WeaponBuilder initialization — " +
                                  "CoreDefinitionDatabase missing. Run Tools → Weapon Builder → Create Stub Assets.");
             }
+
+            if (_launchMode == LaunchMode.Arena)
+            {
+                gameObject.AddComponent<ArenaWorldMarkers>();
+                var arenaHost = new GameObject("ArenaWindow");
+                arenaHost.transform.SetParent(transform, false);
+                arenaHost.AddComponent<View.UI.Arena.ArenaWindow>();
+            }
         }
 
         void Start()
@@ -216,6 +224,9 @@ namespace ApplicationCore
                     break;
                 case LaunchMode.Raid:
                     options = LaunchOptions.DefaultRaid(_defaultLevelId);
+                    break;
+                case LaunchMode.Arena:
+                    options = LaunchOptions.Arena();
                     break;
                 case LaunchMode.TestScenario:
                     options = LaunchOptions.DefaultRaid(_defaultLevelId);

@@ -11,6 +11,7 @@
             <ui:VisualElement name="buttons" class="buttons">
                 <ui:Button name="continueBtn" text="CONTINUE" class="menu-btn"/>
                 <ui:Button name="newGameBtn" text="NEW GAME" class="menu-btn"/>
+                <ui:Button name="arenaBtn" text="TEAM ARENA" class="menu-btn"/>
                 <ui:Button name="quitBtn" text="QUIT" class="menu-btn"/>
             </ui:VisualElement>
         </ui:VisualElement>

@@ -49,8 +49,27 @@ namespace View
             _statusIcons = WorldStatusIcons.Create(_healthBar.transform, id);
             _debugLabel = BotDebugLabel.Create(transform);
 
+            _shownWeapon = weapon;
             if (weapon != null && _body != null && weapon.BasePrefab != null)
                 _body.SwapWeaponModel(weapon.BasePrefab, weapon.BarrelPrefab, weapon.PrefabId);
+        }
+
+        WeaponEntityState _shownWeapon;
+
+        /// <summary>Arena: remote players switch guns after the view was created.</summary>
+        public void SyncWeapon(WeaponEntityState weapon)
+        {
+            if (_body == null || ReferenceEquals(_shownWeapon, weapon)) return;
+            _shownWeapon = weapon;
+
+            if (weapon?.BasePrefab == null)
+            {
+                _body.ClearWeaponModel();
+                return;
+            }
+
+            var model = _body.SwapWeaponModel(weapon.BasePrefab, weapon.BarrelPrefab, weapon.PrefabId);
+            if (model != null) LayerUtils.SetLayerRecursively(model.gameObject, LayerUtils.Bot);
         }
 
         public void OnDamaged(float currentHp, float maxHp)

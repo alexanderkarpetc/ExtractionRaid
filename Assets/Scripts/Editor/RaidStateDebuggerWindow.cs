@@ -79,6 +79,7 @@ namespace Editor
             _scrollPos = EditorGUILayout.BeginScrollView(_scrollPos);
 
             DrawGeneral(state);
+            DrawArena(state);
             DrawPlayer(state);
             DrawBots(state);
             DrawProjectiles(state);
@@ -111,6 +112,30 @@ namespace Editor
             if (state.Cleaner != null)
                 Field("Cleaner", $"{state.Cleaner.RouteMode} · {state.Cleaner.Phase} · {state.Cleaner.Position} · {state.Cleaner.Remaining:F1}s");
             Field("Ground Items", state.GroundItems.Count);
+            EditorGUILayout.Space(4);
+        }
+
+        // ── Arena ────────────────────────────────────────────────
+
+        void DrawArena(RaidState state)
+        {
+            var arena = state.Arena;
+            if (arena == null) return;
+
+            EditorGUILayout.LabelField("Arena", EditorStyles.boldLabel);
+            Field("Peer", $"{arena.LocalPeerId} ({(arena.IsHost ? "host" : "client")}), {arena.LocalTeam}");
+            Field("Match", $"#{arena.MatchIndex} {arena.Phase}, winner {arena.Winner}");
+            Field("Score", $"blue {arena.BlueScore} : {arena.RedScore} red, to {arena.TargetScore}");
+            Field("Respawn At", $"{arena.RespawnAt:F1}s");
+            Field("Restart At", $"{arena.RestartAt:F1}s");
+            if (arena.IsHost)
+                Field("Next Bot / Crate", $"{arena.NextBotSpawnAt:F1}s / {arena.NextCrateSpawnAt:F1}s");
+            Field("Crates Tracked", arena.CrateSpawnTimes.Count);
+            Field("Player Entities", arena.EntityPeers.Count);
+            Field("Last Attackers", arena.LastAttackers.Count);
+            Field("Kill Feed", arena.KillFeed.Count);
+            foreach (var player in arena.Players)
+                Field(player.Name, $"{player.Team}: {player.PlayerKills} players, {player.BotKills} bots, {player.Deaths} deaths");
             EditorGUILayout.Space(4);
         }
 
@@ -255,6 +280,9 @@ namespace Editor
 
                 EditorGUI.indentLevel++;
 
+                if (bot.IsRemote)
+                    Field("Remote", $"peer {bot.Remote.OwnerPeer}, {(bot.Remote.IsPlayer ? "player" : "bot")}, " +
+                                    $"{bot.Team} {bot.DisplayName}, sprint {bot.Remote.IsSprinting}, samples {bot.Remote.Samples.Count}");
                 Field("Position", bot.Position);
                 Field("Velocity", bot.Velocity);
                 Field("Aim Dir", bot.AimDirection);

@@ -17,6 +17,9 @@ EditorBuildSettings:
   - enabled: 1
     path: Assets/Scenes/Level_01.unity
     guid: 19db0313065beb24d94e14876b87aabb
+  - enabled: 1
+    path: Assets/Scenes/FactoryArena.unity
+    guid: a2db7046358e34246b3a1e635563a171
   m_configObjects:
     com.unity.input.settings.actions: {fileID: -944628639613478452, guid: 052faaac586de48259a63d0c4782560b, type: 3}
   m_UseUCBPForAssetBundles: 0

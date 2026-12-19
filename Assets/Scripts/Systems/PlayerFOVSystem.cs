@@ -10,6 +10,26 @@ namespace Systems
     {
         public static void Tick(RaidState state, in RaidContext ctx)
         {
+            TickVisibility(state, in ctx);
+            RevealTeammates(state);
+        }
+
+        // Arena: the fog never hides your own team.
+        static void RevealTeammates(RaidState state)
+        {
+            if (state.Arena == null || state.Arena.LocalTeam == ArenaTeam.None) return;
+
+            for (int i = 0; i < state.Bots.Count; i++)
+            {
+                var bot = state.Bots[i];
+                if (bot.Team != state.Arena.LocalTeam) continue;
+                bot.IsVisibleToPlayer = true;
+                bot.VisibilityFactor = 1f;
+            }
+        }
+
+        static void TickVisibility(RaidState state, in RaidContext ctx)
+        {
             var player = state.PlayerEntity;
             if (player == null) return;
 

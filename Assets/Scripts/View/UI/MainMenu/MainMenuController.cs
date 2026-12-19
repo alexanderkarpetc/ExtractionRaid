@@ -16,6 +16,7 @@ namespace View.UI.MainMenu
     public class MainMenuController : MonoBehaviour
     {
         const string HideoutSceneName = "HideoutScene";
+        const string ArenaSceneName = "FactoryArena";
 
         UIDocument _doc;
 
@@ -75,6 +76,7 @@ namespace View.UI.MainMenu
             _continueBtn.clicked += OnContinueClicked;
             _newGameBtn.clicked += OnNewGameClicked;
             _quitBtn.clicked += OnQuitClicked;
+            _root.Q<Button>("arenaBtn").clicked += () => SceneManager.LoadScene(ArenaSceneName);
             _confirmYes.clicked += OnConfirmYes;
             _confirmNo.clicked += HideConfirm;
 

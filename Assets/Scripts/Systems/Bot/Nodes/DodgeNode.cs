@@ -28,9 +28,15 @@ namespace Systems.Bot.Nodes
                 return this.Traced(bot, BTStatus.Failure);
 
             var player = state.PlayerEntity;
-            if (player == null) return this.Traced(bot, BTStatus.Failure);
+            Vector3 threatPosition;
+            if (player != null && (!bb.HasTarget || bb.TargetEId == player.Id))
+                threatPosition = player.Position;
+            else if (bb.HasTarget)
+                threatPosition = bb.LastKnownTargetPos; // arena: the threat is a remote player
+            else
+                return this.Traced(bot, BTStatus.Failure);
 
-            var toPlayer = (player.Position - bot.Position).normalized;
+            var toPlayer = (threatPosition - bot.Position).normalized;
             var perp = Vector3.Cross(Vector3.up, toPlayer).normalized;
             if (perp.sqrMagnitude < 0.001f)
                 perp = Vector3.right;

@@ -156,7 +156,8 @@ namespace View.UI.PauseMenu
             _isOpen = true;
 
             _savedTimeScale = Time.timeScale;
-            Time.timeScale = 0f;
+            // A network match keeps running behind the menu.
+            if (App.IsInitialized && App.Instance.Arena == null) Time.timeScale = 0f;
             if (App.IsInitialized) App.Instance.SetGameplayInputBlocked(true);
             SetPausedFlag(true); // folds into IsInMenu → hotkeys can't open menus behind us
 

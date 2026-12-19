@@ -23,6 +23,10 @@ namespace ApplicationCore
                     App.Instance.StartRaid(options.LevelId);
                     break;
 
+                case LaunchMode.Arena:
+                    App.Instance.EnterArena();
+                    break;
+
                 case LaunchMode.Hideout:
                     App.Instance.EnterHideout();
                     break;

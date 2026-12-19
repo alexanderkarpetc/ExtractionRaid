@@ -18,6 +18,7 @@ namespace Session
         public RaidState RaidState { get; private set; }
         public LevelState LevelState { get; private set; }
         public bool IsActive => RaidState.IsRunning;
+        public ArenaSession Arena { get; private set; }
 
         public SlotConfig SlotSettings { get; } = SlotConfig.Default;
         readonly System.Random _slotRandom = new System.Random();
@@ -62,8 +63,23 @@ namespace Session
             LevelState = LevelState.Create(levelId);
         }
 
+        /// <summary>Call before <see cref="Start"/>. The arena then owns all spawning.</summary>
+        public void AttachArena(ArenaSession arena)
+        {
+            Arena = arena;
+            arena.Bind(RaidState, _eventBuffer);
+        }
+
         public void Start()
         {
+            if (Arena != null)
+            {
+                RaidState.RaidDurationSeconds = Constants.RaidTimerConstants.NoLimit;
+                ContainerVisualRegistry.Clear();
+                _eventBuffer.RaidStarted();
+                return;
+            }
+
             var spawnPoints = Object.FindObjectsByType<PlayerSpawnPoint>(FindObjectsSortMode.None);
             var selectedSpawnPoint = PlayerSpawnPointSelector.Pick(spawnPoints, UnityEngine.Random.value);
             if (selectedSpawnPoint == null)
@@ -643,7 +659,7 @@ namespace Session
                     AdsRecoilMultiplier = DevCheats.AdsRecoilMultiplier,
                     RecoilForwardMultiplier = DevCheats.RecoilForwardMultiplier,
                     RecoilSideMultiplier = DevCheats.RecoilSideMultiplier,
-                    InfiniteAmmo = DevCheats.InfiniteAmmo,
+                    InfiniteAmmo = DevCheats.InfiniteAmmo && Arena == null,
                     MuzzleBlockEnabled = DevCheats.MuzzleBlockEnabled,
                     MuzzleBlockBackoff = DevCheats.MuzzleBlockBackoff,
                 },
@@ -679,7 +695,8 @@ namespace Session
                 },
                 botEngagementConfig: new BotEngagementConfig
                 {
-                    Enabled             = DevCheats.Config.BotEngagement.Enabled,
+                    // Arena bots also fight players whose camera lives in another process.
+                    Enabled             = DevCheats.Config.BotEngagement.Enabled && Arena == null,
                     ViewportEnterMargin = DevCheats.Config.BotEngagement.ViewportEnterMargin,
                     ViewportExitMargin  = DevCheats.Config.BotEngagement.ViewportExitMargin,
                 },
@@ -707,8 +724,8 @@ namespace Session
                 },
                 cheatsConfig: new CheatsConfig
                 {
-                    GodMode = DevCheats.GodMode,
-                    IgnoreBleedOnPlayer = DevCheats.IgnoreBleed,
+                    GodMode = DevCheats.GodMode && Arena == null,
+                    IgnoreBleedOnPlayer = DevCheats.IgnoreBleed && Arena == null,
                 },
                 raidTimerConfig: new RaidTimerConfig
                 {
@@ -741,6 +758,8 @@ namespace Session
                     BleedAppliedMultiplier = progression.BleedAppliedMultiplier,
                 }
             );
+
+            Arena?.BeginTick();
 
             // ADS state + blend (before Movement so speed is affected this frame)
             {
@@ -808,8 +827,10 @@ namespace Session
             // After extraction (a run that just completed wins the tie), before DamageSystem so the
             // timeout death lands in the same frame's death processing as any other kill.
             RaidTimerSystem.Tick(RaidState, in context);
+            Arena?.FilterHits(_hitInbox);
             DamageSystem.Tick(RaidState, _hitInbox, in context);
             _hitInbox.Clear();
+            Arena?.ApplyInboundHits(in context);
             ProcessCollisions(in context);
             _collisionInbox.Clear();
             ProcessDamageAlerts();
@@ -853,6 +874,8 @@ namespace Session
                     }
             }
 
+            Arena?.EndTick();
+
             RaidState.ElapsedTime += context.DeltaTime;
         }
 
@@ -893,7 +916,8 @@ namespace Session
                     if (RaidState.Bots[i].Id == e.Id)
                     {
                         var deadBot = RaidState.Bots[i];
-                        if (BotConstants.TryGetConfig(deadBot.TypeId, out var cfg))
+                        Arena?.OnCharacterDied(in e, deadBot);
+                        if (!deadBot.IsRemote && BotConstants.TryGetConfig(deadBot.TypeId, out var cfg))
                             LootSystem.CreateLootable(RaidState, deadBot, in cfg, _eventBuffer);
 
                         if (App.IsInitialized
@@ -914,9 +938,16 @@ namespace Session
 
                 if (RaidState.PlayerEntity != null && RaidState.PlayerEntity.Id == e.Id)
                 {
-                    if (App.IsInitialized)
-                        App.Instance.LastRaidOutcome = RaidOutcome.KIA;
-                    End();
+                    if (Arena != null)
+                    {
+                        Arena.OnCharacterDied(in e, null);
+                    }
+                    else
+                    {
+                        if (App.IsInitialized)
+                            App.Instance.LastRaidOutcome = RaidOutcome.KIA;
+                        End();
+                    }
                 }
 
                 RaidState.HealthMap.Remove(e.Id);
