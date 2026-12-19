@@ -761,7 +761,7 @@ namespace Systems
                 if (item.StackCount <= remaining)
                 {
                     remaining -= item.StackCount;
-                    stash.RemoveAt(i);
+                    stash[i] = null;
                 }
                 else
                 {

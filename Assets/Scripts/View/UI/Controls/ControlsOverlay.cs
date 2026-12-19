@@ -85,6 +85,8 @@ namespace View.UI.Controls
                 new Binding("Quests", "I"),
                 new Binding("Field notes", "N"),
                 new Binding("Map (hold)", "M"),
+                new Binding("Map zoom", "M + Wheel"),
+                new Binding("Split half", "Ctrl + LMB"),
                 new Binding("Controls", "O"),
             }),
         };
@@ -102,6 +104,13 @@ namespace View.UI.Controls
 
         void Update()
         {
+            bool inventoryOpen = Inventory.InventoryWindow.Instance?.IsOpen == true;
+            if (_anchor != null) _anchor.style.display = inventoryOpen ? DisplayStyle.None : DisplayStyle.Flex;
+            if (inventoryOpen)
+            {
+                if (_open) SetOpen(false);
+                return;
+            }
             var kb = Keyboard.current;
             if (kb == null) return;
 

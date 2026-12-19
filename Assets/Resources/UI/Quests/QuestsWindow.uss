@@ -1,10 +1,3 @@
-/* Quest popup — UI Toolkit port of Assets/Concepts/quest-ui-popup.html.
- * Self-contained colours (no token dependency) so the visual matches the
- * concept exactly; mirrors the approach in UI/Dialogue/NpcDialogue.uss.
- * Sizes are tuned for the 1920x1080 reference resolution (PanelSettings
- * ScaleWithScreenSize) — roughly 1.5x the concept's browser-window values so
- * text stays readable, matching the project's font tokens (18-26px). */
-
 .qp-root {
     flex-grow: 1;
     background-color: rgba(0, 0, 0, 0);
@@ -14,7 +7,7 @@
 .qp-overlay {
     position: absolute;
     left: 0; right: 0; top: 0; bottom: 0;
-    background-color: rgba(4, 6, 12, 0.72);
+    background-color: rgba(5,13,13,0.54);
     align-items: center;
     justify-content: center;
 }
@@ -24,7 +17,7 @@
     width: 1180px;
     max-width: 96%;
     max-height: 88%;
-    background-color: rgba(10, 13, 20, 0.98);
+    background-color: transparent;
     border-left-width: 1px;
     border-right-width: 1px;
     border-top-width: 1px;
@@ -41,7 +34,7 @@
     padding-left: 30px;
     padding-right: 30px;
     border-bottom-width: 1px;
-    border-bottom-color: rgb(26, 32, 48);
+    border-bottom-color: var(--atomic-line);
 }
 
 .qp-header-top {
@@ -56,110 +49,15 @@
     align-items: center;
 }
 
-.qp-title {
-    font-size: 26px;
-    -unity-font-style: bold;
-    letter-spacing: 4px;
-    color: rgb(255, 255, 255);
-}
+.qp-title { font-size: 44px; }
+.qp-npc-pill { flex-direction: row; align-items: center; margin-left: 24px; padding: 5px 15px;
+    background-color: #263c35; border-radius: 10px; }
+.qp-npc-avatar { display: none; }
+.qp-npc-pill-name { font-size: 24px; color: var(--atomic-gold); }
+.qp-npc-pill-role { margin-left: 10px; font-size: 21px; color: var(--atomic-muted); }
+.qp-tabs { flex-direction: row; padding-bottom: 16px; }
+.qp-tab { min-width: 157px; height: 52px; margin-right: 9px; padding: 0 22px; }
 
-/* NPC pill (NPC mode only) */
-.qp-npc-pill {
-    flex-direction: row;
-    align-items: center;
-    margin-left: 20px;
-    padding-top: 7px;
-    padding-bottom: 7px;
-    padding-left: 10px;
-    padding-right: 14px;
-    background-color: rgb(22, 27, 40);
-    border-left-width: 1px;
-    border-right-width: 1px;
-    border-top-width: 1px;
-    border-bottom-width: 1px;
-    border-color: rgb(36, 46, 66);
-    border-radius: 8px;
-}
-
-.qp-npc-avatar {
-    width: 32px;
-    height: 32px;
-    margin-right: 10px;
-    border-radius: 6px;
-    background-color: rgb(28, 34, 53);
-    border-left-width: 1px;
-    border-right-width: 1px;
-    border-top-width: 1px;
-    border-bottom-width: 1px;
-    border-color: rgb(36, 46, 66);
-}
-
-.qp-npc-pill-name {
-    font-size: 16px;
-    -unity-font-style: bold;
-    color: rgb(224, 228, 236);
-}
-
-.qp-npc-pill-role {
-    font-size: 12px;
-    letter-spacing: 1px;
-    margin-left: 10px;
-    color: rgb(136, 146, 166);
-}
-
-.qp-close {
-    width: 40px;
-    height: 40px;
-    border-radius: 8px;
-    background-color: rgb(22, 27, 40);
-    border-left-width: 1px;
-    border-right-width: 1px;
-    border-top-width: 1px;
-    border-bottom-width: 1px;
-    border-color: rgb(36, 46, 66);
-    color: rgb(176, 184, 200);
-    font-size: 20px;
-}
-
-.qp-close:hover {
-    border-color: rgb(46, 58, 82);
-    color: rgb(224, 228, 236);
-}
-
-/* ── Tabs ────────────────────────────────────────────── */
-.qp-tabs {
-    flex-direction: row;
-}
-
-.qp-tab {
-    padding-top: 12px;
-    padding-bottom: 13px;
-    padding-left: 28px;
-    padding-right: 28px;
-    margin-left: 0;
-    margin-right: 4px;
-    background-color: rgba(0, 0, 0, 0);
-    border-left-width: 0;
-    border-right-width: 0;
-    border-top-width: 0;
-    border-bottom-width: 3px;
-    border-bottom-color: rgba(0, 0, 0, 0);
-    border-radius: 0;
-    font-size: 15px;
-    letter-spacing: 1px;
-    color: rgb(136, 146, 166);
-}
-
-.qp-tab:hover {
-    color: rgb(224, 228, 236);
-}
-
-.qp-tab--active {
-    color: rgb(255, 255, 255);
-    border-bottom-color: rgb(74, 124, 255);
-}
-
-/* ── Body (scroll) ───────────────────────────────────── */
 .qp-body {
     flex-grow: 1;
     padding-top: 22px;
@@ -171,18 +69,18 @@
 /* ── Quest card ──────────────────────────────────────── */
 .qp-card {
     margin-bottom: 14px;
-    background-color: rgb(17, 21, 32);
+    background-color: #24352f;
     border-left-width: 1px;
     border-right-width: 1px;
     border-top-width: 1px;
     border-bottom-width: 1px;
-    border-color: rgb(36, 46, 66);
+    border-color: var(--atomic-line);
     border-radius: 10px;
     overflow: hidden;
 }
 
 .qp-card--active {
-    border-color: rgba(74, 124, 255, 0.3);
+    border-color: rgba(134, 229, 208, 0.3);
 }
 
 .qp-card-hdr {
@@ -197,7 +95,7 @@
 
 .qp-card--open .qp-card-hdr {
     border-bottom-width: 1px;
-    border-bottom-color: rgb(36, 46, 66);
+    border-bottom-color: var(--atomic-line);
 }
 
 .qp-card-hdr-left {
@@ -210,40 +108,21 @@
     align-items: center;
 }
 
-.qp-icon {
-    width: 36px;
-    height: 36px;
-    margin-right: 14px;
-    border-radius: 8px;
-    border-left-width: 1px;
-    border-right-width: 1px;
-    border-top-width: 1px;
-    border-bottom-width: 1px;
-}
-
-.qp-icon--available {
-    background-color: rgba(212, 160, 23, 0.12);
-    border-color: rgba(212, 160, 23, 0.22);
-}
-
-.qp-icon--active {
-    background-color: rgba(74, 124, 255, 0.12);
-    border-color: rgba(74, 124, 255, 0.22);
-}
-
-.qp-icon--done {
-    background-color: rgba(46, 204, 113, 0.10);
-    border-color: rgba(46, 204, 113, 0.2);
-}
+.qp-icon { width: 32px; height: 32px; margin-right: 14px; background-image: url("../Atomic/journal.png"); -unity-background-scale-mode: scale-to-fit; }
+.qp-icon--active { -unity-background-image-tint-color: var(--atomic-mint); }
+.qp-icon--done { -unity-background-image-tint-color: var(--atomic-gold); }
 
 .qp-name {
-    font-size: 19px;
-    -unity-font-style: bold;
-    color: rgb(255, 255, 255);
+    -unity-font-definition: url("../../Fonts/Atomic/BarlowCondensed-SemiBold.ttf");
+    white-space: normal;
+    flex-shrink: 1;
+    font-size: 33px;
+    -unity-font-style: normal;
+    color: var(--atomic-cream);
 }
 
 .qp-badge {
-    font-size: 12px;
+    font-size: 20px;
     letter-spacing: 1px;
     margin-left: 10px;
     padding-top: 4px;
@@ -259,14 +138,14 @@
 
 .qp-badge--new {
     background-color: rgba(212, 160, 23, 0.12);
-    color: rgb(212, 160, 23);
+    color: var(--atomic-gold);
     border-color: rgba(212, 160, 23, 0.2);
 }
 
 .qp-badge--active {
-    background-color: rgba(74, 124, 255, 0.12);
-    color: rgb(74, 124, 255);
-    border-color: rgba(74, 124, 255, 0.2);
+    background-color: rgba(134, 229, 208, 0.12);
+    color: var(--atomic-mint);
+    border-color: rgba(134, 229, 208, 0.2);
 }
 
 .qp-badge--done {
@@ -277,16 +156,16 @@
 
 .qp-chevron {
     margin-left: 12px;
-    font-size: 15px;
-    color: rgb(136, 146, 166);
+    font-size: 24px;
+    color: var(--atomic-muted);
 }
 
 .qp-npc-tag {
     flex-direction: row;
     align-items: center;
-    font-size: 13px;
+    font-size: 21px;
     letter-spacing: 1px;
-    color: rgb(136, 146, 166);
+    color: var(--atomic-muted);
 }
 
 .qp-npc-dot {
@@ -294,7 +173,7 @@
     height: 7px;
     margin-right: 7px;
     border-radius: 4px;
-    background-color: rgba(74, 124, 255, 0.7);
+    background-color: rgba(134, 229, 208, 0.7);
 }
 
 /* ── Card body ───────────────────────────────────────── */
@@ -306,9 +185,9 @@
 }
 
 .qp-desc {
-    font-size: 16px;
+    font-size: 28px;
     margin-bottom: 14px;
-    color: rgb(176, 184, 200);
+    color: #ded9c8;
     white-space: normal;
 }
 
@@ -325,13 +204,13 @@
     padding-bottom: 9px;
     padding-left: 13px;
     padding-right: 13px;
-    background-color: rgb(22, 27, 40);
+    background-color: #142420;
     border-radius: 7px;
     border-left-width: 1px;
     border-right-width: 1px;
     border-top-width: 1px;
     border-bottom-width: 1px;
-    border-color: rgb(26, 32, 48);
+    border-color: var(--atomic-line);
 }
 
 .qp-obj-check {
@@ -343,7 +222,7 @@
     border-right-width: 1px;
     border-top-width: 1px;
     border-bottom-width: 1px;
-    border-color: rgb(46, 58, 82);
+    border-color: var(--atomic-border);
 }
 
 .qp-obj-check--done {
@@ -352,21 +231,22 @@
 }
 
 .qp-obj-text {
+    flex-shrink: 1;
     flex-grow: 1;
-    font-size: 16px;
-    color: rgb(224, 228, 236);
+    font-size: 26px;
+    color: var(--atomic-cream);
     white-space: normal;
 }
 
 .qp-obj-text--done {
-    color: rgb(136, 146, 166);
+    color: var(--atomic-muted);
 }
 
 .qp-obj-progress {
     min-width: 42px;
-    font-size: 14px;
+    font-size: 22px;
     -unity-text-align: middle-right;
-    color: rgb(136, 146, 166);
+    color: var(--atomic-muted);
 }
 
 .qp-obj-progress--full {
@@ -382,16 +262,16 @@
     padding-bottom: 6px;
     padding-left: 12px;
     padding-right: 12px;
-    background-color: rgba(10, 13, 20, 0.55);
+    background-color: #11201f;
     border-left-width: 2px;
-    border-left-color: rgb(46, 58, 82);
+    border-left-color: var(--atomic-border);
 }
 
 .qp-material-title {
     margin-bottom: 5px;
-    font-size: 12px;
+    font-size: 20px;
     letter-spacing: 1px;
-    color: rgb(136, 146, 166);
+    color: var(--atomic-muted);
 }
 
 .qp-material-row {
@@ -401,9 +281,11 @@
 }
 
 .qp-material-name {
+    white-space: normal;
+    flex-shrink: 1;
     flex-grow: 1;
-    font-size: 14px;
-    color: rgb(176, 184, 200);
+    font-size: 22px;
+    color: #ded9c8;
 }
 
 .qp-material-name--ready,
@@ -413,9 +295,9 @@
 
 .qp-material-count {
     min-width: 52px;
-    font-size: 14px;
+    font-size: 22px;
     -unity-text-align: middle-right;
-    color: rgb(212, 160, 23);
+    color: var(--atomic-gold);
 }
 
 /* Progress bar */
@@ -429,7 +311,7 @@
     flex-grow: 1;
     height: 5px;
     margin-right: 14px;
-    background-color: rgb(8, 10, 16);
+    background-color: #0b1211;
     border-radius: 3px;
     overflow: hidden;
 }
@@ -437,7 +319,7 @@
 .qp-progress-fill {
     height: 100%;
     border-radius: 3px;
-    background-color: rgb(74, 124, 255);
+    background-color: var(--atomic-mint);
 }
 
 .qp-progress-fill--green {
@@ -446,9 +328,9 @@
 
 .qp-progress-label {
     min-width: 44px;
-    font-size: 13px;
+    font-size: 21px;
     -unity-text-align: middle-right;
-    color: rgb(136, 146, 166);
+    color: var(--atomic-muted);
 }
 
 /* Rewards */
@@ -460,10 +342,10 @@
 }
 
 .qp-rewards-label {
-    font-size: 13px;
+    font-size: 21px;
     letter-spacing: 1px;
     margin-right: 12px;
-    color: rgb(136, 146, 166);
+    color: var(--atomic-muted);
 }
 
 .qp-reward-chip {
@@ -475,21 +357,21 @@
     padding-bottom: 6px;
     padding-left: 11px;
     padding-right: 11px;
-    background-color: rgb(22, 27, 40);
+    background-color: #142420;
     border-left-width: 1px;
     border-right-width: 1px;
     border-top-width: 1px;
     border-bottom-width: 1px;
-    border-color: rgb(36, 46, 66);
+    border-color: var(--atomic-line);
     border-radius: 7px;
-    font-size: 15px;
-    color: rgb(224, 228, 236);
+    font-size: 24px;
+    color: var(--atomic-cream);
 }
 
 .qp-reward-chip--unlock {
-    background-color: rgb(20, 34, 38);
-    border-color: rgb(38, 78, 84);
-    color: rgb(126, 216, 226);
+    background-color: #1c3630;
+    border-color: #38594c;
+    color: var(--atomic-mint);
 }
 
 .qp-reward-dot {
@@ -497,11 +379,11 @@
     height: 8px;
     margin-right: 7px;
     border-radius: 4px;
-    background-color: rgb(212, 160, 23);
+    background-color: var(--atomic-gold);
 }
 
 .qp-reward-dot--unlock {
-    background-color: rgb(80, 196, 210);
+    background-color: var(--atomic-mint);
 }
 
 /* Actions */
@@ -511,34 +393,9 @@
     margin-top: 16px;
 }
 
-.qp-btn {
-    margin-left: 10px;
-    padding-top: 10px;
-    padding-bottom: 10px;
-    padding-left: 24px;
-    padding-right: 24px;
-    border-radius: 8px;
-    font-size: 15px;
-    letter-spacing: 1px;
-    border-left-width: 1px;
-    border-right-width: 1px;
-    border-top-width: 1px;
-    border-bottom-width: 1px;
-    border-color: rgba(0, 0, 0, 0);
-}
+.qp-btn { padding: 8px 28px; min-width: 160px; height: 54px; }
+.qp-btn--primary:hover { -unity-background-image-tint-color: #c5ffda; }
 
-.qp-btn--primary {
-    background-color: rgb(74, 124, 255);
-    color: rgb(255, 255, 255);
-    border-color: rgb(74, 124, 255);
-}
-
-.qp-btn--primary:hover {
-    background-color: rgb(90, 140, 255);
-    border-color: rgb(90, 140, 255);
-}
-
-/* Empty state */
 .qp-empty {
     align-items: center;
     justify-content: center;
@@ -547,20 +404,16 @@
     opacity: 0.4;
 }
 
-.qp-empty-icon {
-    width: 44px;
-    height: 44px;
-    margin-bottom: 12px;
-    border-radius: 8px;
-    border-left-width: 1px;
-    border-right-width: 1px;
-    border-top-width: 1px;
-    border-bottom-width: 1px;
-    border-color: rgb(46, 58, 82);
-}
+.qp-empty-icon { width: 46px; height: 46px; background-image: url("../Atomic/journal.png"); }
 
 .qp-empty-text {
-    font-size: 14px;
+    font-size: 22px;
     letter-spacing: 1px;
-    color: rgb(136, 146, 166);
+    color: var(--atomic-muted);
 }
+
+.qp-popup { border-width: 0; border-radius: 25px; }
+.qp-desc { font-size: 28px; }
+.qp-obj-text { color: var(--atomic-mint); }
+.qp-obj-text--done { color: var(--atomic-muted); }
+.qp-progress-fill { background-image: url("../Atomic/Surfaces/Meter.png"); -unity-background-image-tint-color: var(--atomic-mint); }

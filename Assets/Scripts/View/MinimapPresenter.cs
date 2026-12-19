@@ -58,8 +58,7 @@ namespace View
             // hideout), so reconcile them before refreshing the overlay.
             ReconcileDeployMarkers(session);
 
-            // Refresh marker overlay every frame (cheap; supports live positions).
-            _window.RefreshMarkers();
+
 
             // (3) Hold-to-expand on M. Read directly from Keyboard.current — gameplay
             // input gating doesn't apply because M isn't a gameplay key, and we want
@@ -68,6 +67,16 @@ namespace View
             bool wantExpanded = kb != null && kb[Key.M].isPressed;
             if (wantExpanded != _window.IsExpanded)
                 _window.SetExpanded(wantExpanded);
+
+            var mouse = Mouse.current;
+            if (mouse != null && session.RaidState?.PlayerEntity?.IsInMenu == false &&
+                UI.Controls.ControlsOverlay.Instance?.IsOpen != true && UI.Inventory.InventoryWindow.Instance?.IsOpen != true)
+            {
+                float wheel = mouse.scroll.ReadValue().y;
+                if (wheel != 0f && (wantExpanded || _window.ContainsPointer(mouse.position.ReadValue())))
+                    _window.ChangeZoom(wheel);
+            }
+            _window.RefreshMarkers();
         }
 
         bool EnsureWindow()
@@ -123,8 +132,8 @@ namespace View
             }
 
             // Force a square capture region so the rectangular world doesn't get
-            // squashed into the square RenderTexture. The frame's scale-and-crop
-            // hides any extra so the visible UI still looks rectangular.
+            // squashed into the square RenderTexture. The UI scales the surface
+            // and marker layer together at every zoom level.
             float square = Mathf.Max(size.x, size.y);
             size = new Vector2(square, square);
 

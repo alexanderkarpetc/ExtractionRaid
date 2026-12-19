@@ -1,34 +1,124 @@
 using System.Collections.Generic;
+using Constants;
+using Session;
 using State;
 
 namespace Systems
 {
     /// <summary>
-    /// Hideout stash operations. Stash is a flat <see cref="List{ItemState}"/>
-    /// on Player, not slot-addressable like backpack. Items are appended to
-    /// the end on deposit; withdraws place into a specific player slot, with
-    /// optional swap when the target slot is occupied.
-    ///
-    /// Mirrors the System-layer pattern used by <see cref="InventorySystem"/>
-    /// and <see cref="LootSystem"/> — pure static functions, mutate explicit
-    /// state, no Unity refs, no allocations on the happy path.
+    /// List indices are physical slots. Empty slots within the list are null,
+    /// and unused trailing slots need no storage.
     /// </summary>
     public static class StashSystem
     {
-        /// <summary>
-        /// Move item from <paramref name="playerInv"/> at <paramref name="sourceSlot"/>
-        /// to the end of the <paramref name="stash"/> list. Source slot is cleared.
-        /// Returns false if source slot is empty or args are null.
-        /// </summary>
-        public static bool TryDeposit(InventoryState playerInv, List<ItemState> stash,
-            InventorySlotRef sourceSlot)
+        public static int CapacityAtLevel(int level) =>
+            BuildingConstants.BaseStashSlots + BuildingConstants.StashSlotsPerLevel
+                * System.Math.Clamp(level, 0, BuildingConstants.MaxLevel);
+
+        public static int Capacity(Player player) =>
+            CapacityAtLevel(BuildingSystem.GetLevel(player, BuildingKind.Stash));
+
+        public static int Occupied(List<ItemState> stash)
         {
-            if (playerInv == null || stash == null) return false;
+            int count = 0;
+            if (stash != null)
+                for (int i = 0; i < stash.Count; i++)
+                    if (stash[i] != null) count++;
+            return count;
+        }
+
+        public static bool IsFull(Player player) =>
+            player != null && Occupied(player.Stash) >= Capacity(player);
+
+        static void SetSlot(List<ItemState> stash, int index, ItemState item)
+        {
+            while (stash.Count <= index) stash.Add(null);
+            stash[index] = item;
+        }
+
+        static void TrimEnd(List<ItemState> stash)
+        {
+            while (stash.Count > 0 && stash[stash.Count - 1] == null)
+                stash.RemoveAt(stash.Count - 1);
+        }
+
+        public static void Sort(Player player)
+        {
+            var sorted = InventorySystem.SortAndMerge(player.Stash);
+            player.Stash.Clear();
+            player.Stash.AddRange(sorted);
+        }
+
+        public static bool TrySplitToStash(Player player, ItemState source, InventoryState owner,
+            int index, System.Func<EId> allocate)
+        {
+            var stash = player?.Stash;
+            if (stash == null || index < -1 || index >= Capacity(player)) return false;
+            if (index == -1)
+            {
+                index = stash.IndexOf(null);
+                if (index < 0) index = stash.Count;
+            }
+            var target = index < stash.Count ? stash[index] : null;
+            if (target == null && IsFull(player)) return false;
+            if (!InventorySystem.TrySplitInto(source, InventorySystem.HalfStack(source),
+                target, allocate, out var result)) return false;
+            SetSlot(stash, index, result);
+            if (owner != null) owner.Version++;
+            return true;
+        }
+
+        public static bool TryMove(Player player, int from, int to)
+        {
+            var stash = player?.Stash;
+            if (stash == null || from < 0 || from >= stash.Count || stash[from] == null
+                || to < 0 || to >= Capacity(player) || from == to) return false;
+
+            var item = stash[from];
+            var target = to < stash.Count ? stash[to] : null;
+            if (InventorySystem.SameStackType(item, target))
+            {
+                if (!InventorySystem.MergeStacks(item, target)) return false;
+                if (item.StackCount == 0) stash[from] = null;
+                TrimEnd(stash);
+                return true;
+            }
+            stash[from] = target;
+            SetSlot(stash, to, item);
+            TrimEnd(stash);
+            return true;
+        }
+
+        // Quick transfers fill the first gap. An explicit drop uses that exact
+        // slot, swapping with its occupant only if the source can accept it.
+        public static bool TryDeposit(InventoryState playerInv, List<ItemState> stash,
+            InventorySlotRef sourceSlot, int stashLevel = 0, int destination = -1)
+        {
+            int capacity = CapacityAtLevel(stashLevel);
+            if (playerInv == null || stash == null || destination < -1 || destination >= capacity)
+                return false;
             var item = playerInv.GetSlot(sourceSlot);
             if (item == null) return false;
 
+            if (destination >= 0 && destination < stash.Count && stash[destination] != null)
+            {
+                var target = stash[destination];
+                if (!InventorySystem.SameStackType(item, target))
+                    return TryWithdraw(stash, destination, playerInv, sourceSlot);
+                if (!InventorySystem.MergeStacks(item, target)) return false;
+                playerInv.SetSlot(sourceSlot, item.StackCount == 0 ? null : item);
+                InventorySystem.ClearStaleQuickSlotBindings(playerInv);
+                return true;
+            }
+            if (Occupied(stash) >= capacity) return false;
+            if (destination == -1)
+            {
+                destination = stash.IndexOf(null);
+                if (destination < 0) destination = stash.Count;
+            }
+
+            SetSlot(stash, destination, item);
             playerInv.SetSlot(sourceSlot, null);
-            stash.Add(item);
             return true;
         }
 
@@ -59,6 +149,14 @@ namespace Systems
             if ((stashItem.Definition.AllowedSlots & targetSlotType) == 0) return false;
 
             var existing = playerInv.GetSlot(targetSlot);
+            if (InventorySystem.SameStackType(stashItem, existing))
+            {
+                if (!InventorySystem.MergeStacks(stashItem, existing)) return false;
+                playerInv.Version++;
+                if (stashItem.StackCount == 0) stash[stashIndex] = null;
+                TrimEnd(stash);
+                return true;
+            }
             if (existing != null)
             {
                 // Swap: stash item replaces existing у target slot, existing
@@ -71,7 +169,8 @@ namespace Systems
             }
 
             playerInv.SetSlot(targetSlot, stashItem);
-            stash.RemoveAt(stashIndex);
+            stash[stashIndex] = null;
+            TrimEnd(stash);
             return true;
         }
     }

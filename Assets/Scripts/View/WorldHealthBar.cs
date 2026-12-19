@@ -6,7 +6,7 @@ using UnityEngine.UI;
 namespace View
 {
     /// <summary>
-    /// Dota 2-style health bar: fill + damage trail + white flash + HP segments.
+    /// World health meter with damage trail, flash and an optional Atomic HUD skin.
     /// Flash expands beyond bar bounds (up/down/left/right).
     /// Uses a custom shader (UI/HealthBarFill) for per-pixel effects.
     /// All animation params tweakable via DevCheats → Health Bar section.
@@ -45,6 +45,7 @@ namespace View
 
         Image _image;
         Material _material;
+        bool _playerStyle;
         CanvasGroup _canvasGroup;
         RectTransform _canvasRect;
         RectTransform _fillRect;
@@ -85,7 +86,7 @@ namespace View
         Image _vestFillImage;
         Image _armorBgImage;
 
-        public static WorldHealthBar Create(Transform parent, float maxHp)
+        public static WorldHealthBar Create(Transform parent, float maxHp, bool playerStyle = false)
         {
             float w = DevCheats.HBarWidth;
             float h = DevCheats.HBarHeight;
@@ -128,9 +129,16 @@ namespace View
             var mat = new Material(shader);
             mat.SetFloat(PropPaddingX, PaddingX);
             mat.SetFloat(PropPaddingY, PaddingY);
+            if (playerStyle)
+            {
+                mat.EnableKeyword("ATOMIC_PLAYER_BAR");
+                mat.SetTexture("_MeterTex", Resources.Load<Texture2D>("UI/Atomic/Surfaces/Meter"));
+                mat.SetTexture("_SegmentsTex", Resources.Load<Texture2D>("UI/Atomic/Surfaces/Segments"));
+            }
             image.material = mat;
 
             var bar = go.AddComponent<WorldHealthBar>();
+            bar._playerStyle = playerStyle;
             bar._image = image;
             bar._material = mat;
             bar._canvasGroup = canvasGroup;
@@ -140,7 +148,8 @@ namespace View
             bar._maxHp = maxHp;
 
             // Initialize shader with full-HP defaults so there's no visual pop on first damage
-            mat.SetColor(PropBarColor, ColorHigh);
+            // World-space UI passes through scene grading before the HUD is composited.
+            mat.SetColor(PropBarColor, playerStyle ? new Color(0.60f, 1f, 0.41f) : ColorHigh);
             mat.SetFloat(PropFill, 1f);
             mat.SetFloat(PropTrailFill, 1f);
             mat.SetFloat(PropFlashT, 1f);
@@ -316,6 +325,8 @@ namespace View
 
             _fill = newFill;
             _canvasGroup.alpha = 1f;
+
+            if (_playerStyle) return; // Keep the same green at all fill levels as AtomicVitals.
 
             // 3-stop color gradient: green >70%, yellow 70–30%, red <30%
             // Pure green stays until StopHigh, then transitions

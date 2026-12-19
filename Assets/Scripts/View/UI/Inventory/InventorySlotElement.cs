@@ -53,6 +53,8 @@ namespace View.UI.Inventory
         readonly Label _emptyLabel;
         readonly Label _priceBadge;
         readonly VisualElement _icon;
+        readonly VisualElement _shadow;
+        string _shadowKey;
         readonly VisualElement _quest;
         readonly VisualElement _durabilityRoot;
         readonly VisualElement _durabilityFill;
@@ -73,6 +75,12 @@ namespace View.UI.Inventory
             _emptyLabel.pickingMode = PickingMode.Ignore;
             Add(_emptyLabel);
 
+            var glow = new VisualElement { pickingMode = PickingMode.Ignore };
+            glow.AddToClassList("slot-glow");
+            Add(glow);
+            _shadow = new VisualElement { pickingMode = PickingMode.Ignore };
+            _shadow.AddToClassList("item-shadow");
+            Add(_shadow);
             _icon = new VisualElement();
             _icon.AddToClassList("inv-slot__icon");
             _icon.pickingMode = PickingMode.Ignore;
@@ -155,11 +163,71 @@ namespace View.UI.Inventory
             _priceBadge.style.display = DisplayStyle.Flex;
         }
 
-        public void Bind(InventorySlotRef slotRef, ItemState item, int quickSlotKey,
-                         ICoreDefinitionRegistry registry)
+        internal VisualElement CreateDragGhost()
         {
+            var ghost = new VisualElement { pickingMode = PickingMode.Ignore };
+            ghost.AddToClassList("inv-slot");
+            ghost.AddToClassList("inv-drag-ghost");
+            ghost.AddToClassList("has-item");
+            ghost.style.width = resolvedStyle.width;
+            ghost.style.height = resolvedStyle.height;
+            if (_icon.style.display == DisplayStyle.Flex)
+            {
+                var icon = new VisualElement { pickingMode = PickingMode.Ignore };
+                icon.AddToClassList("inv-slot__icon");
+                icon.style.backgroundImage = _icon.style.backgroundImage;
+                ghost.Add(icon);
+            }
+            else
+            {
+                var label = new Label(_name.text) { pickingMode = PickingMode.Ignore };
+                label.AddToClassList("inv-slot__name");
+                ghost.Add(label);
+            }
+            return ghost;
+        }
+
+        public bool IsConcealed { get; private set; }
+        VisualElement _cover, _spinner, _progress;
+
+        static VisualElement SearchPart(VisualElement parent, string className)
+        {
+            var part = new VisualElement { pickingMode = PickingMode.Ignore };
+            part.AddToClassList(className);
+            parent.Add(part);
+            return part;
+        }
+
+        void SetSearchCover(bool hidden, float progress)
+        {
+            if (!hidden && !IsConcealed) return;
+            if (_cover == null)
+            {
+                _cover = SearchPart(this, "search-cover");
+                var question = new Label("?") { pickingMode = PickingMode.Ignore };
+                question.AddToClassList("search-question");
+                _cover.Add(question);
+                _spinner = SearchPart(_cover, "search-spinner");
+                _progress = SearchPart(SearchPart(_cover, "search-track"), "search-progress");
+            }
+            IsConcealed = hidden;
+            EnableInClassList("concealed", hidden);
+            EnableInClassList("searching", hidden && progress >= 0);
+            if (!hidden || progress < 0) return;
+            _spinner.style.rotate = new Rotate(Angle.Degrees(progress * 360f));
+            _progress.style.width = Length.Percent(progress * 100f);
+        }
+
+        public void Bind(InventorySlotRef slotRef, ItemState item, int quickSlotKey,
+                         ICoreDefinitionRegistry registry, LootSearch search = null)
+        {
+            bool hidden = search?.IsHidden(item) == true;
+            SetSearchCover(hidden, hidden ? search.Progress(item) : -1f);
+            // Never bind unidentified data to the tooltip, context menu or transfer handlers.
+            if (hidden) item = null;
             SlotRef = slotRef;
             CurrentItem = item;
+            EnableInClassList("has-item", item != null);
 
             if (item == null)
             {
@@ -206,7 +274,7 @@ namespace View.UI.Inventory
             }
             else if (item.StackCount > 1)
             {
-                _resource.text = $"x{item.StackCount}";
+                _resource.text = item.StackCount.ToString();
             }
             else
             {
@@ -327,21 +395,30 @@ namespace View.UI.Inventory
             _modPips.style.display = DisplayStyle.Flex;
         }
 
+        string _fallbackId;
+        Texture2D _fallbackArt;
+
         void UpdateIcon(ItemState item)
         {
-            if (_iconRegistry == null || item == null)
+            var sprite = _iconRegistry?.GetIcon(item.DefinitionId);
+            if (sprite == null && _fallbackId != item.DefinitionId)
             {
-                _icon.style.display = DisplayStyle.None;
-                return;
+                _fallbackId = item.DefinitionId;
+                _fallbackArt = AtomicArt.For(_fallbackId);
             }
-            var sprite = _iconRegistry.GetIcon(item.DefinitionId);
-            if (sprite == null)
+            var fallback = _fallbackArt;
+            bool hasIcon = sprite != null || fallback != null;
+            _name.style.display = hasIcon ? DisplayStyle.None : DisplayStyle.Flex;
+            _icon.style.display = hasIcon ? DisplayStyle.Flex : DisplayStyle.None;
+            string key = sprite != null ? sprite.name : fallback?.name;
+            if (key != _shadowKey)
             {
-                _icon.style.display = DisplayStyle.None;
-                return;
+                _shadowKey = key;
+                var texture = key == null ? null : Resources.Load<Texture2D>("UI/Atomic/Surfaces/Shadows/" + key);
+                _shadow.style.backgroundImage = texture ? new StyleBackground(texture) : StyleKeyword.None;
             }
-            _icon.style.backgroundImage = new StyleBackground(sprite);
-            _icon.style.display = DisplayStyle.Flex;
+            if (hasIcon)
+                _icon.style.backgroundImage = sprite != null ? new StyleBackground(sprite) : new StyleBackground(fallback);
         }
 
         // ── Drag visuals (Stage 2) ────────────────────────────

@@ -2,7 +2,7 @@
  *
  * Used by:
  *   - InventoryWindow (backpack grid + equipment row + loot/floor/stash sub-panels)
- *   - HotbarOverlay   (bottom-center strip — reuses `.inv-slot--bp` 102×102 cells
+ *   - HotbarOverlay   (bottom-center strip — reuses `.inv-slot--bp` shared cells
  *                      for pixel-perfect parity з inventory items)
  *
  * Imported via <Style src=".../_inv-slot.uss" /> in each consumer's UXML.
@@ -23,17 +23,17 @@
     border-width: var(--border-inset);
     border-radius: var(--radius-inset);
     padding: var(--space-card-pad-y) var(--space-card-pad-x);
-    overflow: hidden;
+    overflow: visible;
 }
 
 .inv-slot__icon {
     position: absolute;
     left: 6px;
     right: 6px;
-    top: 20px;
-    bottom: 18px;
+    top: 9%;
+    bottom: 11%;
     -unity-background-scale-mode: scale-to-fit;
-    opacity: 0.6;
+    opacity: 1;
 }
 
 .inv-slot__empty {
@@ -185,84 +185,63 @@
     border-radius: 2px;
 }
 
-/* ── Slot — backpack variant ────────────────────────── */
 
-.inv-slot--bp {
-    /* Square cells, 5 per row. 5×102 + 4×9 gap = 546, fits pane internal.
-     * Spacing 9 (horizontal) × 7 (vertical) mirrors the legacy uGUI
-     * GridLayoutGroup cell spacing for visual parity. Longhand margins:
-     * Unity USS shorthand `margin: 0 9px 7px 0` does NOT cleanly override
-     * via a later `margin-right` rule, тому розписуємо per-axis. */
-    width: 102px;
-    height: 102px;
-    margin-top: 0;
-    margin-right: 9px;
-    margin-bottom: 7px;
-    margin-left: 0;
-    justify-content: flex-start;
+.inv-slot {
+    width: var(--atomic-cell); height: var(--atomic-cell); padding: 4px;
+    border-width: 1px; border-color: transparent; border-radius: 11px; -unity-slice-top: 16; -unity-slice-right: 16; -unity-slice-bottom: 16; -unity-slice-left: 16;
+    background-image: url("../Atomic/Surfaces/Empty.png"); background-color: transparent;
+    transition-property: border-color; transition-duration: 0.10s;
 }
+.inv-slot--bp { margin-right: var(--atomic-gap); margin-bottom: var(--atomic-gap); }
+.inv-slot.has-item { background-image: url("../Atomic/Surfaces/Filled.png"); border-color: transparent; }
+.inv-slot:hover, .inv-slot.inv-slot-drag-valid { border-color: var(--atomic-mint); -unity-background-image-tint-color: #ccffdc; }
+.inv-slot.selected, .inv-slot.is-active { background-image: url("../Atomic/Surfaces/Selected.png"); border-color: var(--atomic-gold); }
+.inv-slot.inv-slot-drag-invalid { border-color: #ff8163; -unity-background-image-tint-color: #ff9487; }
+.inv-slot.inv-slot--compat { border-color: var(--color-mod-hint); }
+.inv-slot.dim { opacity: 0.28; }
+.inv-slot .inv-slot__icon { top: 9%; bottom: 11%; left: 6%; right: 6%; opacity: 1; }
+.inv-slot .inv-slot__name { font-size: 17px; color: var(--atomic-cream); -unity-text-align: middle-center; margin-bottom: 14px; }
+.inv-slot .inv-slot__resource, .inv-slot .inv-slot__price { font-size: 17px; color: var(--atomic-cream); text-shadow: 1px 1px 2px #0a100a; }
+.inv-slot .inv-slot__durability { width: 50%; height: 3px; bottom: 3px; }
+.inv-slot .inv-slot__empty { color: rgba(180,185,170,0.35); font-size: 24px; }
+.inv-drag-ghost { position: absolute; translate: -50% -50%; opacity: 0.85; border-color: var(--atomic-mint); }
 
-/* Last cell of a row drops the trailing right-margin so 5 cells fit без
- * переносу на 4-per-row. Applied у C# через AddToClassList (USS pseudo-class
- * :nth-child() is not supported by Unity's UI Toolkit parser). */
-.inv-slot--row-end {
-    margin-right: 0;
+.inv-slot__resource, .inv-slot__price, .inv-slot__key { -unity-font-definition: url("../../Fonts/Oswald/static/Oswald-Medium.ttf"); -unity-font-style: normal; }
+.slot-glow {
+    display: none; position: absolute; top: -11px; right: -11px; bottom: -11px; left: -11px;
+    background-image: url("../Atomic/Surfaces/GoldGlow.png"); -unity-slice-top: 26; -unity-slice-right: 26; -unity-slice-bottom: 26; -unity-slice-left: 26;
 }
-
-.inv-slot--bp .inv-slot__name {
-    font-size: 12px;
-    /* Cap at two lines (12px font ≈ 17px line) so a very long name can't grow
-     * down into the footer badges. Slot has overflow: hidden. */
-    max-height: 36px;
+.inv-slot.selected .slot-glow, .inv-slot.is-active .slot-glow { display: flex; }
+.item-shadow {
+    display: none; position: absolute; top: 9%; bottom: 11%; left: 6%; right: 6%;
+    translate: 0 4px; -unity-background-scale-mode: scale-to-fit; opacity: 0.5;
 }
+.has-item .item-shadow { display: flex; }
 
-/* 14px "200/200" plus a "4000¢" badge overruns a 102px cell — the compact grid
- * variant drops the resource text a notch so both always fit the footer row. */
-.inv-slot--bp .inv-slot__resource {
-    font-size: 12px;
+/* Only the current search has a moving ring. No item art or labels under the cover. */
+.search-cover {
+    position: absolute; left: 0; right: 0; top: 0; bottom: 0;
+    border-radius: 10px; background-color: #101919;
+    align-items: center; justify-content: center;
+    opacity: 0; transition-property: opacity; transition-duration: 0.14s;
 }
-
-/* ── Slot — equipment variant ───────────────────────── */
-
-.inv-slot--eq {
-    /* Fixed landscape cells — row left-aligns, free space на правому boku
-     * intentional для future equipment slots (e.g. throwable). */
-    width: 128px;
-    height: 104px;
-    margin-right: 6px;
-    justify-content: flex-start;
-    flex-shrink: 0;
+.concealed .search-cover { opacity: 1; transition-duration: 0s; }
+.inv-slot.concealed { border-color: #384745; }
+.inv-slot.concealed.searching { border-color: var(--atomic-mint); }
+.search-question {
+    margin: 0 0 5px 0; padding: 0; color: #778680; font-size: 33px;
+    -unity-font-definition: url("../../Fonts/Atomic/BarlowCondensed-SemiBold.ttf");
 }
-
-.inv-slot--eq:last-child {
-    margin-right: 0;
+.searching .search-question { color: var(--atomic-cream); }
+.search-spinner {
+    display: none; position: absolute; width: 52px; height: 52px; top: 50%; left: 50%;
+    margin-top: -28px; margin-left: -26px; border-radius: 26px;
+    border-width: 3px; border-color: #294640; border-top-color: var(--atomic-mint);
+    border-right-color: #509688;
 }
-
-/* ── Drag-and-drop visuals ──────────────────────────── */
-
-.inv-slot-drag-valid {
-    border-color: var(--color-drag-valid-border);
-    background-color: var(--color-drag-valid-bg);
+.search-track {
+    display: none; position: absolute; bottom: 9%; left: 13%; right: 13%;
+    height: 4px; background-color: #2b413e; border-radius: 2px;
 }
-
-.inv-slot-drag-invalid {
-    border-color: var(--color-drag-invalid-border);
-    background-color: var(--color-drag-invalid-bg);
-}
-
-/* Attachment-compatibility highlight — yellow-orange (matches the mod "!" CTA + tooltip
- * accent). Lit on weapons when hovering/dragging a fitting mod, and on mods when hovering
- * a weapon. Drag-target valid/invalid (above) layers on top for the slot under the cursor. */
-.inv-slot--compat {
-    border-color: var(--color-mod-hint);
-    background-color: rgba(255, 170, 50, 0.12);
-}
-
-/* Ghost is a clone of the source slot that follows the cursor while dragging.
- * Mounted on _root (absolute coords) so it floats above the window. */
-.inv-drag-ghost {
-    position: absolute;
-    opacity: 0.85;
-    border-color: var(--color-accent);
-    border-width: 2px;
-}
+.searching .search-spinner, .searching .search-track { display: flex; }
+.search-progress { height: 100%; border-radius: 2px; background-color: var(--atomic-mint); }

@@ -35,6 +35,20 @@ Loot generation is data-driven by `ItemBalance`/container configuration. Systems
 views only display and route transfer requests. Corpse loot is produced from the victim's actual
 equipment/inventory. Ammo drops resolve from the weapon payload caliber, preventing unusable ammo.
 
+Ctrl-click transfers half a stack (rounded down) to a free slot on the opposite side,
+or splits locally when only the backpack is open. Ctrl-drag selects the destination.
+Double-click still transfers the whole stack. Shops do not participate in quick transfers.
+The backpack and stash filters dim unmatched slots independently. Sorting is explicit:
+merge compatible stacks up to their limits, compact by category and follow quick-slot bindings.
+The stash opens immediately without a loot search. Dropping a matching stack onto
+another fills it to MaxStackSize and leaves overflow in the source slot.
+The stash is usable at building level zero. Each stored stack takes one slot.
+The stash list can contain null slots. Keep indices stable on withdrawal and
+material consumption. Quick deposits fill the first gap. Save occupied slots
+with their indices and load legacy entries in their original order.
+Capacity follows the saved building level. Existing over-capacity saves retain all
+items and allow withdrawals, with deposits blocked until space is available.
+
 ## Crafting, shop and building
 
 Weapon stock requires a valid preset. Each copy is assembled independently and priced from its

@@ -33,14 +33,6 @@ namespace View
             }
         }
 
-        Texture2D _promptBg;
-        GUIStyle _promptStyle;
-
-        void Awake()
-        {
-            _promptBg = MakeTex(new Color(0.1f, 0.1f, 0.1f, 0.8f));
-        }
-
         void Update()
         {
             var session = App.Instance?.RaidSession;
@@ -58,60 +50,32 @@ namespace View
             }
         }
 
-        void OnGUI()
+        internal static string InteractionLabel(RaidState state)
         {
-            var session = App.Instance?.RaidSession;
-            var state = session?.RaidState;
-            if (state?.PlayerEntity == null) return;
-            DrawInteractPrompt(state, state.PlayerEntity);
-        }
-
-        void DrawInteractPrompt(RaidState state, PlayerEntityState player)
-        {
-            if (player.IsInMenu) return;
-            if (player.LootTargetId != EId.None) return;
-            if (player.CraftTargetId != EId.None) return;
-            if (player.DeployTargetId != EId.None) return;
-            if (player.NpcTargetId != EId.None) return;
+            var player = state?.PlayerEntity;
+            if (player == null || player.IsInMenu || player.IsPaused ||
+                UI.Inventory.InventoryWindow.Instance?.IsOpen == true) return null;
+            if (player.LootTargetId != EId.None || player.CraftTargetId != EId.None ||
+                player.DeployTargetId != EId.None || player.NpcTargetId != EId.None) return null;
 
             var nearest = LootSystem.FindNearestInteractable(state, player.Position, player.FacingDirection);
-            if (!nearest.IsValid) return;
+            if (!nearest.IsValid) return null;
 
             // Exit-to-raid is gated behind accepting the first quest (onboarding) — no
             // "Press F to deploy" prompt until then.
             if (nearest.Type == InteractableType.DeployPoint
                 && !QuestSystem.HasAcceptedAnyQuest(App.Instance?.Player?.QuestProgress))
-                return;
+                return null;
 
-            string label = nearest.Type switch
+            return nearest.Type switch
             {
-                InteractableType.Lootable    => "Press F to loot",
-                InteractableType.GroundItem  => "Press F to pick up",
-                InteractableType.Workbench   => $"Press F — {GetBuildingName(state, nearest.Id)}",
-                InteractableType.DeployPoint => "Press F to deploy",
-                InteractableType.Npc         => "Press F to talk",
+                InteractableType.Lootable    => "Loot",
+                InteractableType.GroundItem  => "Pick up",
+                InteractableType.Workbench   => GetBuildingName(state, nearest.Id),
+                InteractableType.DeployPoint => "Deploy",
+                InteractableType.Npc         => "Talk",
                 _ => null,
             };
-            if (label == null) return;
-
-            if (_promptStyle == null)
-            {
-                _promptStyle = new GUIStyle(GUI.skin.label)
-                {
-                    fontSize = 16,
-                    fontStyle = FontStyle.Bold,
-                    alignment = TextAnchor.MiddleCenter,
-                };
-                _promptStyle.normal.textColor = new Color(1f, 0.9f, 0.6f);
-            }
-
-            float w = Mathf.Max(220f, _promptStyle.CalcSize(new GUIContent(label)).x + 24f);
-            float h = 32f;
-            float x = (Screen.width - w) * 0.5f;
-            float y = Screen.height * 0.78f;
-            var rect = new Rect(x, y, w, h);
-            GUI.DrawTexture(rect, _promptBg);
-            GUI.Label(rect, label, _promptStyle);
         }
 
         static string GetBuildingName(RaidState state, EId id)
@@ -132,19 +96,6 @@ namespace View
                 };
             }
             return "Workbench";
-        }
-
-        static Texture2D MakeTex(Color color)
-        {
-            var tex = new Texture2D(1, 1);
-            tex.SetPixel(0, 0, color);
-            tex.Apply();
-            return tex;
-        }
-
-        void OnDestroy()
-        {
-            if (_promptBg != null) Destroy(_promptBg);
         }
 
         readonly struct MapEntry

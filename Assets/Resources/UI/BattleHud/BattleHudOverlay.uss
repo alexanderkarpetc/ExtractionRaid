@@ -17,6 +17,28 @@
     bottom: 0;
 }
 
+#interaction {
+    display: none;
+    position: absolute; left: 50%; bottom: 18%; translate: -50% 0;
+    flex-direction: row; align-items: center;
+    padding: 8px 22px 8px 9px;
+    background-image: url("../Atomic/Surfaces/Graphite.png");
+    -unity-slice-left: 34; -unity-slice-right: 34; -unity-slice-top: 34; -unity-slice-bottom: 34;
+    border-radius: 16px;
+}
+#interaction Label {
+    margin: 0; padding: 0; color: var(--atomic-cream);
+    -unity-font-definition: url("../../Fonts/Atomic/BarlowCondensed-SemiBold.ttf");
+    font-size: 30px; -unity-text-align: middle-center; white-space: nowrap;
+}
+#interaction #interaction-key {
+    width: 42px; height: 42px; margin-right: 14px;
+    background-image: url("../Atomic/Surfaces/Lit.png");
+    -unity-slice-left: 17; -unity-slice-right: 17; -unity-slice-top: 17; -unity-slice-bottom: 17;
+    border-radius: 10px; border-width: 1px; border-color: var(--atomic-mint);
+    color: white;
+}
+
 .bh-status-row {
     position: absolute;
     /* Edge anchors (top/left/right/bottom) are set inline by ApplyCornerAnchor per HudCorner.
@@ -75,40 +97,17 @@
     align-items: flex-end;
 }
 
-/* Fixed-width number boxes so the row width stays CONSTANT regardless of digit
- * count (1 vs 100) — otherwise the variable-width mag reflows the row and the
- * whole block visibly jitters every shot. Mag right-aligned (units digit pinned
- * by the slash); reserve left-aligned (hugs the slash, grows into its box). */
-.bh-ammo__mag {
-    font-size: 52px;
-    -unity-font-style: bold;
-    color: var(--color-text-title);
-    width: 90px;
-    -unity-text-align: lower-right;
+.bh-ammo__mag, .bh-ammo__sep, .bh-ammo__reserve, .bh-ammo__type {
+    -unity-font-definition: url("../../Fonts/Oswald/static/Oswald-Medium.ttf");
+    -unity-font-style: normal; margin: 0; padding: 0;
+    color: var(--atomic-cream); text-shadow: 1px 2px 3px #080e0c;
+    -unity-text-outline-width: 1px; -unity-text-outline-color: rgba(8,14,12,0.85);
+    font-size: 32px; height: 44px; -unity-text-align: middle-center;
 }
-
-.bh-ammo__sep {
-    font-size: 30px;
-    color: var(--color-text-muted);
-    margin-left: 4px;
-    margin-right: 4px;
-    margin-bottom: 5px;
-}
-
-.bh-ammo__reserve {
-    font-size: 30px;
-    color: var(--color-text-muted);
-    width: 64px;
-    -unity-text-align: lower-left;
-    margin-bottom: 5px;
-}
-
-.bh-ammo__type {
-    font-size: 16px;
-    color: var(--color-text-muted);
-    -unity-text-align: upper-right;
-    margin-top: -2px;
-}
+.bh-ammo__mag { width: 68px; -unity-text-align: middle-right; }
+.bh-ammo__sep { width: 23px; }
+.bh-ammo__reserve { width: 68px; -unity-text-align: middle-left; }
+.bh-ammo__type { font-size: 21px; height: 32px; max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
 /* Low magazine (≤ threshold) → gold warning. Empty → red. Only the mag number
  * recolors; reserve + type stay muted. */
@@ -152,3 +151,5 @@
 .bh-timer.is-critical .bh-timer__value {
     color: var(--color-error);
 }
+
+#ammo-block { width: 192px; height: 88px; justify-content: center; align-items: center; }

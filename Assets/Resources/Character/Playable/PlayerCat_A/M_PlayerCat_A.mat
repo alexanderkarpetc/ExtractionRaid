@@ -103,7 +103,7 @@ Material:
     - _BumpScale: 1
     - _ClearCoatMask: 0
     - _ClearCoatSmoothness: 0
-    - _ColorStreng: 2
+    - _ColorStreng: 1
     - _Cull: 2
     - _Cutoff: 0.5
     - _DetailAlbedoMapScale: 1
@@ -130,7 +130,7 @@ Material:
     - _QueueOffset: 0
     - _ReceiveShadows: 0
     - _SampleGI: 0
-    - _Saturate: 1.4
+    - _Saturate: 1.5
     - _Shininess: 0
     - _Smooth: 0
     - _Smoothness: 0.5

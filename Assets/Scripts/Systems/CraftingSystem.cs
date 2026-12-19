@@ -40,11 +40,13 @@ namespace Systems
                 ConsumeIngredient(inventory, recipe.Ingredients[i].DefinitionId, recipe.Ingredients[i].Count);
             }
 
+            InventorySystem.ClearStaleQuickSlotBindings(inventory);
             int freeSlot = inventory.FindFreeBackpackSlot();
             if (freeSlot < 0) return false;
 
             var resultId = state.AllocateEId();
-            inventory.Backpack[freeSlot] = ItemState.Create(resultId, recipe.ResultItemId, recipe.ResultCount);
+            inventory.SetSlot(InventorySlotRef.BackpackSlot(freeSlot),
+                ItemState.Create(resultId, recipe.ResultItemId, recipe.ResultCount));
             return true;
         }
 

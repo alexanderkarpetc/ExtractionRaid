@@ -50,6 +50,32 @@ namespace Tests.EditMode
         }
 
         [Test]
+        public void LeavingUnsearchedContainer_ClearsTargetWithoutReopeningOnReturn()
+        {
+            var id = _state.AllocateEId();
+            var player = _state.PlayerEntity = new PlayerEntityState { LootTargetId = id };
+            _state.Lootables.Add(LootableContainerState.Create(id, Vector3.zero, "Box",
+                new InventoryState(), isContainer: true));
+            player.Position = Vector3.right * LootSystem.LootRange;
+            LootSystem.ClearDistantLootTarget(_state);
+            Assert.AreEqual(id, player.LootTargetId);
+            player.Position += Vector3.right * 0.1f;
+            LootSystem.ClearDistantLootTarget(_state);
+            Assert.AreEqual(EId.None, player.LootTargetId);
+            player.Position = Vector3.zero;
+            LootSystem.ClearDistantLootTarget(_state);
+            Assert.AreEqual(EId.None, player.LootTargetId);
+        }
+
+        [Test]
+        public void MissingLootTarget_ClearsInteraction()
+        {
+            _state.PlayerEntity = new PlayerEntityState { LootTargetId = _state.AllocateEId() };
+            LootSystem.ClearDistantLootTarget(_state);
+            Assert.AreEqual(EId.None, _state.PlayerEntity.LootTargetId);
+        }
+
+        [Test]
         public void CreateLootable_FromScav_ContainsWeaponAndAmmo()
         {
             BotConstants.TryGetConfig("Scav", out var config);

@@ -18,15 +18,31 @@ namespace View.UI.Minimap
     {
         public static MinimapWindow Instance { get; private set; }
 
-        // Player-centric zoom factor: viewport is this many times larger than the
-        // visible frame; we then translate it so the player marker sits at the frame's
-        // visual center. Tweak per-mode if you want different zoom corner vs. expanded.
-        const float Zoom = 3f;
+        // Shared between the corner map and the expanded map. 1× fits the entire capture.
+        float _zoom = 3f;
+        Label _zoomLabel;
+
+        internal bool ContainsPointer(Vector2 screen)
+        {
+            if (_frame?.panel == null || !_hasCapture || _frame.resolvedStyle.display == DisplayStyle.None) return false;
+            var point = RuntimePanelUtils.ScreenToPanel(_frame.panel, new Vector2(screen.x, Screen.height - screen.y));
+            return _frame.worldBound.Contains(point);
+        }
+
+        internal void ChangeZoom(float delta)
+        {
+            if (!_hasCapture || delta == 0f) return;
+            _zoom = Mathf.Clamp(_zoom + Mathf.Sign(delta) * 0.5f, 1f, 6f);
+            _zoomLabel.text = $"{_zoom:0.#}×";
+        }
 
         UIDocument _doc;
         VisualElement _root;
         VisualElement _frame;
-        VisualElement _viewport;  // 5× the frame; gets panned so player is centered
+        // The ammo counter reserves the corner map's space even while M is held.
+        internal float FrameLeft => _isExpanded || _frame == null || _frame.resolvedStyle.width > 300f
+            ? 0f : _frame.worldBound.xMin;
+        VisualElement _viewport;  // Shares scale and translation with all markers.
         VisualElement _surface;   // holds the env texture
         VisualElement _markerLayer;
 
@@ -90,6 +106,7 @@ namespace View.UI.Minimap
             _root.pickingMode = PickingMode.Ignore;
 
             _frame = _root.Q<VisualElement>("frame");
+            _zoomLabel = _root.Q<Label>("zoom");
             _viewport = _root.Q<VisualElement>("viewport");
             _surface = _root.Q<VisualElement>("surface");
             _markerLayer = _root.Q<VisualElement>("markerLayer");
@@ -126,12 +143,15 @@ namespace View.UI.Minimap
         public bool IsExpanded => _isExpanded;
 
         /// <summary>
-        /// Sizes the viewport to Zoom × frame, translates it so the player marker
-        /// sits at the frame's visual center, and repositions pooled marker dots in
-        /// viewport coordinates. Safe to run every frame — see the pool comment above.
+        /// Scales the viewport and follows the player until a map edge is reached.
+        /// Repositions the pooled markers using the same projection as the surface.
         /// </summary>
         public void RefreshMarkers()
         {
+            if (_frame == null) return;
+            bool inventoryOpen = Inventory.InventoryWindow.Instance?.IsOpen == true;
+            _frame.style.display = inventoryOpen ? DisplayStyle.None : DisplayStyle.Flex;
+            if (inventoryOpen) return;
             if (_markerLayer == null || _viewport == null || _frame == null) return;
             if (!_hasCapture)
             {
@@ -143,8 +163,10 @@ namespace View.UI.Minimap
             float frameH = _frame.contentRect.height;
             if (frameW <= 0f || frameH <= 0f) return;
 
-            float viewW = frameW * Zoom;
-            float viewH = frameH * Zoom;
+            // Use the same projection for the capture and every marker, even on a wide expanded map.
+            float scale = Mathf.Min(frameW / _boundsSize.x, frameH / _boundsSize.y) * _zoom;
+            float viewW = _boundsSize.x * scale;
+            float viewH = _boundsSize.y * scale;
             _viewport.style.width = viewW;
             _viewport.style.height = viewH;
 
@@ -160,9 +182,11 @@ namespace View.UI.Minimap
             // Player's pixel position inside the (un-translated) viewport.
             WorldToViewport(cameraTargetWorld, viewW, viewH, out var cx, out var cy);
 
-            // Translate so that pixel ends up at (frameW/2, frameH/2).
-            _viewport.style.left = (frameW * 0.5f) - cx;
-            _viewport.style.top  = (frameH * 0.5f) - cy;
+            // Clamp near the edges to avoid exposing empty space outside the map.
+            _viewport.style.left = viewW <= frameW ? (frameW - viewW) * 0.5f
+                : Mathf.Clamp(frameW * 0.5f - cx, frameW - viewW, 0f);
+            _viewport.style.top = viewH <= frameH ? (frameH - viewH) * 0.5f
+                : Mathf.Clamp(frameH * 0.5f - cy, frameH - viewH, 0f);
 
             // Render markers in viewport coords. Stuff outside the frame is clipped
             // by the parent's overflow:hidden — no need to filter here.

@@ -104,7 +104,7 @@ namespace Systems
                 {
                     int idx = FindCheapestMatch(stash, entry);
                     if (idx < 0) break;
-                    stash.RemoveAt(idx);
+                    stash[idx] = null;
                     remaining--;
                 }
 

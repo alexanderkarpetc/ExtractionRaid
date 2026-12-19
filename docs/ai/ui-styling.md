@@ -66,3 +66,28 @@ raw screen pixels equal panel coordinates. Validate drag/drop at non-reference r
 - Contains no gameplay rules.
 - Handles reload-domain-off lifecycle.
 - Works at multiple resolutions and panel scales.
+
+## Atomic inventory
+
+The backpack and equipment share a page. Weapon Builder keeps the compact layout.
+Inventory and Quests are the permanent tabs. A container interaction opens the
+selected source beside the backpack. Leaving loot range clears the target.
+The Crafting and Stash building dialogues open their own views in this document.
+Only visible slots in the active page participate in drag targeting. Sorting changes visual
+order only. Keep the original slot reference for transfers and quick bindings.
+
+LootSearch tracks the first inspection of each inventory in memory. The Loot page
+reveals occupied slots in order and pauses when hidden. Shops and loose floor
+items are immediately visible. Concealed slots bind no item, reject swaps and
+keep Take all disabled. Drag previews reuse the source slot's resolved artwork.
+
+The item registry has priority. For missing art, see the fallback mapping in
+[AtomicArt](../../Assets/Scripts/View/UI/AtomicVitals.cs) and the replaceable PNG modules
+in [UI/Atomic](../../Assets/Resources/UI/Atomic). Keep alpha and original aspect ratios
+on import (Non Power of 2 set to None). The atom opens session-local layout settings.
+
+Edit the Amplify graphs in [Shaders/Atomic](../../Assets/Shaders/Atomic) and their shared
+SDF code in AtomicSurface.cginc. Run **Raid → UI → Bake Atomic surfaces** after changing
+the graphs or item artwork. This builds the sliced textures and item shadow masks in
+UI/Atomic/Surfaces. UI Toolkit handles hover and press transitions. InventoryBackdrop
+filters the main camera once for the entire window while the inventory is open.

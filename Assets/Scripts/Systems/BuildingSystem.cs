@@ -178,7 +178,7 @@ namespace Systems
             }
         }
 
-        // Stash is a List — remove drained entries so the container stays compact.
+        // Leave drained slots empty to preserve the player’s layout.
         // Returns whatever the caller still needs to consume after the stash dries up.
         static int ConsumeFromStash(List<ItemState> stash,
             string itemId, int amount)
@@ -192,7 +192,7 @@ namespace Systems
                 if (item.StackCount <= remaining)
                 {
                     remaining -= item.StackCount;
-                    stash.RemoveAt(i);
+                    stash[i] = null;
                 }
                 else
                 {

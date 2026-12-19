@@ -61,8 +61,8 @@ namespace Session
                 questList.Add(QuestProgressSaveData.FromState(p));
 
             var stashData = new List<ItemSaveData>(Stash.Count);
-            foreach (var item in Stash)
-                stashData.Add(ItemSaveData.FromState(item));
+            for (int i = 0; i < Stash.Count; i++)
+                if (Stash[i] != null) stashData.Add(ItemSaveData.FromSlot(Stash[i], i));
 
             var buildingList = new List<BuildingLevelSaveData>(BuildingLevels.Count);
             foreach (var kvp in BuildingLevels)
@@ -93,7 +93,19 @@ namespace Session
                 foreach (var s in data.Stash)
                 {
                     var item = s?.ToState();
-                    if (item != null) Stash.Add(item);
+                    if (item == null) continue;
+                    // Legacy entries all used slot zero. Keep their order without
+                    // overwriting items or allocating unbounded gaps on bad input.
+                    int index = s.SlotIndex;
+                    int limit = System.Math.Max(data.Stash.Count,
+                        Systems.StashSystem.CapacityAtLevel(Constants.BuildingConstants.MaxLevel));
+                    if (index < 0 || index >= limit || (index < Stash.Count && Stash[index] != null))
+                    {
+                        index = Stash.IndexOf(null);
+                        if (index < 0) index = Stash.Count;
+                    }
+                    while (Stash.Count <= index) Stash.Add(null);
+                    Stash[index] = item;
                 }
 
             var questStates = new List<QuestProgress>();

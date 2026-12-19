@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using Constants;
 using State;
+using UnityEngine;
 using UnityEngine.UIElements;
 
 namespace View.UI.Inventory
@@ -23,8 +24,11 @@ namespace View.UI.Inventory
             = InventorySlotElement.SlotSource.Loot;
         public EId LootableId { get; private set; }
 
+        internal Button TakeAllButton { get; set; }
+        int _cellSize;
         readonly Label _title;
         readonly VisualElement _grid;
+        readonly ScrollView _scroll;
         readonly List<InventorySlotElement> _slots = new();
         readonly Action<InventorySlotElement> _wire;
 
@@ -41,15 +45,55 @@ namespace View.UI.Inventory
             _title.AddToClassList("inv-subpanel__title");
             Add(_title);
 
-            var scroll = new ScrollView { mode = ScrollViewMode.Vertical };
-            scroll.AddToClassList("inv-subpanel__scroll");
-            scroll.horizontalScrollerVisibility = ScrollerVisibility.Hidden;
-            scroll.verticalScrollerVisibility   = ScrollerVisibility.Auto;
-            Add(scroll);
+            _scroll = new ScrollView { mode = ScrollViewMode.Vertical };
+            _scroll.AddToClassList("inv-subpanel__scroll");
+            _scroll.horizontalScrollerVisibility = ScrollerVisibility.Hidden;
+            _scroll.verticalScrollerVisibility   = ScrollerVisibility.Auto;
+            Add(_scroll);
 
             _grid = new VisualElement();
             _grid.AddToClassList("inv-subpanel__grid");
-            scroll.Add(_grid);
+            _scroll.Add(_grid);
+        }
+
+        internal DropdownField StashFilter { get; private set; }
+
+        internal void AddStashControls(List<string> choices, Action sort)
+        {
+            var header = new VisualElement();
+            header.AddToClassList("row");
+            header.AddToClassList("stash-head");
+            Insert(0, header);
+            header.Add(_title);
+            StashFilter = new DropdownField(choices, 0) { name = "stashFilter" };
+            StashFilter.AddToClassList("item-filter");
+            header.Add(StashFilter);
+            var button = new Button(() =>
+            {
+                sort();
+                _scroll.scrollOffset = Vector2.zero;
+            }) { name = "stashSort", tooltip = "Sort and stack" };
+            button.AddToClassList("item-sort");
+            header.Add(button);
+        }
+
+        public void ScrollDuringDrag(Vector2 pointer)
+        {
+            var bounds = _scroll.contentViewport.worldBound;
+            if (!bounds.Contains(pointer) || _scroll.verticalScroller.highValue <= 0) return;
+            const float edge = 44f;
+            float speed = Mathf.Clamp01(1 - (bounds.yMax - pointer.y) / edge)
+                        - Mathf.Clamp01(1 - (pointer.y - bounds.yMin) / edge);
+            if (speed != 0)
+                _scroll.verticalScroller.value += speed * 640f * Time.unscaledDeltaTime;
+        }
+
+        public void SetCellSize(int size)
+        {
+            if (_cellSize == size) return;
+            _cellSize = size;
+            foreach (var slot in _slots)
+                slot.style.width = slot.style.height = size;
         }
 
         public void SetTitle(string title) => _title.text = title ?? string.Empty;
@@ -75,13 +119,7 @@ namespace View.UI.Inventory
         /// Ensure the pool has at least <paramref name="needed"/> slots. Extra
         /// slots beyond <paramref name="needed"/> are hidden (display: None).
         ///
-        /// Column count is enforced purely by the grid's explicit width in
-        /// `.inv-subpanel__grid` (6 × cell pitch, trailing margin included), so
-        /// every cell keeps the same uniform right margin. The old per-6th-cell
-        /// `.inv-slot--row-end` override desynced as soon as the scrollbar took
-        /// width and the grid wrapped to 5 per row — leaving one glued-together
-        /// pair in every row. Hidden slots (display: None) also don't consume a
-        /// column, which that index-based scheme could not account for.
+        /// Cells wrap within the available equipment column, including when the scrollbar appears.
         /// </summary>
         public void EnsureSlotCount(int needed)
         {
@@ -90,6 +128,7 @@ namespace View.UI.Inventory
                 var s = new InventorySlotElement(InventorySlotElement.SlotKind.Backpack, "");
                 s.Source = SlotSource;
                 s.SourceLootableId = LootableId;
+                if (_cellSize > 0) s.style.width = s.style.height = _cellSize;
                 _grid.Add(s);
                 _slots.Add(s);
                 _wire?.Invoke(s);

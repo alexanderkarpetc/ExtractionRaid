@@ -38,8 +38,8 @@ MonoBehaviour:
   StaminaRingHideDelay: 0.8
   StaminaRingFadeTime: 0.3
   AmmoEnabled: 1
-  AmmoCorner: 2
-  AmmoOffset: {x: 100, y: 40}
+  AmmoCorner: 3
+  AmmoOffset: {x: 264, y: 40}
   AmmoLowThreshold: 0.25
   HotbarWeaponSeparatorPx: 18
   WeaponSlotBgTint: {r: 0.4245283, g: 0.41902146, b: 0.41051087, a: 0.5}

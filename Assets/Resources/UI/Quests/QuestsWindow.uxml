@@ -1,6 +1,7 @@
 <ui:UXML xmlns:ui="UnityEngine.UIElements" editor-extension-mode="False">
     <!-- Stylesheet is also attached in code (QuestsWindow.BuildDocument) as a
          fallback in case this src reference fails to resolve on import. -->
+    <Style src="../Atomic/Windows.uss"/>
     <Style src="QuestsWindow.uss"/>
     <ui:VisualElement name="root" class="qp-root" picking-mode="Ignore">
         <ui:VisualElement name="overlay" class="qp-overlay">

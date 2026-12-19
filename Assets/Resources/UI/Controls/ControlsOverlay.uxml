@@ -1,9 +1,10 @@
 <ui:UXML xmlns:ui="UnityEngine.UIElements" editor-extension-mode="False">
     <!-- Stylesheet is also attached in code (ControlsOverlay.BuildDocument) as a
          fallback in case this src reference fails to resolve on import. -->
+    <Style src="../Atomic/Windows.uss"/>
     <Style src="ControlsOverlay.uss"/>
     <ui:VisualElement name="root" class="co-root" picking-mode="Ignore">
-        <ui:VisualElement name="anchor" class="co-anchor">
+        <ui:VisualElement name="anchor" class="co-anchor" picking-mode="Ignore">
 
             <!-- Collapsed pill — always visible -->
             <ui:Button name="toggle" class="co-toggle">

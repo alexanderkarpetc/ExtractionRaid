@@ -5,7 +5,7 @@ using Session;
 using State;
 using Systems;
 using UnityEngine;
-using View.UI.CraftingMockup;
+using View.UI.Inventory;
 using View.UI.Dialogue;
 using View.UI.WeaponBuilder;
 
@@ -15,9 +15,9 @@ namespace View
     /// Interactable buildings now open a small dialogue (reusing <see cref="NpcDialogueWindow"/>)
     /// instead of jumping straight into a popup. The choice list depends on the
     /// building's <see cref="BuildingKind"/>:
-    ///   * Crafting       → "Craft" → CraftingMockupWindow (same window the F10 / DevCheats toggle opens)
+    ///   * Crafting and Stash open the corresponding inventory view.
     ///   * WeaponBuilder  → "Build Weapon" → WeaponBuilderWindow
-    ///   * Stash / Supply / MedStation / QuestTerminal → placeholder log actions until
+    ///   * Supply / MedStation / QuestTerminal → placeholder log actions until
     ///     per-kind UIs land.
     /// Each kind also gets an "Upgrade … (coming soon)" placeholder and an "Exit"
     /// choice. Picking an action that opens a modal hides the dialogue and returns
@@ -28,7 +28,7 @@ namespace View
     {
         NpcDialogueWindow _window;
         SlotMachineWindow _slots;
-        CraftingMockupWindow _craftWindow;
+        InventoryWindow _stationWindow;
 
         bool _triedFind;
         EId _lastCraftTargetId = EId.None;
@@ -36,7 +36,6 @@ namespace View
         // When we hand off to a sub-popup (Craft / Weapon Builder), we hide the dialogue
         // and watch for the sub-popup's close to re-show it. The flag tells us "we own
         // this popup-close event" — so other systems closing the popup don't reset our flow.
-        bool _expectingCraftReturn;
         bool _expectingBuilderReturn;
 
         void Update()
@@ -65,6 +64,12 @@ namespace View
             }
 
             // While a sub-popup is up the dialogue is hidden. Detect its close and re-show.
+            if (_stationWindow != null && !_stationWindow.IsOpen)
+            {
+                _stationWindow = null;
+                if (player.CraftTargetId != EId.None)
+                    OpenDialogueFor(session.RaidState, player.CraftTargetId);
+            }
             if (_expectingBuilderReturn && WeaponBuilderWindow.Instance != null
                 && player.BuilderTargetId == EId.None)
             {
@@ -121,8 +126,11 @@ namespace View
 
                 case BuildingKind.Stash:
                     baseTitle = "Stash";
-                    intro = "Your gear, safe and sound. What needs sorting?";
-                    AddPlaceholderMain(choices, "Open Stash", level, "open-stash");
+                    int capacity = StashSystem.CapacityAtLevel(level);
+                    intro = $"Storage: {StashSystem.Occupied(player?.Stash)} / {capacity} slots";
+                    if (level < BuildingConstants.MaxLevel)
+                        intro += $"   ·   Next level: {StashSystem.CapacityAtLevel(level + 1)} slots";
+                    choices.Add(MakeChoice("Open Stash", () => OpenStation(BuildingKind.Stash)));
                     break;
 
                 case BuildingKind.SupplyTerminal:
@@ -146,7 +154,7 @@ namespace View
                 default: // Crafting
                     baseTitle = "Workbench";
                     intro = "Pick a recipe and I'll fire up the bench.";
-                    AddMainAction(choices, "Craft", level, OpenCraftPopup);
+                    AddMainAction(choices, "Craft", level, () => OpenStation(BuildingKind.Crafting));
                     break;
             }
 
@@ -160,7 +168,7 @@ namespace View
             _window.Show(title, intro, choices);
         }
 
-        // Main action at level 0 is locked. We still render the choice so the player
+        // Other stations lock their main action at level 0. We still render the choice so the player
         // knows it exists; clicking is a no-op (Enabled = false → button disabled).
         static void AddMainAction(List<NpcDialogueWindow.Choice> choices, string label,
             int level, System.Action onClick)
@@ -180,7 +188,7 @@ namespace View
             }
         }
 
-        // For kinds whose real action is still a placeholder (Stash, Supply, etc.).
+        // For buildings whose main action is still a placeholder.
         // At level 0 we show "Unavailable"; at level 1+ we log the placeholder tag.
         static void AddPlaceholderMain(List<NpcDialogueWindow.Choice> choices, string label,
             int level, string tag)
@@ -286,35 +294,13 @@ namespace View
         static NpcDialogueWindow.Choice MakeChoice(string label, System.Action onClick) =>
             new() { Label = label, OnClick = onClick };
 
-        void OpenCraftPopup()
+        void OpenStation(BuildingKind kind)
         {
-            var craftWindow = CraftingMockupWindow.Instance;
-            if (craftWindow == null)
-            {
-                Debug.LogWarning("[BuildingDialogue] CraftingMockupWindow not initialized — can't open craft UI.");
-                return;
-            }
-            _expectingCraftReturn = true;
-            _craftWindow = craftWindow;
-            _craftWindow.Closed += OnCraftPopupClosed;
+            _stationWindow = InventoryWindow.Instance;
+            if (_stationWindow == null) return;
             _window.Hide();
-            _craftWindow.Show();
+            _stationWindow.OpenAtStation(kind);
             App.Instance.SetGameplayInputBlocked(true);
-        }
-
-        void OnCraftPopupClosed()
-        {
-            UnsubscribeCraftWindow();
-            if (!_expectingCraftReturn) return;
-            _expectingCraftReturn = false;
-
-            var player = App.Instance?.RaidSession?.RaidState?.PlayerEntity;
-            if (player == null || player.CraftTargetId == EId.None)
-            {
-                App.Instance?.SetGameplayInputBlocked(false);
-                return;
-            }
-            OpenDialogueFor(App.Instance.RaidSession.RaidState, player.CraftTargetId);
         }
 
         void OpenWeaponBuilder()
@@ -342,24 +328,12 @@ namespace View
         {
             _slots?.Dispose();
             _slots = null;
-            _expectingCraftReturn = false;
             _expectingBuilderReturn = false;
             if (_window != null) _window.Hide();
 
-            // Unsubscribe first: Hide() raises Closed, and we don't want to re-enter the
-            // "return to dialogue" path while we're tearing the whole flow down.
-            var craftWindow = _craftWindow;
-            UnsubscribeCraftWindow();
-            if (craftWindow != null && craftWindow.IsVisible) craftWindow.Hide();
-
+            if (_stationWindow != null && _stationWindow.IsStationOpen) _stationWindow.Close();
+            _stationWindow = null;
             App.Instance?.SetGameplayInputBlocked(false);
-        }
-
-        void UnsubscribeCraftWindow()
-        {
-            if (_craftWindow == null) return;
-            _craftWindow.Closed -= OnCraftPopupClosed;
-            _craftWindow = null;
         }
 
         static WorkbenchState FindWorkbench(RaidState state, EId id)
@@ -372,7 +346,6 @@ namespace View
         void OnDestroy()
         {
             _slots?.Dispose();
-            UnsubscribeCraftWindow();
         }
     }
 }

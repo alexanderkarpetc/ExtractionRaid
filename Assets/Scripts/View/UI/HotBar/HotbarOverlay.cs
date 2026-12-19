@@ -45,6 +45,8 @@ namespace View.UI.Hotbar
         // durability bar, stack count, quest dot, drag-highlight) + a single
         // place to evolve slot visuals.
         InventorySlotElement[] _slots;
+        internal float LastSlotRight => _slots != null && _slots.Length > 0
+            ? _slots[_slots.Length - 1].worldBound.xMax : 0f;
         // Weapon hotbar slots (1-2) — display equipped weapons (PlayerEntityState.Hotbar /
         // InventoryState.WeaponSlots). Click = equip/holster (writes PendingHotbarSlot);
         // drag weapon→weapon = swap via HotbarWeaponSystem. Separate from quick `_slots`.
@@ -721,6 +723,34 @@ namespace View.UI.Hotbar
         // Shared by drag-internal target lookup AND public TryBindFromBackpack
         // (inventory→hotbar drop) — single source of truth for "which hotbar slot
         // is under this screen point".
+        InventorySlotElement _backpackPreview;
+
+        public void ClearBackpackPreview()
+        {
+            _backpackPreview?.SetDragOver(false, false);
+            _backpackPreview = null;
+        }
+
+        public void PreviewBackpackDrop(Vector2 screenPos, int backpackIndex)
+        {
+            int qi = BackpackDropTarget(screenPos, backpackIndex);
+            var next = qi >= 0 ? _slots[qi] : null;
+            if (_backpackPreview == next) return;
+            ClearBackpackPreview();
+            _backpackPreview = next;
+            next?.SetDragOver(true, true);
+        }
+
+        int BackpackDropTarget(Vector2 screenPos, int backpackIndex)
+        {
+            var inv = App.Instance?.Player?.Inventory;
+            if (inv == null || (uint)backpackIndex >= inv.Backpack.Length) return -1;
+            var item = inv.Backpack[backpackIndex];
+            if (item == null || !QuickSlotRules.IsAssignable(item.DefinitionId)) return -1;
+            int qi = FindHotbarSlotUnder(screenPos);
+            return qi < inv.QuickSlotBindings.Length ? qi : -1;
+        }
+
         int FindHotbarSlotUnder(Vector2 screenPos)
         {
             if (_slots == null || _root == null) return -1;
@@ -751,17 +781,8 @@ namespace View.UI.Hotbar
             if (srcSlot?.CurrentItem == null) return;
 
             DestroyGhost();
-            _dragGhost = new VisualElement { name = "hb-drag-ghost" };
-            _dragGhost.pickingMode = PickingMode.Ignore;
-            _dragGhost.AddToClassList("inv-slot");
-            _dragGhost.AddToClassList("inv-slot--bp");
-            _dragGhost.AddToClassList("inv-drag-ghost");
-
-            var registry = App.Instance?.CoreDefinitions;
-            var name = new Label(WeaponDisplayName.For(srcSlot.CurrentItem, registry));
-            name.AddToClassList("inv-slot__name");
-            name.pickingMode = PickingMode.Ignore;
-            _dragGhost.Add(name);
+            _dragGhost = srcSlot.CreateDragGhost();
+            _dragGhost.name = "hb-drag-ghost";
 
             // Last child of root → top of z-stack (above strip + picker).
             _root.Add(_dragGhost);
@@ -771,12 +792,8 @@ namespace View.UI.Hotbar
         {
             if (_dragGhost == null) return;
             // Center the ghost on the cursor — matches InventoryWindow.UpdateGhostPosition.
-            float w = _dragGhost.resolvedStyle.width;
-            float h = _dragGhost.resolvedStyle.height;
-            if (w <= 0f) w = 102f;
-            if (h <= 0f) h = 102f;
-            _dragGhost.style.left = panelPos.x - w * 0.5f;
-            _dragGhost.style.top  = panelPos.y - h * 0.5f;
+            _dragGhost.style.left = panelPos.x;
+            _dragGhost.style.top = panelPos.y;
         }
 
         void DestroyGhost()
@@ -914,17 +931,8 @@ namespace View.UI.Hotbar
             if (srcSlot?.CurrentItem == null) return;
 
             DestroyGhost();
-            _dragGhost = new VisualElement { name = "hb-drag-ghost" };
-            _dragGhost.pickingMode = PickingMode.Ignore;
-            _dragGhost.AddToClassList("inv-slot");
-            _dragGhost.AddToClassList("inv-slot--bp");
-            _dragGhost.AddToClassList("inv-drag-ghost");
-
-            var registry = App.Instance?.CoreDefinitions;
-            var name = new Label(WeaponDisplayName.For(srcSlot.CurrentItem, registry));
-            name.AddToClassList("inv-slot__name");
-            name.pickingMode = PickingMode.Ignore;
-            _dragGhost.Add(name);
+            _dragGhost = srcSlot.CreateDragGhost();
+            _dragGhost.name = "hb-drag-ghost";
 
             _root.Add(_dragGhost);
         }
@@ -977,15 +985,8 @@ namespace View.UI.Hotbar
         public bool TryBindFromBackpack(Vector2 screenPos, int backpackIndex)
         {
             var inv = App.Instance?.Player?.Inventory;
-            if (inv == null) return false;
-            if (backpackIndex < 0 || backpackIndex >= InventoryState.BackpackSize) return false;
-            var item = inv.Backpack[backpackIndex];
-            if (item == null) return false;
-            if (!QuickSlotRules.IsAssignable(item.DefinitionId)) return false;
-
-            int qi = FindHotbarSlotUnder(screenPos);
+            int qi = BackpackDropTarget(screenPos, backpackIndex);
             if (qi < 0) return false;
-            if (qi >= inv.QuickSlotBindings.Length) return false;
 
             // Clear any prior binding pointing at this same backpack slot — mirrors
             // digit-bind (HandleQuickSlotKeys) + ctx-menu bind (CtxBindToQuickSlot):

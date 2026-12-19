@@ -29,7 +29,12 @@ namespace View.UI.BattleHud
         UIDocument _doc;
         VisualElement _root;
         VisualElement _statusRow;
+        AtomicVitals _vitals;
+        VisualElement _interaction;
+        Label _interactionLabel;
         VisualElement _ammoBlock;
+        int _shownConfigVersion;
+        ItemState _shownWeapon;
         Label _ammoMag;
         Label _ammoReserve;
         Label _ammoType;
@@ -76,7 +81,11 @@ namespace View.UI.BattleHud
             if (_doc == null) return;
             _root = _doc.rootVisualElement;
             if (_root == null) return;
+            _vitals = new AtomicVitals(_root);
+            _interaction = _root.Q("interaction");
+            _interactionLabel = _interaction.Q<Label>("interaction-label");
             _statusRow = _root.Q<VisualElement>("status-row");
+            _shownWeapon = null;
             _ammoBlock = _root.Q<VisualElement>("ammo-block");
             _ammoMag = _root.Q<Label>("ammo-mag");
             _ammoReserve = _root.Q<Label>("ammo-reserve");
@@ -110,8 +119,22 @@ namespace View.UI.BattleHud
 
             ApplyCornerAnchor(_statusRow, cfg.StatusRowCorner, cfg.StatusRowOffset);
             SyncStatusTiles(cfg);
-            RefreshAmmo(cfg);
             RefreshRaidTimer();
+            var action = DeployUI.InteractionLabel(App.Instance?.RaidSession?.RaidState);
+            if (_interactionLabel.text != (action ?? string.Empty))
+            {
+                _interactionLabel.text = action ?? string.Empty;
+                _interaction.style.display = action == null ? DisplayStyle.None : DisplayStyle.Flex;
+            }
+            if (Inventory.InventoryWindow.Instance?.IsOpen == true)
+            {
+                _ammoBlock.style.display = DisplayStyle.None;
+                _vitals.Refresh(null);
+                return;
+            }
+            _root.EnableInClassList("compact-hud", _root.resolvedStyle.width < 1850f);
+            RefreshAmmo(cfg);
+            _vitals.Refresh(App.Instance?.RaidSession?.RaidState);
         }
 
         // ── Raid clock (M1.2) ──────────────────────────────────────────────
@@ -155,7 +178,7 @@ namespace View.UI.BattleHud
             if (_ammoBlock == null) return;
 
             // Hidden when disabled, holstered (no equipped weapon), or weapon has no ammo
-            // concept (null AmmoType — e.g. melee). Otherwise: mag / reserve / type name.
+            // concept (null AmmoType — e.g. melee). Otherwise: mag / reserve / weapon name.
             var weapon    = App.Instance?.RaidSession?.RaidState?.PlayerEntity?.EquippedWeapon;
             var inventory = App.Instance?.Player?.Inventory;
             bool show = cfg.AmmoEnabled && weapon != null && !string.IsNullOrEmpty(weapon.AmmoType);
@@ -167,7 +190,36 @@ namespace View.UI.BattleHud
             }
 
             if (_ammoBlock.style.display != DisplayStyle.Flex) _ammoBlock.style.display = DisplayStyle.Flex;
-            ApplyCornerAnchor(_ammoBlock, cfg.AmmoCorner, cfg.AmmoOffset);
+            var offset = cfg.AmmoOffset;
+            if (cfg.AmmoCorner == HudCorner.BottomLeft)
+                offset.y = Mathf.Max(offset.y, _root.resolvedStyle.width < 1850f ? 274f : 148f);
+            if (cfg.AmmoCorner == HudCorner.BottomRight)
+            {
+                float width = _root.resolvedStyle.width;
+                float left = Hotbar.HotbarOverlay.Instance?.LastSlotRight ?? 0f;
+                float right = Minimap.MinimapWindow.Instance?.FrameLeft ?? 0f;
+                if (right <= 0f) right = width - 244f;
+                float gap = right - left;
+                float block = Mathf.Clamp(gap - 12f, 136f, 192f);
+                _ammoBlock.style.width = block;
+                // Keep the numbers clear of the last slot on very narrow screens.
+                if (left > 0f && gap >= block + 10f)
+                    offset = new Vector2(width - (left + right + block) * 0.5f, 30f);
+                else
+                    offset = new Vector2(width - right + 14f, 148f);
+            }
+            else _ammoBlock.style.width = StyleKeyword.Null;
+            ApplyCornerAnchor(_ammoBlock, cfg.AmmoCorner, offset);
+
+            int index = App.Instance.RaidSession.RaidState.PlayerEntity.SelectedHotbarSlot;
+            var item = inventory != null && index >= 0 && index < inventory.WeaponSlots.Length
+                ? inventory.WeaponSlots[index] : null;
+            if (_shownWeapon != item || _shownConfigVersion != (item?.WeaponConfigVersion ?? 0))
+            {
+                _shownWeapon = item;
+                _shownConfigVersion = item?.WeaponConfigVersion ?? 0;
+                _ammoType.text = WeaponDisplayName.For(item, App.Instance.CoreDefinitions);
+            }
 
             int mag     = weapon.AmmoInMagazine;
             int reserve = inventory != null ? AmmoSystem.CountReserve(inventory, weapon.AmmoType) : 0;
@@ -175,11 +227,6 @@ namespace View.UI.BattleHud
 
             if (_ammoMag != null)     _ammoMag.text = mag.ToString();
             if (_ammoReserve != null) _ammoReserve.text = reserve.ToString();
-            if (_ammoType != null)
-            {
-                var def = ItemDefinition.Get(weapon.AmmoType);
-                _ammoType.text = def != null ? def.DisplayName : weapon.AmmoType;
-            }
 
             // Low/empty warning recolors the mag number (USS classes).
             float ratio = magSize > 0 ? (float)mag / magSize : 1f;

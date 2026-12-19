@@ -1,6 +1,33 @@
 <ui:UXML xmlns:ui="UnityEngine.UIElements" xmlns:uie="UnityEditor.UIElements" editor-extension-mode="False">
     <Style src="BattleHudOverlay.uss" />
+    <Style src="../Atomic/Vitals.uss"/>
     <ui:VisualElement name="root" picking-mode="Ignore" class="bh-root">
+        <ui:VisualElement name="interaction" picking-mode="Ignore">
+            <ui:Label name="interaction-key" text="F" picking-mode="Ignore"/>
+            <ui:Label name="interaction-label" picking-mode="Ignore"/>
+        </ui:VisualElement>
+        <ui:VisualElement name="vitals" class="vitals" picking-mode="Ignore">
+            <ui:VisualElement class="vital row" picking-mode="Ignore">
+                <ui:VisualElement class="glyph heart" picking-mode="Ignore"/>
+                <ui:Label name="heartValue" picking-mode="Ignore"/>
+                <ui:VisualElement class="track" picking-mode="Ignore">
+                    <ui:VisualElement name="heartFill" class="fill" picking-mode="Ignore">
+                        <ui:VisualElement class="meter-light" picking-mode="Ignore"/>
+                    </ui:VisualElement>
+                    <ui:VisualElement class="segments" picking-mode="Ignore"/>
+                </ui:VisualElement>
+            </ui:VisualElement>
+            <ui:VisualElement class="vital row" picking-mode="Ignore">
+                <ui:VisualElement class="glyph bolt" picking-mode="Ignore"/>
+                <ui:Label name="boltValue" picking-mode="Ignore"/>
+                <ui:VisualElement class="track" picking-mode="Ignore">
+                    <ui:VisualElement name="boltFill" class="fill" picking-mode="Ignore">
+                        <ui:VisualElement class="meter-light" picking-mode="Ignore"/>
+                    </ui:VisualElement>
+                    <ui:VisualElement class="segments" picking-mode="Ignore"/>
+                </ui:VisualElement>
+            </ui:VisualElement>
+        </ui:VisualElement>
         <!-- Status effect tiles row. Spawned at runtime by BattleHudOverlay.cs.
              Anchor + offset set via inline style from DevCheats. -->
         <ui:VisualElement name="status-row" picking-mode="Position" class="bh-status-row" />
@@ -12,7 +39,7 @@
         </ui:VisualElement>
 
         <!-- Ammo counter (Stage 7). Anchor + offset set inline from DevCheats.
-             Big mag count / reserve / ammo-type name. Hidden when holstered. -->
+             Big mag count / reserve / weapon name. Hidden when holstered. -->
         <ui:VisualElement name="ammo-block" picking-mode="Ignore" class="bh-ammo">
             <ui:VisualElement name="ammo-counts" picking-mode="Ignore" class="bh-ammo__counts">
                 <ui:Label name="ammo-mag" class="bh-ammo__mag" />

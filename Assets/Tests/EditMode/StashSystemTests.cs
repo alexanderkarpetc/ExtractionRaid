@@ -28,6 +28,298 @@ namespace Tests.EditMode
         ItemState MakeItem(string defId, int stack = 1) =>
             ItemState.Create(_alloc(), defId, stack);
 
+        [Test]
+        public void SortStash_CompactsAndFillsStacksWithoutMixingAmmoTypes()
+        {
+            var player = new Session.Player();
+            var stash = player.Stash;
+            var energy = MakeItem("Ammo_EnergyCell", 10);
+            stash.Add(MakeItem("Ammo_Rifle", 44));
+            stash.Add(null);
+            stash.Add(energy);
+            stash.Add(MakeItem("Ammo_Rifle", 38));
+            stash.Add(MakeItem("Ammo_Rifle", 12));
+            StashSystem.Sort(player);
+            Assert.AreEqual(3, stash.Count);
+            Assert.AreEqual(60, stash[0].StackCount);
+            Assert.AreSame(energy, stash[1]);
+            Assert.AreEqual(10, energy.StackCount);
+            Assert.AreEqual(34, stash[2].StackCount);
+            var expected = stash.ToArray();
+            StashSystem.Sort(player);
+            CollectionAssert.AreEqual(expected, stash);
+        }
+
+        [Test]
+        public void SortBackpack_FollowsMergedBindingAndPreservesIndividualCharges()
+        {
+            var bag = _playerInv.Backpack;
+            var first = bag[4] = MakeItem("Bandage", 2);
+            var med = bag[7] = MakeItem("Medkit");
+            med.Resource = 13;
+            bag[9] = MakeItem("Bandage");
+            bag[10] = MakeItem("Medkit");
+            _playerInv.QuickSlotBindings[0] = 9;
+            _playerInv.QuickSlotBindings[1] = 7;
+            InventorySystem.SortBackpack(_playerInv);
+            Assert.AreSame(first, bag[_playerInv.QuickSlotBindings[0]]);
+            Assert.AreEqual(3, first.StackCount);
+            Assert.AreSame(med, bag[_playerInv.QuickSlotBindings[1]]);
+            Assert.AreEqual(13, med.Resource);
+            Assert.AreEqual(3, _playerInv.FindFreeBackpackSlot());
+            Assert.Greater(_playerInv.Version, 0);
+        }
+
+        [TestCase(0, 24)]
+        [TestCase(1, 36)]
+        [TestCase(2, 48)]
+        [TestCase(3, 60)]
+        [TestCase(4, 72)]
+        [TestCase(5, 84)]
+        public void Capacity_FollowsBuildingLevel(int level, int expected)
+        {
+            var player = new Session.Player();
+            player.SetBuildingLevel(BuildingKind.Stash, level);
+            Assert.AreEqual(expected, StashSystem.Capacity(player));
+        }
+
+        [Test]
+        public void FullStash_RejectsDepositUntilUpgrade()
+        {
+            var player = new Session.Player();
+            int capacity = StashSystem.Capacity(player);
+            for (int i = 0; i < capacity; i++) player.Stash.Add(MakeItem("Bandage", 3));
+            var slot = InventorySlotRef.BackpackSlot(0);
+            var item = MakeItem("Medkit");
+            player.Inventory.SetSlot(slot, item);
+            Assert.IsTrue(StashSystem.IsFull(player));
+            Assert.IsFalse(StashSystem.TryDeposit(player.Inventory, player.Stash, slot));
+            Assert.AreSame(item, player.Inventory.GetSlot(slot));
+            Assert.AreEqual(capacity, player.Stash.Count);
+            player.SetBuildingLevel(BuildingKind.Stash, 1);
+            Assert.IsFalse(StashSystem.IsFull(player));
+            Assert.IsTrue(StashSystem.TryDeposit(player.Inventory, player.Stash, slot,
+                player.GetBuildingLevel(BuildingKind.Stash)));
+            Assert.AreEqual(capacity + 1, player.Stash.Count);
+        }
+
+        [Test]
+        public void OverCapacitySave_KeepsItemsAndAllowsWithdrawal()
+        {
+            var player = new Session.Player();
+            int capacity = StashSystem.Capacity(player);
+            for (int i = 0; i <= capacity; i++) player.Stash.Add(MakeItem("Bandage"));
+            var loaded = new Session.Player();
+            loaded.LoadFrom(player.ToSaveData());
+            Assert.AreEqual(capacity + 1, loaded.Stash.Count);
+            var slot = InventorySlotRef.BackpackSlot(0);
+            Assert.IsTrue(StashSystem.TryWithdraw(loaded.Stash, capacity, loaded.Inventory, slot));
+            Assert.IsFalse(StashSystem.TryDeposit(loaded.Inventory, loaded.Stash, slot));
+            Assert.IsTrue(StashSystem.TryWithdraw(loaded.Stash, 0, loaded.Inventory, InventorySlotRef.BackpackSlot(1)));
+            Assert.IsTrue(StashSystem.TryDeposit(loaded.Inventory, loaded.Stash, slot));
+        }
+
+        [Test]
+        public void MoveToLastSlot_SaveAndLoad_PreservesGapsAndCount()
+        {
+            var player = new Session.Player();
+            player.SetBuildingLevel(BuildingKind.Stash, 5);
+            player.Stash.Add(MakeItem("Medkit"));
+            player.Stash.Add(MakeItem("Bandage", 3));
+            int last = StashSystem.Capacity(player) - 1;
+            Assert.IsFalse(StashSystem.TryMove(player, 0, last + 1));
+            Assert.IsTrue(StashSystem.TryMove(player, 0, last));
+            Assert.IsNull(player.Stash[0]);
+            Assert.IsFalse(StashSystem.TryMove(player, 0, 1));
+            var saved = player.ToSaveData();
+            Assert.AreEqual(2, saved.Stash.Count);
+            var loaded = new Session.Player();
+            loaded.LoadFrom(saved);
+            Assert.IsNull(loaded.Stash[0]);
+            Assert.AreEqual(3, loaded.Stash[1].StackCount);
+            Assert.AreEqual("Medkit", loaded.Stash[last].DefinitionId);
+            Assert.AreEqual(2, StashSystem.Occupied(loaded.Stash));
+            Assert.IsFalse(StashSystem.IsFull(loaded));
+        }
+
+        [Test]
+        public void LegacyZeroIndices_KeepAllItemsInOrder()
+        {
+            var player = new Session.Player();
+            player.Stash.Add(MakeItem("Bandage"));
+            player.Stash.Add(MakeItem("Medkit"));
+            player.Stash.Add(MakeItem("Grenade"));
+            var saved = player.ToSaveData();
+            foreach (var entry in saved.Stash) entry.SlotIndex = 0;
+            player.LoadFrom(saved);
+            Assert.AreEqual(3, player.Stash.Count);
+            Assert.AreEqual("Bandage", player.Stash[0].DefinitionId);
+            Assert.AreEqual("Medkit", player.Stash[1].DefinitionId);
+            Assert.AreEqual("Grenade", player.Stash[2].DefinitionId);
+        }
+
+        [Test]
+        public void ExactDropAndQuickDeposit_PreserveUnrelatedSlots()
+        {
+            var src = InventorySlotRef.BackpackSlot(0);
+            var first = MakeItem("Medkit");
+            var second = MakeItem("Grenade");
+            _playerInv.Backpack[0] = first;
+            Assert.IsFalse(StashSystem.TryDeposit(_playerInv, _stash, src, destination: 24));
+            Assert.IsTrue(StashSystem.TryDeposit(_playerInv, _stash, src, destination: 23));
+            _playerInv.Backpack[0] = second;
+            Assert.IsTrue(StashSystem.TryDeposit(_playerInv, _stash, src, destination: 23));
+            Assert.AreSame(second, _stash[23]);
+            Assert.AreSame(first, _playerInv.Backpack[0]);
+            Assert.IsTrue(StashSystem.TryDeposit(_playerInv, _stash, src));
+            Assert.AreSame(first, _stash[0]);
+            Assert.IsTrue(StashSystem.TryWithdraw(_stash, 0, _playerInv, src));
+            Assert.IsNull(_stash[0]);
+            Assert.AreSame(second, _stash[23]);
+        }
+
+        [TestCase(13, 6)]
+        [TestCase(30, 15)]
+        [TestCase(2, 1)]
+        public void HalfStack_SplitsToExactStashSlotAndBack(int count, int half)
+        {
+            var player = new Session.Player();
+            var item = MakeItem("Ammo_Rifle", count);
+            var bag = player.Inventory;
+            bag.Backpack[0] = item;
+            Assert.IsTrue(StashSystem.TrySplitToStash(player, item, bag, 23, _alloc));
+            var split = player.Stash[23];
+            Assert.AreNotEqual(item.Id, split.Id);
+            Assert.AreEqual(half, split.StackCount);
+            Assert.AreEqual(count - half, item.StackCount);
+            Assert.IsTrue(StashSystem.TryWithdraw(player.Stash, 23, bag, InventorySlotRef.BackpackSlot(0)));
+            Assert.AreEqual(count, item.StackCount);
+        }
+
+        [Test]
+        public void HalfStack_FullBagOrWrongTargetDoesNotConsumeSource()
+        {
+            var source = MakeItem("Ammo_Rifle", 13);
+            for (int i = 0; i < _playerInv.Backpack.Length; i++)
+                _playerInv.Backpack[i] = MakeItem("Bandage");
+            Assert.IsFalse(InventorySystem.TrySplitToBackpack(source, null, 6, _playerInv, -1, _alloc));
+            Assert.IsFalse(InventorySystem.TrySplitToBackpack(source, null, 6, _playerInv, 0, _alloc));
+            Assert.AreEqual(13, source.StackCount);
+            Assert.AreEqual(0, InventorySystem.HalfStack(MakeItem("Bandage")));
+            Assert.AreEqual(0, InventorySystem.HalfStack(MakeItem("Medkit")));
+        }
+
+        [Test]
+        public void HalfStack_LootToBagRespectsRemainingRoom()
+        {
+            var loot = new InventoryState();
+            var item = loot.Backpack[0] = MakeItem("Ammo_Rifle", 13);
+            _playerInv.Backpack[3] = MakeItem("Ammo_Rifle", 58);
+            Assert.IsTrue(InventorySystem.TrySplitToBackpack(item, loot, InventorySystem.HalfStack(item),
+                _playerInv, 3, _alloc));
+            Assert.AreEqual(60, _playerInv.Backpack[3].StackCount);
+            Assert.AreEqual(11, item.StackCount);
+            Assert.Greater(loot.Version, 0);
+        }
+
+        [Test]
+        public void SplitAndRecombine_RestoresOriginalStack()
+        {
+            var a = InventorySlotRef.BackpackSlot(0);
+            var b = InventorySlotRef.BackpackSlot(1);
+            var original = MakeItem("Ammo_Rifle", 60);
+            _playerInv.SetSlot(a, original);
+            Assert.IsTrue(InventorySystem.TrySplitStack(_playerInv, 0, 17, _alloc));
+            Assert.IsTrue(InventorySystem.TryMove(_playerInv, b, a));
+            Assert.AreSame(original, _playerInv.GetSlot(a));
+            Assert.AreEqual(60, original.StackCount);
+            Assert.IsNull(_playerInv.GetSlot(b));
+        }
+
+        [TestCase("Ammo_Rifle", 60)]
+        [TestCase("Ammo_EnergyCell", 30)]
+        public void DepositAndWithdraw_RespectLimitAndDirection(string id, int max)
+        {
+            var slot = InventorySlotRef.BackpackSlot(0);
+            var source = MakeItem(id, 8);
+            var target = MakeItem(id, max - 3);
+            _playerInv.SetSlot(slot, source);
+            _stash.Add(target);
+            Assert.IsTrue(StashSystem.TryDeposit(_playerInv, _stash, slot, destination: 0));
+            Assert.AreEqual(max, target.StackCount);
+            Assert.AreEqual(5, source.StackCount);
+            Assert.IsFalse(StashSystem.TryDeposit(_playerInv, _stash, slot, destination: 0));
+            Assert.AreSame(target, _stash[0]);
+            Assert.IsTrue(StashSystem.TryWithdraw(_stash, 0, _playerInv, slot));
+            Assert.AreEqual(max, source.StackCount);
+            Assert.AreEqual(5, target.StackCount);
+        }
+
+        [Test]
+        public void MergeInStash_PreservesGapAndTarget()
+        {
+            var player = new Session.Player();
+            var target = MakeItem("Bandage", 2);
+            player.Stash.Add(MakeItem("Bandage"));
+            player.Stash.Add(target);
+            Assert.IsTrue(StashSystem.TryMove(player, 0, 1));
+            Assert.IsNull(player.Stash[0]);
+            Assert.AreSame(target, player.Stash[1]);
+            Assert.AreEqual(3, target.StackCount);
+        }
+
+        [Test]
+        public void LootTransfer_MergesIntoBackpack()
+        {
+            var loot = new InventoryState();
+            var slot = InventorySlotRef.BackpackSlot(0);
+            loot.SetSlot(slot, MakeItem("Ammo_Rifle", 14));
+            _playerInv.SetSlot(slot, MakeItem("Ammo_Rifle", 46));
+            Assert.IsTrue(LootSystem.TryTransfer(loot, slot, _playerInv, slot));
+            Assert.IsNull(loot.GetSlot(slot));
+            Assert.AreEqual(60, _playerInv.GetSlot(slot).StackCount);
+        }
+
+        [Test]
+        public void MergeBandages_KeepsBindingOnSurvivingStack()
+        {
+            var a = InventorySlotRef.BackpackSlot(0);
+            var b = InventorySlotRef.BackpackSlot(1);
+            _playerInv.SetSlot(a, MakeItem("Bandage"));
+            _playerInv.SetSlot(b, MakeItem("Bandage"));
+            _playerInv.QuickSlotBindings[0] = 0;
+            Assert.IsTrue(InventorySystem.TryMove(_playerInv, a, b));
+            Assert.AreEqual(1, _playerInv.QuickSlotBindings[0]);
+            Assert.IsNull(_playerInv.GetSlot(a));
+        }
+
+        [Test]
+        public void FullStash_SwapsOccupiedSlots()
+        {
+            var player = new Session.Player();
+            for (int i = 0; i < StashSystem.Capacity(player); i++)
+                player.Stash.Add(MakeItem(i == 0 ? "Medkit" : "Bandage"));
+            var first = player.Stash[0];
+            var last = player.Stash[23];
+            Assert.IsTrue(StashSystem.TryMove(player, 0, 23));
+            Assert.AreSame(first, player.Stash[23]);
+            Assert.AreSame(last, player.Stash[0]);
+            Assert.IsTrue(StashSystem.IsFull(player));
+        }
+
+        [Test]
+        public void SpendingMaterials_LeavesLaterPositionsIntact()
+        {
+            var player = new Session.Player();
+            player.Stash.Add(MakeItem("Metal_Parts", 3));
+            var kit = MakeItem("Medkit");
+            player.Stash.Add(kit);
+            BuildingSystem.ConsumeMaterial(player, "Metal_Parts", 3);
+            Assert.IsNull(player.Stash[0]);
+            Assert.AreSame(kit, player.Stash[1]);
+            Assert.AreEqual(1, StashSystem.Occupied(player.Stash));
+        }
+
         // ── TryDeposit ───────────────────────────────────────
 
         [Test]

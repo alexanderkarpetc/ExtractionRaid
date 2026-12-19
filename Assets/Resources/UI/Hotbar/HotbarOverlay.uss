@@ -21,7 +21,7 @@
  * separator between. align-items: flex-end bottom-aligns slots of differing height. */
 .hb-bar {
     position: absolute;
-    bottom: 32px;
+    bottom: 22px;
     left: 50%;
     translate: -50% 0;
     flex-direction: row;
@@ -48,9 +48,6 @@
     margin-right: 10px;
 }
 
-.hb-weapon-strip > .inv-slot--bp:last-child {
-    margin-right: 0;
-}
 
 .hb-weapon-strip > .inv-slot:hover {
     border-color: var(--color-hint);
@@ -84,9 +81,6 @@
     margin-right: 10px;
 }
 
-.hb-strip > .inv-slot--bp:last-child {
-    margin-right: 0;
-}
 
 /* Hover border highlight — inventory backpack slots don't have this (drag
  * highlight там делает свою роботу). Hotbar HUD читається краще з hover. */
@@ -213,3 +207,22 @@
 /* Drag ghost reuses `.inv-drag-ghost` + `.inv-slot--bp` from _inv-slot.uss
  * (full-slot clone з opacity 0.85 + accent border). No hotbar-specific
  * overrides — pixel parity з inventory ghost is the goal. */
+
+.hb-bar .hb-strip > .inv-slot, .hb-bar .hb-weapon-strip > .inv-slot {
+    width: 104px; height: 104px; margin: 0 4px; border-width: 1px;
+    border-radius: 11px; border-color: transparent;
+}
+.hb-bar .hb-strip > .inv-slot:hover, .hb-bar .hb-weapon-strip > .inv-slot:hover { border-color: var(--atomic-mint); }
+.hb-bar .hb-strip > .inv-slot.is-active, .hb-bar .hb-weapon-strip > .inv-slot.is-active { border-color: var(--atomic-gold); }
+.hb-bar .hb-strip > .inv-slot.inv-slot-drag-valid {
+    border-color: var(--atomic-mint);
+    border-width: 3px;
+    background-image: url("../Atomic/Surfaces/Lit.png");
+    -unity-background-image-tint-color: white;
+    transition-duration: 0s;
+}
+.hb-strip .inv-slot.inv-slot-drag-valid .slot-glow {
+    display: flex;
+    background-image: url("../Atomic/Surfaces/Halo.png");
+}
+.hb-bar .hb-slot__key { color: var(--atomic-cream); font-size: 18px; }

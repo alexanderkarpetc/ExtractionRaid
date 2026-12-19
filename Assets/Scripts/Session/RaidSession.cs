@@ -763,6 +763,7 @@ namespace Session
             MovementSystem.Tick(RaidState, in context);
             CleanerRobotSystem.Tick(RaidState.Cleaner, context.NavMesh, context.DeltaTime);
             LootSystem.UpdateWorkbenchInteractionZones(RaidState);
+            LootSystem.ClearDistantLootTarget(RaidState);
             var actor = RaidState.PlayerEntity;
             if (actor != null && !actor.IsInMenu && !actor.IsInventoryOpen
                 && context.Input is IWorkbenchPointer pointer)

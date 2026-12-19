@@ -9,6 +9,147 @@ namespace Systems
     {
         public const float PickUpRange = 3f;
 
+        static bool CanStack(ItemState item) => item?.Definition?.IsStackable == true &&
+            !item.IsResourceItem && item.Resource < 0 && !item.HasWeaponConfiguration && !item.HasCustomDurability;
+
+        public static bool SameStackType(ItemState a, ItemState b) =>
+            a != null && b != null && a.DefinitionId == b.DefinitionId && CanStack(a) && CanStack(b);
+
+        // A full matching stack blocks the drop instead of swapping the two piles.
+        internal static bool MergeStacks(ItemState source, ItemState target)
+        {
+            int room = target.Definition.MaxStackSize - target.StackCount;
+            if (source == target || room <= 0 || source.StackCount <= 0) return false;
+            int amount = System.Math.Min(room, source.StackCount);
+            target.StackCount += amount;
+            source.StackCount -= amount;
+            return true;
+        }
+
+        internal static bool MergeInventorySlots(InventoryState from, InventorySlotRef src,
+            InventoryState to, InventorySlotRef dst)
+        {
+            var source = from.GetSlot(src);
+            if (!MergeStacks(source, to.GetSlot(dst))) return false;
+            to.Version++;
+            if (source.StackCount > 0)
+            {
+                if (from != to) from.Version++;
+                return true;
+            }
+            from.SetSlot(src, null);
+            if (from == to && src.Type == SlotType.Backpack && dst.Type == SlotType.Backpack &&
+                System.Array.IndexOf(from.QuickSlotBindings, dst.Index) < 0)
+                RemapQuickSlotBindings(from, src, dst);
+            ClearStaleQuickSlotBindings(from);
+            return true;
+        }
+
+        public static void SortBackpack(InventoryState inventory)
+        {
+            var bindings = inventory.QuickSlotBindings;
+            var bound = new ItemState[bindings.Length];
+            for (int i = 0; i < bindings.Length; i++)
+                if ((uint)bindings[i] < inventory.Backpack.Length)
+                    bound[i] = inventory.Backpack[bindings[i]];
+
+            var sorted = SortAndMerge(inventory.Backpack, bound);
+            System.Array.Clear(inventory.Backpack, 0, inventory.Backpack.Length);
+            sorted.CopyTo(inventory.Backpack);
+            // If two bound stacks became one, keep the lower hotkey.
+            for (int i = 0; i < bindings.Length; i++)
+            {
+                int index = sorted.IndexOf(bound[i]);
+                bindings[i] = System.Array.IndexOf(bindings, index, 0, i) < 0 ? index : -1;
+            }
+            inventory.Version++;
+        }
+
+        internal static System.Collections.Generic.List<ItemState> SortAndMerge(
+            System.Collections.Generic.IList<ItemState> slots, ItemState[] bound = null)
+        {
+            var result = new System.Collections.Generic.List<ItemState>(slots.Count);
+            foreach (var item in slots)
+            {
+                if (item == null) continue;
+                bool merged = false;
+                if (CanStack(item))
+                {
+                    foreach (var target in result)
+                    {
+                        if (!SameStackType(item, target) || !MergeStacks(item, target)) continue;
+                        if (item.StackCount > 0) continue;
+                        merged = true;
+                        if (bound != null)
+                            for (int i = 0; i < bound.Length; i++)
+                                if (bound[i] == item) bound[i] = target;
+                        break;
+                    }
+                }
+                // Stable category order keeps distinct weapons and equipment in their relative order.
+                if (merged) continue;
+                int category = (int?)item.Definition?.Category ?? int.MaxValue;
+                int insert = result.Count;
+                while (insert > 0 && ((int?)result[insert - 1].Definition?.Category ?? int.MaxValue) > category)
+                    insert--;
+                result.Insert(insert, item);
+            }
+            return result;
+        }
+
+        public static int HalfStack(ItemState item) =>
+            item != null && item.StackCount > 1 && CanStack(item) ? item.StackCount / 2 : 0;
+
+        internal static bool TrySplitInto(ItemState source, int amount, ItemState target,
+            System.Func<EId> allocate, out ItemState result)
+        {
+            result = target;
+            if (HalfStack(source) == 0 || amount <= 0 || amount >= source.StackCount ||
+                amount > source.Definition.MaxStackSize || allocate == null) return false;
+            if (target == null)
+                result = ItemState.Create(allocate(), source.DefinitionId, amount);
+            else
+            {
+                if (target == source || !SameStackType(source, target)) return false;
+                amount = System.Math.Min(amount, target.Definition.MaxStackSize - target.StackCount);
+                if (amount <= 0) return false;
+                target.StackCount += amount;
+            }
+            source.StackCount -= amount;
+            return true;
+        }
+
+        public static bool TrySplitToBackpack(ItemState source, InventoryState owner, int amount,
+            InventoryState destination, int index, System.Func<EId> allocate)
+        {
+            if (destination == null || index < -1 || source?.Definition == null ||
+                (source.Definition.AllowedSlots & ItemSlotType.Backpack) == 0) return false;
+            if (index == -1) index = destination.FindFreeBackpackSlot();
+            if ((uint)index >= destination.Backpack.Length ||
+                !TrySplitInto(source, amount, destination.Backpack[index], allocate, out var result)) return false;
+            destination.SetSlot(InventorySlotRef.BackpackSlot(index), result);
+            if (owner != null && owner != destination) owner.Version++;
+            return true;
+        }
+
+        public static bool TryTakeGroundHalf(RaidState state, GroundItemState ground, InventoryState bag,
+            int index, System.Func<EId> allocate)
+        {
+            if (ground == null || ground.HasWeaponConfiguration || ground.Resource >= 0 ||
+                state?.PlayerEntity == null || !state.GroundItems.Contains(ground) ||
+                Vector3.Distance(state.PlayerEntity.Position, ground.Position) > LootSystem.LootRange) return false;
+            var source = ItemState.Create(ground.Id, ground.DefinitionId, ground.StackCount);
+            if (!TrySplitToBackpack(source, null, HalfStack(source), bag, index, allocate)) return false;
+            ground.StackCount = source.StackCount;
+            return true;
+        }
+
+        public static bool TrySplitStack(InventoryState inventory, int index, int amount, System.Func<EId> allocate)
+        {
+            if (inventory == null || (uint)index >= inventory.Backpack.Length) return false;
+            return TrySplitToBackpack(inventory.Backpack[index], inventory, amount, inventory, -1, allocate);
+        }
+
         public static bool TryPickUp(RaidState state, EId groundItemId, IRaidEvents events)
         {
 
@@ -188,6 +329,9 @@ namespace Systems
                 if (targetDef == null || (targetDef.AllowedSlots & sourceSlotType) == 0)
                     return false;
             }
+
+            if (SameStackType(sourceItem, targetItem))
+                return MergeInventorySlots(inventory, from, inventory, to);
 
             inventory.SetSlot(from, targetItem);
             inventory.SetSlot(to, sourceItem);

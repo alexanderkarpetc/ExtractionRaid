@@ -1,37 +1,103 @@
-<ui:UXML xmlns:ui="UnityEngine.UIElements" xmlns:uie="UnityEditor.UIElements">
-    <Style src="_inv-slot.uss" />
-    <Style src="InventoryWindow.uss" />
-    <!-- Backdrop is picking-Ignore so pointer events still reach the world / hotbar
-         beneath the open inventory. Window itself stays default-pickable.
-         Layout: backdrop column-flexes the `inner` block to the LEFT of the screen
-         (matches legacy uGUI inventory anchoring). `inner` is a horizontal row of
-         (main window) + (floating sub-panels host) — sub-panels show one card per
-         source (lootable / corpse / floor / hideout stash). -->
+<ui:UXML xmlns:ui="UnityEngine.UIElements">
+    <Style src="_inv-slot.uss"/>
+    <Style src="../Atomic/Vitals.uss"/>
+    <Style src="InventoryWindow.uss"/>
     <ui:VisualElement name="backdrop" picking-mode="Ignore" class="inv-backdrop">
         <ui:VisualElement name="inner" picking-mode="Ignore" class="inv-inner">
-
+            <ui:VisualElement class="panel-shadow" picking-mode="Ignore"/>
             <ui:VisualElement name="window" class="inv-window">
-
-                <ui:VisualElement name="header" class="inv-header">
-                    <ui:Label text="Inventory" class="inv-title" />
-                    <ui:Label name="creditsLabel" text="0¢" class="inv-credits" />
-                    <ui:Button name="closeBtn" text="×" class="inv-close-btn" />
+                <ui:VisualElement class="inv-header row">
+                    <ui:Button name="preferencesBtn" class="atom" tooltip="Inventory settings"/>
+                    <ui:Label name="heading" text="Inventory" class="inv-title"/>
+                    <ui:Label name="creditsLabel" class="inv-credits"/>
+                    <ui:Button name="closeBtn" text="×" class="inv-close-btn"/>
                 </ui:VisualElement>
-
-                <ui:VisualElement name="body" class="inv-body">
-                    <ui:VisualElement name="playerPane" class="inv-pane inv-pane--player">
-                        <ui:Label text="EQUIPMENT" class="inv-section-heading" />
-                        <ui:VisualElement name="equipmentRow" class="inv-equipment-row" />
-
-                        <ui:Label text="BACKPACK" class="inv-section-heading" />
-                        <ui:VisualElement name="backpackGrid" class="inv-backpack-grid" />
+                <ui:VisualElement class="tabs row">
+                    <ui:Button name="bagTab" class="tab"><ui:VisualElement class="tab-halo" picking-mode="Ignore"/><ui:VisualElement class="glyph pack"/><ui:Label text="Inventory"/></ui:Button>
+                    <ui:Button name="stashTab" class="tab"><ui:VisualElement class="tab-halo" picking-mode="Ignore"/><ui:VisualElement class="glyph crate"/><ui:Label text="Stash"/></ui:Button>
+                    <ui:Button name="questsTab" class="tab"><ui:VisualElement class="tab-halo" picking-mode="Ignore"/><ui:VisualElement class="glyph journal"/><ui:Label text="Quests"/></ui:Button>
+                </ui:VisualElement>
+                <ui:VisualElement class="inv-body">
+                    <ui:VisualElement class="rule" picking-mode="Ignore"/>
+                    <ui:VisualElement name="side">
+                        <ui:VisualElement name="equipmentRow">
+                            <ui:VisualElement class="aura" picking-mode="Ignore"/>
+                            <ui:VisualElement class="contact" picking-mode="Ignore"/>
+                            <ui:VisualElement class="paws" picking-mode="Ignore"/>
+                            <ui:VisualElement class="portrait" picking-mode="Ignore"/>
+                            <ui:VisualElement class="lamp" picking-mode="Ignore"/>
+                            <ui:VisualElement class="device" picking-mode="Ignore"/>
+                            <ui:VisualElement class="wire upper"/>
+                            <ui:VisualElement class="wire upper right"/>
+                            <ui:VisualElement class="wire lower"/>
+                            <ui:VisualElement class="wire lower right"/>
+                        </ui:VisualElement>
+                        <ui:VisualElement class="stats">
+                            <ui:VisualElement class="rule" picking-mode="Ignore"/>
+                            <ui:VisualElement name="vitals" class="vitals" picking-mode="Ignore">
+                                <ui:VisualElement class="vital row" picking-mode="Ignore">
+                                    <ui:VisualElement class="glyph heart" picking-mode="Ignore"/>
+                                    <ui:Label name="heartValue" picking-mode="Ignore"/>
+                                    <ui:VisualElement class="track" picking-mode="Ignore">
+                                        <ui:VisualElement name="heartFill" class="fill" picking-mode="Ignore">
+                                            <ui:VisualElement class="meter-light" picking-mode="Ignore"/>
+                                        </ui:VisualElement>
+                                        <ui:VisualElement class="segments" picking-mode="Ignore"/>
+                                    </ui:VisualElement>
+                                </ui:VisualElement>
+                                <ui:VisualElement class="vital row" picking-mode="Ignore">
+                                    <ui:VisualElement class="glyph bolt" picking-mode="Ignore"/>
+                                    <ui:Label name="boltValue" picking-mode="Ignore"/>
+                                    <ui:VisualElement class="track" picking-mode="Ignore">
+                                        <ui:VisualElement name="boltFill" class="fill" picking-mode="Ignore">
+                                            <ui:VisualElement class="meter-light" picking-mode="Ignore"/>
+                                        </ui:VisualElement>
+                                        <ui:VisualElement class="segments" picking-mode="Ignore"/>
+                                    </ui:VisualElement>
+                                </ui:VisualElement>
+                            </ui:VisualElement>
+                        </ui:VisualElement>
                     </ui:VisualElement>
+                    <ui:VisualElement name="subPanels" class="inv-subpanels"/>
+                    <ui:VisualElement name="bag">
+                        <ui:VisualElement class="row bag-head">
+                            <ui:Label class="section" text="Backpack"/>
+                            <ui:Label name="count"/>
+                            <ui:DropdownField name="filter" class="item-filter"/>
+                            <ui:Button name="sort" class="item-sort" tooltip="Sort and stack"/>
+                        </ui:VisualElement>
+                        <ui:VisualElement name="backpackGrid"/>
+                    </ui:VisualElement>
+                    <ui:ScrollView name="recipes"/>
                 </ui:VisualElement>
-
+                <ui:VisualElement class="foot row">
+                    <ui:VisualElement class="rule" picking-mode="Ignore"/>
+                    <ui:Label text="LMB   Drag / Select"/>
+                    <ui:Label text="RMB   Actions"/>
+                    <ui:Label text="Ctrl + LMB   Split half"/>
+                    <ui:Label text="Tab   Close"/>
+                </ui:VisualElement>
             </ui:VisualElement>
-
-            <ui:VisualElement name="subPanels" picking-mode="Ignore" class="inv-subpanels" />
-
+            <ui:VisualElement name="preferences">
+                <ui:Label text="Inventory settings" class="name"/>
+                <ui:Label name="opacityLabel"/>
+                <ui:SliderInt name="opacity" low-value="74" high-value="100" value="94"/>
+                <ui:Label name="sizeLabel"/>
+                <ui:SliderInt name="cellSize" low-value="74" high-value="94" value="88"/>
+                <ui:Toggle name="wide" text="Six columns"/>
+                <ui:Toggle name="original" text="Original portrait"/>
+                <ui:VisualElement class="row">
+                    <ui:Button name="reset" text="Defaults"/>
+                    <ui:Button name="done" text="Done" class="primary"/>
+                </ui:VisualElement>
+            </ui:VisualElement>
+            <ui:VisualElement name="detail">
+                <ui:VisualElement name="preview"/>
+                <ui:Button name="dismiss" text="×"/>
+                <ui:Label name="itemTitle"/>
+                <ui:Label name="info"/>
+                <ui:ScrollView name="actions" horizontal-scroller-visibility="Hidden" vertical-scroller-visibility="Hidden"/>
+            </ui:VisualElement>
         </ui:VisualElement>
     </ui:VisualElement>
 </ui:UXML>

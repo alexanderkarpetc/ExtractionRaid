@@ -32,6 +32,8 @@ namespace Constants
     public static class BuildingConstants
     {
         public const int MaxLevel = 5;
+        public const int BaseStashSlots = 24;
+        public const int StashSlotsPerLevel = 12;
 
         public static readonly IReadOnlyDictionary<BuildingKind, BuildingIngredient[][]> UpgradeRecipes
             = new Dictionary<BuildingKind, BuildingIngredient[][]>

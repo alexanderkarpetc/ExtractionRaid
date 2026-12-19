@@ -25,7 +25,7 @@ namespace View
         {
             if (!EnsureUi()) return;
 
-            if (!App.IsInitialized) { Hide(); return; }
+            if (!App.IsInitialized || UI.Inventory.InventoryWindow.Instance?.IsOpen == true) { Hide(); return; }
             var app = App.Instance;
             var session = app.RaidSession;
             if (session == null || !app.IsInHideout

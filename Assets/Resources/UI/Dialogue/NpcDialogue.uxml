@@ -1,13 +1,8 @@
 <ui:UXML xmlns:ui="UnityEngine.UIElements" editor-extension-mode="False">
+    <Style src="../Atomic/Windows.uss"/>
     <Style src="NpcDialogue.uss"/>
     <ui:VisualElement name="root" class="root" picking-mode="Ignore">
         <ui:VisualElement name="anchor" class="anchor" picking-mode="Position">
-
-            <ui:VisualElement name="portrait" class="portrait" picking-mode="Ignore">
-                <ui:VisualElement class="portrait-glow" picking-mode="Ignore"/>
-                <ui:VisualElement class="portrait-head" picking-mode="Ignore"/>
-                <ui:VisualElement class="portrait-shoulders" picking-mode="Ignore"/>
-            </ui:VisualElement>
 
             <ui:VisualElement name="panel" class="panel">
                 <ui:VisualElement name="nameplate" class="nameplate">
@@ -17,10 +12,10 @@
 
                 <ui:Label name="textBox" text="" class="text-box"/>
 
-                <ui:VisualElement name="choicesBox" class="choices"/>
+                <ui:ScrollView name="choicesBox" class="choices" horizontal-scroller-visibility="Hidden"/>
 
                 <ui:VisualElement class="hint-row" picking-mode="Ignore">
-                    <ui:Label text="Click or press 1-9 — select" class="hint"/>
+                    <ui:Label text="Click or press 1–9 to select" class="hint"/>
                 </ui:VisualElement>
             </ui:VisualElement>
 

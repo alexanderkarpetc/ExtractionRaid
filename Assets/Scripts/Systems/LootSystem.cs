@@ -392,6 +392,15 @@ namespace Systems
             return distance * (1f - 0.5f * dot);
         }
 
+        public static void ClearDistantLootTarget(RaidState state)
+        {
+            var player = state.PlayerEntity;
+            if (player == null || player.LootTargetId == EId.None) return;
+            var target = GetLootable(state, player.LootTargetId);
+            if (target == null || (target.Position - player.Position).sqrMagnitude > LootRange * LootRange)
+                player.LootTargetId = EId.None;
+        }
+
         public static LootableContainerState GetLootable(RaidState state, EId id)
         {
             for (int i = 0; i < state.Lootables.Count; i++)
@@ -457,6 +466,9 @@ namespace Systems
                 if (targetDef == null || (targetDef.AllowedSlots & sourceSlotType) == 0)
                     return false;
             }
+
+            if (InventorySystem.SameStackType(sourceItem, targetItem))
+                return InventorySystem.MergeInventorySlots(from, fromSlot, to, toSlot);
 
             from.SetSlot(fromSlot, targetItem);
             to.SetSlot(toSlot, sourceItem);

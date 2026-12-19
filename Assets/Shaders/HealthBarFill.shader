@@ -3,6 +3,8 @@ Shader "UI/HealthBarFill"
     Properties
     {
         [PerRendererData] _MainTex ("Sprite Texture", 2D) = "white" {}
+        [HideInInspector] _MeterTex ("HUD meter", 2D) = "white" {}
+        [HideInInspector] _SegmentsTex ("HUD segments", 2D) = "black" {}
         _Fill ("Fill", Range(0, 1)) = 1
         _TrailFill ("Trail Fill", Range(0, 1)) = 1
         _FlashT ("Flash Phase", Range(0, 1)) = 1
@@ -46,6 +48,7 @@ Shader "UI/HealthBarFill"
             HLSLPROGRAM
             #pragma vertex vert
             #pragma fragment frag
+            #pragma multi_compile_local _ ATOMIC_PLAYER_BAR
             #pragma multi_compile_local _ UNITY_UI_CLIP_RECT
 
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
@@ -90,6 +93,51 @@ Shader "UI/HealthBarFill"
                 return o;
             }
 
+            #if defined(ATOMIC_PLAYER_BAR)
+            #include "Packages/com.unity.render-pipelines.core/ShaderLibrary/Color.hlsl"
+            TEXTURE2D(_MeterTex);
+            SAMPLER(sampler_MeterTex);
+            TEXTURE2D(_SegmentsTex);
+            SAMPLER(sampler_SegmentsTex);
+
+            // Distances in screen pixels keep the end caps round as the camera zooms.
+            float capsule(float2 p, float2 size)
+            {
+                float r = min(size.x, size.y) * 0.5;
+                p.x -= clamp(p.x, r, size.x - r);
+                p.y -= size.y * 0.5;
+                return length(p) - r;
+            }
+
+            half4 playerMeter(float2 uv, float flash)
+            {
+                float2 padding = float2(_PaddingX, _PaddingY);
+                float2 local = (uv - padding) / (1.0 - 2.0 * padding);
+                float2 size = rcp(max(fwidth(local), 0.00001));
+                float2 p = local * size;
+                float d = capsule(p, size);
+                float rim = clamp(_BorderSize * size.y * 4.0, 1.0, 2.5);
+                float outer = saturate(0.5 + rim - d);
+                float track = saturate(0.5 - d);
+                float fill = saturate(0.5 - capsule(p, float2(size.x * _Fill, size.y))) * step(0.001, _Fill);
+
+                half3 edge = SRGBToLinear(half3(0.216, 0.267, 0.235));
+                half3 base = SRGBToLinear(half3(0.043, 0.071, 0.067));
+                half3 col = lerp(base, edge, saturate(d + rim - 0.5));
+                float trail = step(_Fill, local.x) * step(local.x, _TrailFill);
+                half3 damage = lerp(_TrailColor.rgb, _FlashColor.rgb, step(local.x, lerp(_Fill, _TrailFill, flash)));
+                col = lerp(col, damage, track * trail);
+                half3 green = SAMPLE_TEXTURE2D(_MeterTex, sampler_MeterTex, saturate(local)).rgb * _BarColor.rgb;
+                col = lerp(col, green, fill);
+                half4 lines = SAMPLE_TEXTURE2D(_SegmentsTex, sampler_SegmentsTex, saturate(local));
+                col = lerp(col, lines.rgb, lines.a * track);
+                float2 expansion = float2(_FlashExpandX, _FlashExpandY) * flash;
+                float2 outside = max(abs(uv - 0.5) - (0.5 - padding), 0.0) / max(expansion, 0.0001);
+                float glow = saturate(1.0 - max(outside.x, outside.y)) * flash * trail * (1.0 - track);
+                return half4(lerp(col, _FlashColor.rgb, glow), max(outer, glow));
+            }
+            #endif
+
             half4 frag(Varyings i) : SV_Target
             {
                 float2 uv = i.uv;
@@ -103,6 +151,9 @@ Shader "UI/HealthBarFill"
                 // Flash intensity (configurable power curve)
                 float flash = pow(saturate(1.0 - _FlashT), _FlashPower);
 
+                #if defined(ATOMIC_PLAYER_BAR)
+                return playerMeter(uv, flash) * i.color;
+                #else
                 // Expand bounds during flash (trail zone only)
                 float expandX = _FlashExpandX * flash;
                 float expandY = _FlashExpandY * flash;
@@ -203,6 +254,7 @@ Shader "UI/HealthBarFill"
 
                 col *= i.color;
                 return col;
+                #endif
             }
             ENDHLSL
         }

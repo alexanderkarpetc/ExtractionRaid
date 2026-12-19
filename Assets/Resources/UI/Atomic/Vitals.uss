@@ -1,0 +1,40 @@
+.row { flex-direction: row; align-items: center; }
+.glyph { width: 17px; height: 17px; margin-right: 7px; -unity-background-scale-mode: scale-to-fit; }
+.pack { background-image: url("pack.png"); }
+.tools { background-image: url("tools.png"); }
+.journal { background-image: url("journal.png"); }
+.crate { background-image: url("crate.png"); }
+.heart { background-image: url("heart.png"); }
+.bolt { background-image: url("bolt.png"); }
+.vitals { flex-grow: 1; justify-content: center; }
+.vital { height: 30px; }
+.vital Label {
+    -unity-font-definition: url("../../Fonts/Oswald/static/Oswald-Medium.ttf");
+    color: var(--atomic-cream); font-size: 17px; width: 77px;
+    margin: 0; padding: 0; -unity-text-align: middle-left;
+}
+.track {
+    height: 16px; flex-shrink: 0; border-radius: 9px; background-color: #0b1211;
+    border-width: 1px; border-color: #37443c; padding: 2px;
+    flex-grow: 1; overflow: visible;
+}
+.fill {
+    height: 100%; border-radius: 7px;
+    background-image: url("Surfaces/Meter.png");
+    -unity-background-image-tint-color: #89ff94;
+}
+#boltFill { -unity-background-image-tint-color: #7be9e2; }
+.segments { position: absolute; top: 2px; bottom: 2px; left: 2px; right: 2px; background-image: url("Surfaces/Segments.png"); }
+.bh-root .vitals { position: absolute; left: 22px; bottom: 22px; width: 374px; background-color: rgba(17,27,27,0.92); border-radius: 14px; padding: 10px 15px; }
+
+.compact-hud .bh-root .vitals { bottom: 146px; }
+.bh-root .vital { height: 43px; }
+.bh-root .vital .glyph { width: 24px; height: 24px; margin-right: 10px; }
+.bh-root .vital Label { font-size: 25px; width: 105px; }
+.bh-root .vital .track { height: 22px; }
+.meter-light {
+    position: absolute; top: -6px; bottom: -6px; left: 0; right: 0;
+    background-image: url("Surfaces/Falloff.png"); -unity-slice-left: 55; -unity-slice-right: 55;
+    -unity-background-image-tint-color: rgba(102,255,124,0.16);
+}
+#boltFill .meter-light { -unity-background-image-tint-color: rgba(94,244,223,0.16); }

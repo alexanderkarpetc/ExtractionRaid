@@ -8,7 +8,7 @@ namespace View.UI.Dialogue
 {
     /// <summary>
     /// One UI Toolkit window per NPC interaction. Visual layout follows the concept at
-    /// Assets/Concepts/dialogue_ui_concept.html — portrait + nameplate + typewriter line +
+    /// Assets/Concepts/dialogue_ui_concept.html — nameplate + typewriter line +
     /// vertical choice list. Choices are passed in via <see cref="Show"/>; the window
     /// exposes them as buttons and fires the click handler back. Keeps no business logic
     /// of its own — caller decides what each action does.
@@ -77,6 +77,9 @@ namespace View.UI.Dialogue
                 _root.styleSheets.Add(styles);
 
             _root.style.flexGrow = 1;
+            var anchor = _root.Q("anchor");
+            _root.RegisterCallback<GeometryChangedEvent>(evt =>
+                anchor.EnableInClassList("compact", evt.newRect.width < 1850f));
             _root.pickingMode = PickingMode.Ignore;
 
             _nameplateLabel = _root.Q<Label>("speakerName");
@@ -91,6 +94,7 @@ namespace View.UI.Dialogue
             _nameplateLabel.text = string.IsNullOrEmpty(speakerName) ? "NPC" : speakerName;
             BeginTyping(introLine ?? "");
             BuildChoiceButtons(choices);
+            if (_choicesBox is ScrollView scroll) scroll.scrollOffset = Vector2.zero;
             _activeChoices = choices;
 
             _root.style.display = DisplayStyle.Flex;
@@ -143,7 +147,7 @@ namespace View.UI.Dialogue
                     btn.SetEnabled(false);
                 }
 
-                var index = new Label((i + 1) + ".") { pickingMode = PickingMode.Ignore };
+                var index = new Label((i + 1).ToString()) { pickingMode = PickingMode.Ignore };
                 index.AddToClassList("index");
                 btn.Add(index);
 

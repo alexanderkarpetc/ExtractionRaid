@@ -61,6 +61,13 @@ namespace View
             bool paused = player.IsPaused;
             bool tabPressed = !paused && kb != null && kb[Key.Tab].wasPressedThisFrame;
             bool escPressed = !paused && kb != null && kb[Key.Escape].wasPressedThisFrame;
+            if (windowOpen && window.IsStationOpen)
+            {
+                _openedByTab = false;
+                if (!craftActive || tabPressed || escPressed) window.Close();
+                player.IsInventoryOpen = _wasOpen = window.IsOpen;
+                return;
+            }
             if (tabPressed)
             {
                 if (View.UI.Attachments.AttachmentEditorWindow.Instance != null

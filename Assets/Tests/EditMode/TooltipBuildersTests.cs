@@ -375,7 +375,7 @@ namespace Tests.EditMode
             Assert.AreEqual("Pistol", model.Title);
             Assert.AreEqual("Delivery · Single", model.Subtitle);
             Assert.IsTrue(HasRow(model, "Magazine", "12"));
-            Assert.IsTrue(HasRow(model, "Reload", "1.6 s"));
+            Assert.IsTrue(HasRow(model, "Reload", $"{1.6f:0.##} s"));
         }
 
         // ── Helpers ───────────────────────────────────────────

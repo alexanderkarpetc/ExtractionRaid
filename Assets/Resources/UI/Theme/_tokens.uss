@@ -18,6 +18,15 @@
  */
 
 :root {
+    --atomic-cream: #f2e4c5;
+    --atomic-muted: #aaa99a;
+    --atomic-mint: #86e5d0;
+    --atomic-gold: #edc674;
+    --atomic-border: rgba(184,182,154,0.49);
+    --atomic-line: rgba(181,185,155,0.20);
+    --atomic-cell: 89px;
+    --atomic-gap: 8px;
+
     /* ── Background surfaces ──────────────────────────── */
     --color-window-bg:        rgb(26, 28, 34);
     --color-header-bg:        rgb(30, 33, 40);

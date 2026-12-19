@@ -1,11 +1,3 @@
-/* Tooltip overlay — single floating card positioned by TooltipController.
- * picking-mode is Ignore everywhere so the tooltip never steals pointer events
- * from the inventory / Builder underneath it.
- *
- * Tier B (compact panel) reference. Sizes / colors pull from
- * `Assets/Resources/UI/Theme/_tokens.uss` via var(--*).
- * See docs/ai/ui-styling.md for the token catalogue. */
-
 .tt-root {
     position: absolute;
     left: 0;
@@ -16,26 +8,30 @@
 
 .tt-card {
     position: absolute;
-    min-width: var(--size-tooltip-min-width);
+    min-width: 320px;
     max-width: var(--size-tooltip-max-width);
     padding: var(--space-tooltip-pad-y) var(--space-tooltip-pad-x);
-    background-color: var(--color-inset-bg);
-    border-color: var(--color-border);
-    border-width: var(--border-tooltip);
-    border-radius: var(--radius-tooltip);
+    background-image: url("../Atomic/Surfaces/Graphite.png");
+    -unity-slice-left: 34; -unity-slice-right: 34;
+    -unity-slice-top: 34; -unity-slice-bottom: 34;
+    -unity-font-definition: url("../../Fonts/Atomic/RobotoCondensed-Medium.ttf");
+    color: var(--atomic-cream);
+    border-radius: 24px;
 }
 
-.tt-title {
-    font-size: var(--font-tooltip-title);
-    -unity-font-style: bold;
-    color: var(--color-accent);
+.tt-card Label { margin: 0; padding: 0; }
+.tt-card .tt-title {
+    padding-bottom: 7px; margin-bottom: 5px;
+    border-bottom-width: 1px; border-bottom-color: var(--atomic-line);
+    -unity-font-definition: url("../../Fonts/Atomic/BarlowCondensed-SemiBold.ttf");
+    font-size: 29px;
+    color: var(--atomic-gold);
     white-space: normal;
-    margin-bottom: 3px;
 }
 
 .tt-subtitle {
-    font-size: var(--font-tooltip-flavor);
-    color: var(--color-text-muted);
+    font-size: 18px;
+    color: var(--atomic-muted);
     white-space: normal;
     margin-bottom: 8px;
 }
@@ -45,9 +41,9 @@
 }
 
 .tt-description {
-    font-size: var(--font-tooltip-flavor);
+    font-size: 18px;
     -unity-font-style: italic;
-    color: var(--color-text-secondary);
+    color: #d9d6c0;
     white-space: normal;
     margin-bottom: 8px;
 }
@@ -58,9 +54,9 @@
 
 /* Bottom hint — e.g. "Right-click to modify". */
 .tt-footer {
-    font-size: var(--font-tooltip-flavor);
+    font-size: 18px;
     -unity-font-style: italic;
-    color: var(--color-text-muted);
+    color: var(--atomic-muted);
     white-space: normal;
     margin-top: 8px;
 }
@@ -72,7 +68,7 @@
 /* Free attachment slot available — same yellow-orange "can upgrade" call-to-action
    as the inventory "!" pips. Non-italic so it reads as a clear prompt. */
 .tt-footer--accent {
-    color: var(--color-mod-hint);
+    color: var(--atomic-gold);
     -unity-font-style: normal;
 }
 
@@ -85,9 +81,10 @@
 }
 
 .tt-section-heading {
-    font-size: var(--font-tooltip-flavor);
-    -unity-font-style: bold;
-    color: var(--color-section-heading);
+    -unity-font-definition: url("../../Fonts/Atomic/BarlowCondensed-SemiBold.ttf");
+    font-size: 27px;
+    -unity-font-style: normal;
+    color: var(--atomic-mint);
     -unity-text-align: middle-left;
     margin-bottom: 3px;
 }
@@ -98,23 +95,26 @@
 
 .tt-row {
     flex-direction: column;
-    padding: var(--space-row-pad-y) 0;
+    padding: 2px 0;
 }
 
 .tt-row-header {
+    align-items: center;
     flex-direction: row;
     justify-content: space-between;
 }
 
 .tt-row-label {
-    font-size: var(--font-tooltip-row);
-    color: var(--color-text-stat-label);
+    flex-shrink: 1; white-space: normal;
+    font-size: 25px;
+    color: #c9c9b8;
 }
 
 .tt-row-value {
-    font-size: var(--font-tooltip-row);
-    -unity-font-style: bold;
-    color: var(--color-text-body-strong);
+    padding-left: 14px; white-space: normal; max-width: 64%; -unity-text-align: middle-right;
+    font-size: 25px;
+    -unity-font-style: normal;
+    color: var(--atomic-cream);
 }
 
 /* Full-width progress bar under the header line. Fill = goodness (higher = better). */
@@ -122,13 +122,13 @@
     width: 100%;
     height: 5px;
     margin-top: 3px;
-    background-color: var(--color-border-inset);
+    background-color: #354440;
     border-radius: 3px;
     overflow: hidden;
 }
 
 .tt-row-bar-fill {
     height: 100%;
-    background-color: var(--color-accent);
+    background-color: var(--atomic-gold);
     border-radius: 3px;
 }

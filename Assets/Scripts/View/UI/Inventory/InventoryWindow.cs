@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Runtime.CompilerServices;
 using ApplicationCore;
 using Constants;
 using State;
@@ -7,6 +8,7 @@ using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.UIElements;
 using View.UI.Compare;
+using View.UI.Notifications;
 using View.UI.Hotbar;
 using View.UI.Tooltip;
 using View.UI.Tooltip.Builders;
@@ -16,16 +18,8 @@ namespace View.UI.Inventory
     /// <summary>
     /// Runtime UI Toolkit inventory modal — canonical inventory UI.
     ///
-    /// Layout:
-    ///   - Main window left-anchored, holds only the player pane.
-    ///   - Floating <see cref="LootSubPanelElement"/> sub-panels stack to the
-    ///     right of the window — one per nearby lootable / corpse / floor /
-    ///     hideout stash. Mirrors the multi-container view convention, while
-    ///     keeping drag-drop centralised here.
-    ///
-    /// Visibility is driven by <see cref="View.InventoryUI"/> via Open / Close
-    /// when <c>DevCheats.UseUiToolkitInventory</c> is on; the legacy uGUI popup
-    /// remains the default path until the migration is validated end-to-end.
+    /// Inventory and quests share a frame. Interactions open loot or station content.
+    /// Weapon Builder keeps the compact left anchor. InventoryUI owns visibility.
     ///
     /// Drag pattern mirrors WeaponBuilderWindow — pointer-capture state machine
     /// з 4-px threshold, absolute-positioned ghost, suppress-next-click flag.
@@ -33,7 +27,7 @@ namespace View.UI.Inventory
     /// elements so they don't recycle slot references mid-drag.
     /// </summary>
     [DefaultExecutionOrder(-100)]
-    public class InventoryWindow : MonoBehaviour
+    public partial class InventoryWindow : MonoBehaviour
     {
         public static InventoryWindow Instance { get; private set; }
 
@@ -84,10 +78,12 @@ namespace View.UI.Inventory
         // ── Drag state ────────────────────────────────────────
         const float DragThreshold = 4f;
         InventorySlotElement _draggedSlot;
+        bool _splitHalf;
         int _dragPointerId = -1;
         Vector2 _dragStartPanelPos;
         bool _isDragging;
         VisualElement _dragGhost;
+        Vector2 _dragPosition;
 
         // ── Double-click quick transfer ───────────────────────
         const double DoubleClickSeconds = 0.35;
@@ -128,22 +124,37 @@ namespace View.UI.Inventory
         // and the player starts shooting mid-drag. Resets on drop / cancel.
         public bool IsDragging => _isDragging;
 
+        InventoryBackdrop _worldBlur;
+
         void Awake()
         {
             Instance = this;
+            _worldBlur = new InventoryBackdrop();
             BuildDocument();
             BuildPlayerSlots();
+            BuildPages();
             HideImmediate();
         }
 
+        void OnEnable() => _worldBlur?.SetVisible(_isVisible && !IsBuilderOpen());
+
+        void OnDisable() => _worldBlur?.SetVisible(false);
+
         void OnDestroy()
         {
+            _worldBlur?.Dispose();
             if (Instance == this) Instance = null;
         }
 
         void Update()
         {
             if (!_isVisible) return;
+            if (_isDragging && ShowingStash && _subPanels.TryGetValue("stash", out var panel))
+            {
+                panel.ScrollDuringDrag(_dragPosition);
+                // Scrolling can change the target under a stationary pointer.
+                UpdateSlotHover(_dragPosition);
+            }
             RefreshAll();
             HandleQuickSlotKeys();
             HandleFKey();
@@ -195,7 +206,7 @@ namespace View.UI.Inventory
                     else if (App.Instance != null && App.Instance.IsInHideout)
                         CtxStashPlayer(hovered);
                     else
-                        CtxDropPlayer(hovered);
+                        ConfirmDrop(hovered);
                     break;
             }
         }
@@ -219,6 +230,19 @@ namespace View.UI.Inventory
             if (_isVisible) Close(); else Open();
         }
 
+        BuildingKind? _station;
+        bool _stashTab;
+        bool ShowingStash => _stashTab || _station == BuildingKind.Stash;
+        bool CanBrowseStash => !IsStationOpen && !IsBuilderOpen() && App.Instance?.IsInHideout == true
+            && App.Instance.RaidSession?.RaidState?.PlayerEntity?.LootTargetId == EId.None;
+        internal bool IsStationOpen => _station.HasValue;
+
+        internal void OpenAtStation(BuildingKind kind)
+        {
+            _station = kind;
+            Open();
+        }
+
         public void Open()
         {
             if (_root == null) return;
@@ -227,6 +251,9 @@ namespace View.UI.Inventory
             // USS opacity transition runs (0 → 1). Mirrors WeaponBuilderWindow.
             int gen = ++_fadeGen;
             _isVisible = true;
+            _worldBlur.SetVisible(!IsBuilderOpen());
+            _sourceCount = -1;
+            SwitchPage(_station == BuildingKind.Crafting ? "craft" : "bag");
             _lastPlayerInvVersion = -1; // force first bind on open
             _root.style.display = DisplayStyle.Flex;
             if (_inner != null) _inner.AddToClassList(FadingClass);
@@ -243,18 +270,25 @@ namespace View.UI.Inventory
         {
             if (_root == null) return;
             CancelActiveDrag();
+            ClearSelection();
             _contextMenu?.Hide();
             ClearHoverFeedback();
 
             // Start fade-out, then collapse display after the transition.
             int gen = ++_fadeGen;
             _isVisible = false;
+            _station = null;
+            _stashTab = false;
+            _worldBlur?.SetVisible(false);
             if (_inner != null) _inner.AddToClassList(FadingClass);
 
             _root.schedule.Execute(() =>
             {
                 if (gen != _fadeGen) return;
                 _root.style.display = DisplayStyle.None;
+                RemoveAllSubPanels();
+                _target = EId.None;
+                _floorItems.Clear();
                 if (_inner != null) _inner.RemoveFromClassList(FadingClass);
             }).StartingIn(FadeDurationMs);
         }
@@ -325,18 +359,15 @@ namespace View.UI.Inventory
             _weaponSlots = new InventorySlotElement[InventoryState.WeaponSlotCount];
             for (int i = 0; i < InventoryState.WeaponSlotCount; i++)
             {
-                var s = new InventorySlotElement(InventorySlotElement.SlotKind.Equipment, "(weapon)");
-                _equipmentRow.Add(s);
+                var s = new InventorySlotElement(InventorySlotElement.SlotKind.Equipment, "+");
                 _weaponSlots[i] = s;
                 WireSlotInteractions(s);
             }
 
-            _helmetSlot = new InventorySlotElement(InventorySlotElement.SlotKind.Equipment, "(helmet)");
-            _equipmentRow.Add(_helmetSlot);
+            _helmetSlot = new InventorySlotElement(InventorySlotElement.SlotKind.Equipment, "+");
             WireSlotInteractions(_helmetSlot);
 
-            _armorSlot = new InventorySlotElement(InventorySlotElement.SlotKind.Equipment, "(armor)");
-            _equipmentRow.Add(_armorSlot);
+            _armorSlot = new InventorySlotElement(InventorySlotElement.SlotKind.Equipment, "+");
             WireSlotInteractions(_armorSlot);
 
             _backpackSlots = new InventorySlotElement[InventoryState.BackpackSize];
@@ -346,16 +377,6 @@ namespace View.UI.Inventory
                 _backpackGrid.Add(s);
                 _backpackSlots[i] = s;
                 WireSlotInteractions(s);
-                // Every 5th slot ends a row — drop trailing right-margin so 5 cells
-                // fit exactly у the player pane. USS :nth-child() is unsupported
-                // by Unity's UI Toolkit parser; ми ставимо class + inline-style
-                // (defensive — inline style has highest specificity, гарантовано
-                // переб'є будь-який USS cascade quirk з shorthand `margin`).
-                if ((i + 1) % 5 == 0)
-                {
-                    s.AddToClassList("inv-slot--row-end");
-                    s.style.marginRight = 0;
-                }
             }
         }
 
@@ -366,13 +387,14 @@ namespace View.UI.Inventory
             if (_isDragging) return; // Stale slot refs would break if we reconcile mid-drag.
 
             if (_creditsLabel != null)
-                _creditsLabel.text = $"{App.Instance?.Player?.Credits ?? 0}¢";
+                _creditsLabel.text = $"{App.Instance?.Player?.Credits ?? 0:N0} ¢";
 
             var inventory = App.Instance?.Player?.Inventory;
             var registry  = App.Instance?.CoreDefinitions;
 
             if (inventory == null)
             {
+                ClearSelection();
                 ClearPlayerSlots();
                 RemoveAllSubPanels();
                 _lastPlayerInvVersion = -1;
@@ -388,7 +410,11 @@ namespace View.UI.Inventory
                 _lastPlayerInvVersion = inventory.Version;
             }
 
+            bool canBrowse = CanBrowseStash;
+            _stashButton.style.display = canBrowse ? DisplayStyle.Flex : DisplayStyle.None;
+            if (_stashTab && !canBrowse) SelectInventoryTab("bag");
             RefreshSubPanels(registry);
+            RefreshPages(inventory);
         }
 
         void BindPlayerSlots(InventoryState inventory, Adapters.ICoreDefinitionRegistry registry)
@@ -418,6 +444,18 @@ namespace View.UI.Inventory
             foreach (var s in _backpackSlots) s.Bind(default, null, -1, null);
         }
 
+        // Keep progress across panel rebuilds without retaining inventories after a raid.
+        readonly ConditionalWeakTable<IReadOnlyList<ItemState>, LootSearch> _searches = new();
+        int _lastSearchFrame = -1;
+
+        LootSearch SearchFor(IReadOnlyList<ItemState> items)
+        {
+            var search = _searches.GetValue(items, static source => new LootSearch(source));
+            if (_page == "loot" && _lastSearchFrame != Time.frameCount)
+                search.Advance(items, Mathf.Min(Time.unscaledDeltaTime, 0.1f));
+            return search;
+        }
+
         void RefreshSubPanels(Adapters.ICoreDefinitionRegistry registry)
         {
             if (_subPanelsHost == null) return;
@@ -428,27 +466,26 @@ namespace View.UI.Inventory
             if (IsBuilderOpen())
             {
                 RemoveAllSubPanels();
-                _subPanelsHost.style.display = DisplayStyle.None;
                 return;
             }
-            _subPanelsHost.style.display = DisplayStyle.Flex;
+
 
             _scratchWanted.Clear();
 
             bool inHideout = App.Instance != null && App.Instance.IsInHideout;
             var state  = App.Instance?.RaidSession?.RaidState;
             var player = state?.PlayerEntity;
-            bool tradingShop = FindNearbyShop() != null;
-
-            if (inHideout && !tradingShop)
+            if (ShowingStash)
                 BindStashPanel(_scratchWanted, registry);
-
-            if (state != null && player != null)
+            else if (!IsStationOpen && player != null)
             {
-                BindLootablePanels(state, player.Position, _scratchWanted, registry);
+                if (player.LootTargetId != EId.None)
+                    BindLootablePanels(state, player.Position, _scratchWanted, registry);
                 if (!inHideout)
                     BindFloorPanel(state, player.Position, _scratchWanted, registry);
             }
+
+            if (_page == "loot") _lastSearchFrame = Time.frameCount;
 
             // Sweep out sub-panels for sources that disappeared (player walked
             // away, container got cleaned up, hideout returned to raid, etc).
@@ -464,18 +501,25 @@ namespace View.UI.Inventory
 
         void BindStashPanel(HashSet<string> wanted, Adapters.ICoreDefinitionRegistry registry)
         {
-            var stash = App.Instance.Player?.Stash;
-            if (stash == null) return;
+            var player = App.Instance.Player;
+            if (player == null) return;
+            var stash = player.Stash;
 
             const string key = "stash";
             wanted.Add(key);
-            var panel = EnsureSubPanel(key, "STASH", InventorySlotElement.SlotSource.Stash, default);
-            panel.EnsureSlotCount(stash.Count);
-            for (int i = 0; i < stash.Count; i++)
+            int capacity = StashSystem.Capacity(player);
+            int occupied = StashSystem.Occupied(stash);
+            int slots = Mathf.Max(capacity, stash.Count);
+            string title = $"STASH    {occupied} / {capacity}";
+            if (occupied >= capacity) title += "    FULL";
+            var panel = EnsureSubPanel(key, title, InventorySlotElement.SlotSource.Stash, default);
+            panel.EnsureSlotCount(slots);
+            for (int i = 0; i < slots; i++)
             {
                 var slot = panel.Slots[i];
                 slot.RightIndex = i;
-                slot.Bind(InventorySlotRef.BackpackSlot(i), stash[i], -1, registry);
+                slot.Bind(InventorySlotRef.BackpackSlot(i), i < stash.Count ? stash[i] : null, -1, registry);
+                ApplyFilter(slot, panel.StashFilter.index);
             }
         }
 
@@ -486,12 +530,13 @@ namespace View.UI.Inventory
             for (int li = 0; li < state.Lootables.Count; li++)
             {
                 var lootable = state.Lootables[li];
+                if (lootable.Id != state.PlayerEntity.LootTargetId) continue;
                 if ((lootable.Position - playerPos).sqrMagnitude > rangeSqr) continue;
                 if (lootable.Inventory == null) continue;
 
                 var inv = lootable.Inventory;
 
-                // Compact view (як floor/stash) — render only populated backpack
+                // Compact view (like floor items) — render only populated backpack
                 // slots. Empty positions у corpse/container приховуємо, бо 20-cell
                 // sparse grid візуально плутає. Original backpack index лишається
                 // у slot.SlotRef для transfer-операцій (TryTransfer/TryMove
@@ -499,14 +544,18 @@ namespace View.UI.Inventory
                 int populated = 0;
                 for (int i = 0; i < inv.Backpack.Length; i++)
                     if (inv.Backpack[i] != null) populated++;
-                if (populated == 0) continue;
+
 
                 var key = "loot:" + lootable.Id;
                 wanted.Add(key);
-                var panel = EnsureSubPanel(key, ResolveLootableTitle(lootable),
+                var title = ResolveLootableTitle(lootable);
+                if (!lootable.IsShop) title += $"    {populated} / {inv.Backpack.Length}";
+                var panel = EnsureSubPanel(key, title,
                     InventorySlotElement.SlotSource.Loot, lootable.Id);
                 panel.EnsureSlotCount(populated);
+                var search = lootable.IsShop ? null : SearchFor(inv.Backpack);
 
+                bool hasHidden = false;
                 int displayIdx = 0;
                 for (int i = 0; i < inv.Backpack.Length; i++)
                 {
@@ -514,10 +563,12 @@ namespace View.UI.Inventory
                     if (item == null) continue;
                     var slot = panel.Slots[displayIdx];
                     slot.RightIndex = i; // preserve original backpack index
-                    slot.Bind(InventorySlotRef.BackpackSlot(i), item, -1, registry);
+                    slot.Bind(InventorySlotRef.BackpackSlot(i), item, -1, registry, search);
+                    hasHidden |= slot.IsConcealed;
                     slot.SetShopPrice(lootable.IsShop ? ShopSystem.GetBuyPrice(lootable, item) : -1);
                     displayIdx++;
                 }
+                panel.TakeAllButton?.SetEnabled(!hasHidden);
             }
         }
 
@@ -561,9 +612,13 @@ namespace View.UI.Inventory
                 if (_iconRegistry != null) panel.SetIconRegistry(_iconRegistry);
                 _subPanels[key] = panel;
                 _subPanelsHost.Add(panel);
+                panel.SetSourceMeta(source, lootableId);
+                panel.SetCellSize(SourceCellSize);
+                if (source == InventorySlotElement.SlotSource.Stash)
+                    panel.AddStashControls(_filter.choices, () => SortItems(true));
+                else AddTakeAll(panel);
             }
             panel.SetTitle(title);
-            panel.SetSourceMeta(source, lootableId);
             return panel;
         }
 
@@ -610,6 +665,9 @@ namespace View.UI.Inventory
         {
             if (_root == null) return;
             _isVisible = false;
+            _station = null;
+            _stashTab = false;
+            _worldBlur?.SetVisible(false);
             _root.style.display = DisplayStyle.None;
         }
 
@@ -871,9 +929,14 @@ namespace View.UI.Inventory
                 return;
             }
             if (evt.button != 0) return;
-            if (slot.CurrentItem == null) return;
+            if (slot.CurrentItem == null)
+            {
+                ClearSelection();
+                return;
+            }
             if (_draggedSlot != null) return;
 
+            _splitHalf = evt.ctrlKey && InventorySystem.HalfStack(slot.CurrentItem) > 0;
             _draggedSlot       = slot;
             _dragPointerId     = evt.pointerId;
             _dragStartPanelPos = evt.position;
@@ -933,6 +996,8 @@ namespace View.UI.Inventory
                     OnClick = () => CtxUseMedicine(captured) });
             }
 
+            AddItemActions(slot, opts);
+
             // Weapon attachment editing — opens the modal editor anywhere (P2.2c).
             if (slot.CurrentItem != null && slot.CurrentItem.HasWeaponConfiguration)
             {
@@ -974,7 +1039,7 @@ namespace View.UI.Inventory
             else
                 opts.Add(new ContextMenuElement.Option {
                     Label = "Drop", Hotkey = "Del",
-                    OnClick = () => CtxDropPlayer(slot) });
+                    OnClick = () => ConfirmDrop(slot) });
 
             // Sell — only when a shop is in range. We show the actual sell price so
             // the player doesn't have to drag-and-guess. Picks the first in-range
@@ -1021,16 +1086,9 @@ namespace View.UI.Inventory
         {
             var state = App.Instance?.RaidSession?.RaidState;
             var player = state?.PlayerEntity;
-            if (state == null || player == null) return null;
-            float rangeSqr = LootSystem.LootRange * LootSystem.LootRange;
-            for (int i = 0; i < state.Lootables.Count; i++)
-            {
-                var l = state.Lootables[i];
-                if (!l.IsShop) continue;
-                if ((l.Position - player.Position).sqrMagnitude > rangeSqr) continue;
-                return l;
-            }
-            return null;
+            if (player == null || player.LootTargetId == EId.None) return null;
+            var target = LootSystem.GetLootable(state, player.LootTargetId);
+            return target != null && target.IsShop && IsLootableInRange(target.Id) ? target : null;
         }
 
         void CtxSellToShop(InventorySlotElement slot, LootableContainerState shop)
@@ -1103,7 +1161,7 @@ namespace View.UI.Inventory
         {
             var playerInv = App.Instance?.Player?.Inventory;
             var lootable  = ResolveLootable(slot.SourceLootableId);
-            if (playerInv == null || lootable == null) return false;
+            if (playerInv == null || lootable == null || !IsLootableInRange(slot.SourceLootableId)) return false;
             int free = playerInv.FindFreeBackpackSlot();
             if (free < 0) return false;
             var dst = InventorySlotRef.BackpackSlot(free);
@@ -1161,7 +1219,11 @@ namespace View.UI.Inventory
                 ApplyCompatHighlight(slot);
             }
 
+            _dragPosition = evt.position;
             UpdateGhostPosition(evt.position);
+            if (!_splitHalf && slot.Source == InventorySlotElement.SlotSource.Player && slot.SlotRef.Type == SlotType.Backpack)
+                HotbarOverlay.Instance?.PreviewBackpackDrop(Mouse.current?.position.ReadValue() ?? Vector2.zero,
+                    slot.SlotRef.Index);
             UpdateSlotHover(evt.position);
         }
 
@@ -1183,7 +1245,14 @@ namespace View.UI.Inventory
                 // Released without crossing the drag threshold — this was a click, and the second
                 // one inside the window is the quick-transfer gesture. Resolved here rather than on
                 // pointer-down because at press time a click is indistinguishable from a drag start.
-                RegisterClick(slot);
+                if (_splitHalf || evt.ctrlKey)
+                {
+                    _lastClickSlot = null;
+                    if (_splitHalf || InventorySystem.HalfStack(slot.CurrentItem) > 0)
+                        SplitHalf(slot, null);
+                    else QuickTransfer(slot);
+                }
+                else RegisterClick(slot);
             }
 
             _draggedSlot   = null;
@@ -1208,6 +1277,7 @@ namespace View.UI.Inventory
                 return;
             }
 
+            SelectItem(slot);
             _lastClickSlot = slot;
             _lastClickTime = now;
         }
@@ -1306,10 +1376,89 @@ namespace View.UI.Inventory
 
         // ── Drop / hover detection ────────────────────────────
 
+        InventoryState SplitLootInventory(EId id)
+        {
+            var loot = ResolveLootable(id);
+            return loot != null && !loot.IsShop && IsLootableInRange(id) ? loot.Inventory : null;
+        }
+
+        void SplitHalf(InventorySlotElement source, InventorySlotElement target, LootSubPanelElement panel = null)
+        {
+            var app = App.Instance;
+            var player = app?.Player;
+            var bag = player?.Inventory;
+            var item = source.CurrentItem;
+            int amount = InventorySystem.HalfStack(item);
+            if (bag == null || amount == 0 || source == target || target?.IsConcealed == true ||
+                (target != null && target.SlotRef.Type != SlotType.Backpack)) return;
+
+            InventoryState owner = null;
+            GroundItemState ground = null;
+            switch (source.Source)
+            {
+                case InventorySlotElement.SlotSource.Player:
+                    owner = bag;
+                    break;
+                case InventorySlotElement.SlotSource.Loot:
+                    owner = SplitLootInventory(source.SourceLootableId);
+                    if (owner == null) return;
+                    break;
+                case InventorySlotElement.SlotSource.Stash:
+                    if ((uint)source.RightIndex >= player.Stash.Count || player.Stash[source.RightIndex] != item) return;
+                    break;
+                case InventorySlotElement.SlotSource.Floor:
+                    if ((uint)source.RightIndex >= _floorItems.Count) return;
+                    ground = _floorItems[source.RightIndex];
+                    if (!ground.Id.Equals(item.Id) || ground.StackCount != item.StackCount) return;
+                    break;
+                default: return;
+            }
+            if (owner != null && owner.GetSlot(source.SlotRef) != item) return;
+
+            // Ctrl-click uses the opposite pane. Without a container, split locally.
+            if (target == null && panel == null && owner == bag && _page == "loot")
+                foreach (var candidate in _subPanels.Values)
+                    if (candidate.SlotSource == InventorySlotElement.SlotSource.Stash ||
+                        candidate.SlotSource == InventorySlotElement.SlotSource.Loot)
+                    {
+                        panel = candidate;
+                        break;
+                    }
+
+            var kind = target?.Source ?? panel?.SlotSource ?? InventorySlotElement.SlotSource.Player;
+            if (kind == InventorySlotElement.SlotSource.Floor ||
+                (ground != null && kind != InventorySlotElement.SlotSource.Player)) return;
+
+            bool moved;
+            if (ground != null)
+                moved = InventorySystem.TryTakeGroundHalf(app.RaidSession.RaidState, ground, bag,
+                    target?.SlotRef.Index ?? -1, app.AllocateEId);
+            else if (kind == InventorySlotElement.SlotSource.Stash)
+                moved = StashSystem.TrySplitToStash(player, item, owner, target?.RightIndex ?? -1, app.AllocateEId);
+            else
+            {
+                var destination = kind == InventorySlotElement.SlotSource.Loot
+                    ? SplitLootInventory(target?.SourceLootableId ?? panel.LootableId) : bag;
+                moved = InventorySystem.TrySplitToBackpack(item, owner, amount, destination,
+                    target?.SlotRef.Index ?? -1, app.AllocateEId);
+            }
+            if (!moved) return;
+            TooltipController.Instance?.Hide();
+            ClearSelection();
+            RefreshAll();
+        }
+
         void TryDropOnSlot(Vector2 panelPos)
         {
             if (_draggedSlot == null) return;
             var target = SlotUnder(panelPos);
+            if (target?.IsConcealed == true) return;
+            if (_splitHalf)
+            {
+                var panel = target == null ? FindSubPanelAt(panelPos) : null;
+                if (target != null || panel != null) SplitHalf(_draggedSlot, target, panel);
+                return;
+            }
 
             // Drop outside any slot → priority order:
             //  1. backpack→hotbar drag-bind (only when item is QuickSlotRules-assignable);
@@ -1414,7 +1563,7 @@ namespace View.UI.Inventory
                         return LootSystem.TryTransfer(playerInv, src.SlotRef, tgtLootable.Inventory, tgt.SlotRef);
                     }
                     case InventorySlotElement.SlotSource.Stash:
-                        return PushToStash(playerInv, src.SlotRef);
+                        return PushToStash(playerInv, src.SlotRef, tgt.RightIndex);
                     case InventorySlotElement.SlotSource.Floor:
                         return false; // floor cells are read-only as drop targets
                     default:
@@ -1445,7 +1594,11 @@ namespace View.UI.Inventory
                 }
             }
 
-            // Right → Right (only meaningful inside the SAME loot container — reorder).
+            if (src.Source == InventorySlotElement.SlotSource.Stash &&
+                tgt.Source == InventorySlotElement.SlotSource.Stash)
+                return StashSystem.TryMove(App.Instance.Player, src.RightIndex, tgt.RightIndex);
+
+            // Reorder within one loot container.
             if (src.Source == InventorySlotElement.SlotSource.Loot &&
                 tgt.Source == InventorySlotElement.SlotSource.Loot &&
                 src.SourceLootableId == tgt.SourceLootableId)
@@ -1467,7 +1620,7 @@ namespace View.UI.Inventory
         {
             var state  = App.Instance?.RaidSession?.RaidState;
             var player = state?.PlayerEntity;
-            if (state == null || player == null) return false;
+            if (player == null || player.LootTargetId != lootableId) return false;
             var lootable = LootSystem.GetLootable(state, lootableId);
             if (lootable == null) return false;
 
@@ -1491,6 +1644,7 @@ namespace View.UI.Inventory
 
         LootSubPanelElement FindSubPanelAt(Vector2 panelPos)
         {
+            if (_page != "loot") return null;
             foreach (var p in _subPanels.Values)
                 if (p.worldBound.Contains(panelPos)) return p;
             return null;
@@ -1539,8 +1693,19 @@ namespace View.UI.Inventory
         // mutations + event emission live у StashSystem / InventorySystem —
         // View contains no gameplay rules (docs/ai/CLAUDE.md).
 
-        static bool PushToStash(InventoryState playerInv, InventorySlotRef src) =>
-            StashSystem.TryDeposit(playerInv, App.Instance?.Player?.Stash, src);
+        static bool PushToStash(InventoryState playerInv, InventorySlotRef src, int destination = -1)
+        {
+            var player = App.Instance?.Player;
+            if (player == null) return false;
+            if (StashSystem.TryDeposit(playerInv, player.Stash, src, BuildingSystem.GetLevel(player, BuildingKind.Stash), destination))
+                return true;
+            if (StashSystem.IsFull(player))
+                NotificationOverlay.Instance?.Push(NotificationKind.Danger, "Storage", "Stash full",
+                    BuildingSystem.IsMaxLevel(player, BuildingKind.Stash)
+                        ? "Withdraw an item to free a slot."
+                        : "Free a slot or upgrade the stash.");
+            return false;
+        }
 
         static bool PullFromStash(int stashIndex, InventoryState playerInv, InventorySlotRef tgt) =>
             StashSystem.TryWithdraw(App.Instance?.Player?.Stash, stashIndex, playerInv, tgt);
@@ -1576,17 +1741,18 @@ namespace View.UI.Inventory
                 return;
             }
 
-            var session = App.Instance.RaidSession;
-            var state   = session?.RaidState;
-            var player  = state?.PlayerEntity;
-            if (session == null || state == null || player == null) return;
+            ConfirmDrop(_draggedSlot);
+        }
 
-            var dropPos = player.Position + player.FacingDirection * 1.5f;
-            if (InventorySystem.TryDrop(state, playerInv, _draggedSlot.SlotRef,
-                                        dropPos, session.ConsumeEvents()))
-            {
-                RefreshAll();
-            }
+        bool CanHitSlot(InventorySlotElement slot, Vector2 position)
+        {
+            if (!slot.worldBound.Contains(position)) return false;
+            if (slot.Source != InventorySlotElement.SlotSource.Player)
+                return _page == "loot" && slot.GetFirstAncestorOfType<ScrollView>()
+                    .contentViewport.worldBound.Contains(position);
+            return slot.Kind == InventorySlotElement.SlotKind.Equipment
+                ? _page == "bag"
+                : _page == "bag" || _page == "loot";
         }
 
         InventorySlotElement SlotUnder(Vector2 panelPos)
@@ -1594,7 +1760,7 @@ namespace View.UI.Inventory
             foreach (var s in EnumerateAllSlots())
             {
                 if (s.style.display == DisplayStyle.None) continue;
-                if (s.worldBound.Contains(panelPos)) return s;
+                if (CanHitSlot(s, panelPos)) return s;
             }
             return null;
         }
@@ -1606,7 +1772,7 @@ namespace View.UI.Inventory
             foreach (var s in EnumerateAllSlots())
             {
                 if (s.style.display == DisplayStyle.None) { s.SetDragOver(false, false); continue; }
-                bool over = s.worldBound.Contains(panelPos);
+                bool over = CanHitSlot(s, panelPos);
                 if (!over || s == _draggedSlot)
                 {
                     s.SetDragOver(false, false);
@@ -1618,6 +1784,7 @@ namespace View.UI.Inventory
 
         void ClearAllSlotHover()
         {
+            HotbarOverlay.Instance?.ClearBackpackPreview();
             foreach (var s in EnumerateAllSlots())
                 s.SetDragOver(false, false);
             ClearCompatHighlight(); // also drop the drag-time attachment highlight
@@ -1663,9 +1830,14 @@ namespace View.UI.Inventory
         // System call — this just decides green vs red highlight.
         bool CanDropOnTarget(InventorySlotElement target)
         {
-            if (target == null || _draggedSlot == null || target == _draggedSlot) return false;
+            if (target == null || target.IsConcealed || _draggedSlot == null || target == _draggedSlot) return false;
             var item = _draggedSlot.CurrentItem;
             if (item?.Definition == null) return false;
+
+            if (_splitHalf && (target.SlotRef.Type != SlotType.Backpack ||
+                (target.CurrentItem != null && !InventorySystem.SameStackType(item, target.CurrentItem)))) return false;
+            if (InventorySystem.SameStackType(item, target.CurrentItem) &&
+                target.CurrentItem.StackCount >= item.Definition.MaxStackSize) return false;
 
             // Attachment install (either direction — mod→weapon or weapon→mod), player→player.
             // Valid even though a mod's AllowedSlots is Backpack (not the weapon slot type), so
@@ -1677,6 +1849,17 @@ namespace View.UI.Inventory
 
             var src = _draggedSlot;
             var tgtSlotType = target.SlotRef.ToItemSlotType();
+
+            if (target.Source == InventorySlotElement.SlotSource.Stash)
+            {
+                var player = App.Instance.Player;
+                if (target.RightIndex >= StashSystem.Capacity(player)) return false;
+                if (src.Source == InventorySlotElement.SlotSource.Stash) return true;
+                if (src.Source != InventorySlotElement.SlotSource.Player) return false;
+                if (target.CurrentItem == null) return !StashSystem.IsFull(player);
+                var def = target.CurrentItem.Definition;
+                return def != null && (def.AllowedSlots & src.SlotRef.ToItemSlotType()) != 0;
+            }
 
             // Floor cells are read-only as drop targets.
             if (target.Source == InventorySlotElement.SlotSource.Floor) return false;
@@ -1710,8 +1893,7 @@ namespace View.UI.Inventory
             }
 
             // Cross-source (player ↔ right):
-            // Loot allows swap (TryTransfer handles it); Stash player→stash always OK,
-            // stash→player only if target empty; Floor → player only if target empty.
+            // Loot permits swaps. Floor items need an empty player slot.
             if (target.Source == InventorySlotElement.SlotSource.Loot ||
                 src.Source    == InventorySlotElement.SlotSource.Loot)
             {
@@ -1728,12 +1910,8 @@ namespace View.UI.Inventory
                     && (tgtItem.Definition.AllowedSlots & srcSlotType) != 0;
             }
 
-            // Stash / Floor: target slot must be empty when dropping player-side.
-            if (tgtPlayer)
-                return App.Instance?.Player?.Inventory?.GetSlot(target.SlotRef) == null;
-
-            // Player → Stash: append behaviour, always valid as long as type accepts.
-            return target.Source == InventorySlotElement.SlotSource.Stash;
+            return tgtPlayer && (src.Source == InventorySlotElement.SlotSource.Stash ||
+                App.Instance?.Player?.Inventory?.GetSlot(target.SlotRef) == null);
         }
 
         // ── Ghost ─────────────────────────────────────────────
@@ -1741,30 +1919,22 @@ namespace View.UI.Inventory
         void CreateGhost(InventorySlotElement source)
         {
             DestroyGhost();
-            _dragGhost = new VisualElement { pickingMode = PickingMode.Ignore };
-            _dragGhost.AddToClassList("inv-slot");
-            _dragGhost.AddToClassList(source.Kind == InventorySlotElement.SlotKind.Backpack
-                ? "inv-slot--bp" : "inv-slot--eq");
-            _dragGhost.AddToClassList("inv-drag-ghost");
-
-            var registry = App.Instance?.CoreDefinitions;
-            var name = new Label(WeaponDisplayName.For(source.CurrentItem, registry));
-            name.AddToClassList("inv-slot__name");
-            name.pickingMode = PickingMode.Ignore;
-            _dragGhost.Add(name);
-
+            _dragGhost = source.CreateDragGhost();
+            if (_splitHalf)
+            {
+                var count = new Label(InventorySystem.HalfStack(source.CurrentItem).ToString())
+                    { pickingMode = PickingMode.Ignore };
+                count.AddToClassList("half-count");
+                _dragGhost.Add(count);
+            }
             _root.Add(_dragGhost);
         }
 
         void UpdateGhostPosition(Vector2 panelPos)
         {
             if (_dragGhost == null) return;
-            float w = _dragGhost.resolvedStyle.width;
-            float h = _dragGhost.resolvedStyle.height;
-            if (w <= 0f) w = 130f;
-            if (h <= 0f) h = 130f;
-            _dragGhost.style.left = panelPos.x - w * 0.5f;
-            _dragGhost.style.top  = panelPos.y - h * 0.5f;
+            _dragGhost.style.left = panelPos.x;
+            _dragGhost.style.top = panelPos.y;
         }
 
         void DestroyGhost()

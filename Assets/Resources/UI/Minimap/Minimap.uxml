@@ -1,4 +1,5 @@
 <ui:UXML xmlns:ui="UnityEngine.UIElements" editor-extension-mode="False">
+    <Style src="../Atomic/Windows.uss"/>
     <Style src="Minimap.uss"/>
     <ui:VisualElement name="root" class="root" picking-mode="Ignore">
         <ui:VisualElement name="frame" class="frame" picking-mode="Ignore">
@@ -6,8 +7,11 @@
                 <ui:VisualElement name="surface" class="surface" picking-mode="Ignore"/>
                 <ui:VisualElement name="markerLayer" class="marker-layer" picking-mode="Ignore"/>
             </ui:VisualElement>
+            <ui:VisualElement class="map-rim" picking-mode="Ignore"/>
             <ui:VisualElement name="hint" class="hint" picking-mode="Ignore">
-                <ui:Label text="M — expand" class="hint-text"/>
+                <ui:Label text="M" class="map-key" picking-mode="Ignore"/>
+                <ui:Label text="+ Wheel" class="hint-text" picking-mode="Ignore"/>
+                <ui:Label name="zoom" text="3×" class="map-zoom" picking-mode="Ignore"/>
             </ui:VisualElement>
         </ui:VisualElement>
     </ui:VisualElement>

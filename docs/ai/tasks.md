@@ -354,8 +354,8 @@ NPC marker, умови здачі, вимоги Builder, спосіб зібра
 | M3.2 | Баланс spawn/loot/extract | ⬜ queued | M | Обидві бойові мапи мають перевірену щільність ботів, loot tiers, ризик і розташування виходів. |
 | M3.3 | Економіка | 🔄 active | M | У HideoutScene_V3 додано торговців зброєю та бронею. Залишаються buy-back, баланс цін та material sinks. |
 | M3.4 | Наскрізний quest arc | 🔄 active | M | Квести ведуть гравця від онбордингу через основні системи до довшої цілі. Quest framework і стартовий контент уже є. |
-| M3.5 | Повне покриття іконками | 🔄 active | M | Усі player-facing items мають читабельні іконки та mapping у чинному registry/atlas. Pipeline уже працює, покриття неповне. |
-| M4.1 | UI і Settings pass | 🔄 active | S–M | `DeployUI` перенесено з IMGUI, settings завершені включно з audio sliders, building UX не показує placeholder-потоків. |
+| M3.5 | Повне покриття іконками | 🔄 active | M | Усі player-facing items мають читабельні іконки та mapping у чинному registry/atlas. Додано модульні іконки Atomic для матеріалів і деталей зброї. Покриття registry ще неповне. |
+| M4.1 | UI і Settings pass | 🔄 active | S–M | `DeployUI` перенесено з IMGUI, settings завершені включно з audio sliders, building UX не показує placeholder-потоків. Atomic Minimal інтегровано в інвентар і HUD. Перевірено HideoutScene_V3, рейдовий обшук потребує окремої перевірки. |
 | M4.2 | Meta-loop tests | ⬜ queued | M | Покриті extraction, shop, craft, building, quest, save/load та повний raid outcome flow. |
 | M4.3 | Save versioning і міграції | ⬜ queued | S | Save має schema version, контрольовані міграції та тести сумісності старих даних. |
 | M4.4 | Balance pass | 🔄 active | L | Плейтестом зведені weapon/armor/loot/economy/difficulty/progression values; немає очевидної домінантної стратегії або soft-lock. |

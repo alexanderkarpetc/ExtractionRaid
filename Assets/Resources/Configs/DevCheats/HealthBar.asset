@@ -16,6 +16,7 @@ MonoBehaviour:
   HBarHeight: 0.181
   HBarOffsetY: 2.4
   HBarBorderSize: 0.1182
+  HBarShowNumericHp: 0
   HBarTrailDelay: 0.25
   HBarTrailSpeed: 2
   HBarFlashDuration: 0.62

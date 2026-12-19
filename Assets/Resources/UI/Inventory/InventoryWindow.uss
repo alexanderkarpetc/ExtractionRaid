@@ -1,331 +1,225 @@
-/* Inventory modal — Tier A. All shared values pull from _tokens.uss via var(--*).
- * Mirrors WeaponBuilderWindow.uss patterns (header/body, modal chrome).
- *
- * Layout (Stage 3 polish):
- *   - Main window left-anchored, holds only the player pane.
- *   - Floating sub-panels stack to the right of the window — one per nearby
- *     lootable / corpse / floor inventory / hideout stash (matches legacy
- *     uGUI multi-container layout).
- *
- * See docs/ai/ui-styling.md for the token catalogue + naming rules. */
-
+/* Atomic Minimal. PanelSettings uses 1920x1080, the source stage is 1600x900. */
 .inv-backdrop {
-    position: absolute;
-    left: 0;
-    right: 0;
-    top: 0;
-    bottom: 0;
-    /* Fully transparent — інвентар без full-screen dim'у; game world видно
-     * everywhere except where inv-window/sub-panels overlap. Builder теж
-     * transparent (wb-backdrop) for parity. Token --color-modal-backdrop
-     * лишається у _tokens.uss для future modals, що захочуть dim. */
-    background-color: rgba(0, 0, 0, 0);
-    align-items: flex-start;
-    justify-content: flex-start;
-    /* All four paddings shared з Builder через токени. Edge-gap забезпечує
-     * симетричний зазор з обох сторін екрану + центр (1920 = gap×3 +
-     * inv + builder). Vertical clear'ять HUD top + hotbar bottom. */
-    padding-left: var(--space-modal-edge-gap);
-    padding-top: var(--space-modal-clear-top);
-    padding-bottom: var(--space-modal-clear-bottom);
+    position: absolute; left: 0; right: 0; top: 0; bottom: 0;
+    align-items: center; justify-content: center;
+    background-color: rgba(8,14,15,0.05);
 }
-
-.inv-inner {
-    flex-direction: row;
-    align-items: stretch;
-    flex-grow: 1;
-    /* Fade in/out — clas `.inv-fading` driven from C# в Open/Close.
-     * Matches WeaponBuilderWindow.fadeDuration (160ms у коді з 10ms safety
-     * над css transition). */
-    opacity: 1;
-    transition-property: opacity;
-    transition-duration: 0.15s;
-    transition-timing-function: ease-out;
+.inv-backdrop.builder { align-items: flex-start; padding-left: var(--space-modal-edge-gap); background-color: transparent; }
+.inv-inner { transition-property: opacity; transition-duration: 0.15s; }
+.inv-fading { opacity: 0; }
+.inv-window, #detail, .inv-ctx-menu {
+    width: 670px; background-image: url("../Atomic/Surfaces/Graphite.png"); -unity-background-image-tint-color: rgba(255,255,255,0.96);
+    border-radius: 25px;
+    color: var(--atomic-cream); font-size: 20px;
 }
-
-.inv-fading {
-    opacity: 0;
+.inv-window > Label, #detail Label { margin: 0; padding: 0; }
+.inv-inner Button {
+    margin: 0; padding: 4px 9px; border-radius: 8px; border-width: 1px;
+    border-color: var(--atomic-line); background-color: rgba(65,85,72,0.42);
+    color: var(--atomic-cream); font-size: 20px; transition-property: background-color, border-color; transition-duration: 0.1s;
 }
-
-.inv-window {
-    /* Player-pane-only modal. Width tuned tight до 5×backpack grid:
-     *   5×102 + 4×9 gap = 546 content
-     *   + pane padding 24 + pane border 2 = 572 pane outer
-     *   + body padding 24 = 596 body outer
-     *   + window border 4 = 600 window, плюс 4px buffer = 604.
-     * Vertical size is governed by inv-inner's stretch (фіксована ширина,
-     * висота тягнеться по доступному простору між top/bottom paddings). */
-    width: 604px;
-    flex-shrink: 0;
-    background-color: var(--color-modal-window-bg);
-    border-color: var(--color-border);
-    border-width: var(--border-window);
-    border-radius: var(--radius-window);
-    padding: 0;
+.inv-inner Button:hover, .inv-ctx-menu__btn:hover { background-color: #425a49; border-color: var(--atomic-mint); }
+.inv-inner Button:active { background-color: #263c32; }
+.inv-header { height: 77px; padding: 12px 20px 6px 20px; }
+.atom {
+    width: 50px; height: 50px; border-width: 1px; border-radius: 25px;
+    border-color: var(--atomic-line); background-image: url("../Atomic/atom.png");
+    background-size: 80% 80%; background-position: center; background-repeat: no-repeat; background-color: #364234;
 }
-
-/* ── Header ─────────────────────────────────────────── */
-
-.inv-header {
-    flex-direction: row;
-    align-items: center;
-    justify-content: space-between;
-    /* flex-shrink: 0 — header не стискається коли body має багато контенту. */
-    flex-shrink: 0;
-    /* Longhand — Unity USS shorthand `padding` with var() refs not
-     * reliably resolved, тож розписуємо per-axis. Compact y-padding для
-     * shared header look. */
-    padding-top: var(--space-header-pad-y);
-    padding-right: var(--space-modal-pad-x);
-    padding-bottom: var(--space-header-pad-y);
-    padding-left: var(--space-modal-pad-x);
-    border-bottom-width: var(--border-window);
-    border-bottom-color: var(--color-border-inset);
-    background-color: var(--color-modal-header-bg);
+.inv-header .inv-title { font-size: 44px; -unity-font-definition: url("../../Fonts/Atomic/BarlowCondensed-BoldItalic.ttf"); -unity-font-style: normal; margin-left: 14px; flex-grow: 1; }
+.inv-credits { color: var(--atomic-gold); font-size: 28px; -unity-font-definition: url("../../Fonts/Oswald/static/Oswald-Medium.ttf"); }
+.inv-header .inv-close-btn {
+    margin-left: 10px; width: 36px; height: 40px; background-color: transparent;
+    border-width: 0; font-size: 32px; padding: 0;
 }
-
-.inv-title {
-    font-size: var(--font-window-title);
-    color: var(--color-text-title);
-    -unity-font-style: bold;
+.tabs { justify-content: center; height: 69px; padding-bottom: 8px;  }
+.tabs .tab { margin: 0 4px; height: 52px; min-width: 158px; flex-direction: row; align-items: center; justify-content: center; padding: 0 14px; }
+.inv-body { flex-direction: row; padding: 18px 18px 19px 20px; }
+#side { width: 227px; padding-right: 31px; border-right-width: 1px; border-right-color: var(--atomic-line); }
+#equipmentRow { flex-direction: row; flex-wrap: wrap; width: 195px; }
+.unit { margin-right: 8px; margin-bottom: 9px; }
+.unit Label.caption { font-size: 17px; color: var(--atomic-muted); margin: 0 0 4px 2px; }
+.stats { margin-top: auto; margin-right: 8px; }
+#bag { margin-left: 13px; width: 388px; }
+.bag-head { height: 35px; margin-bottom: 10px; padding-right: 8px; }
+.bag-head .section, .bag-head #count, .inv-subpanel .inv-subpanel__title {
+    border-left-width: 4px; border-left-color: var(--atomic-mint); padding-left: 9px;
+    font-size: 29px; -unity-font-style: normal; -unity-font-definition: url("../../Fonts/Atomic/BarlowCondensed-SemiBold.ttf");
 }
-
-.inv-credits {
-    margin-left: 16px;
-    margin-right: auto;
-    font-size: 18px;
-    color: rgb(255, 215, 90);
-    -unity-font-style: bold;
+.bag-head .section, .bag-head #count { height: 35px; -unity-text-align: middle-left; }
+.bag-head #count { border-left-width: 0; padding-left: 0; margin-left: 12px; margin-right: auto; color: var(--atomic-muted); }
+.item-filter { width: 165px; margin: 0; }
+.item-filter .unity-base-field__input { background-color: #293c39; border-radius: 6px; border-width: 0; height: 34px; color: var(--atomic-cream); }
+.item-filter .unity-text-element { color: var(--atomic-cream); font-size: 24px; }
+.inv-inner .item-sort { width: 35px; height: 34px; margin-left: 5px; background-image: url("../Atomic/sort.png"); background-size: 70% 70%; background-repeat: no-repeat; background-position: center; }
+#backpackGrid, .inv-subpanel__grid { width: 100%; flex-direction: row; flex-wrap: wrap; flex-shrink: 0; }
+.inv-drag-ghost .half-count { position: absolute; bottom: 2px; right: 5px; font-size: 25px; color: var(--atomic-cream); text-shadow: 1px 1px 2px #0a100a; }
+.foot { height: 48px;  justify-content: space-between; padding: 0 20px; font-size: 19px; color: var(--atomic-muted); }
+.portrait, .wire, #recipes, #subPanels, #detail { display: none; }
+/* Keep the live equipment slots alongside the bag. Builder uses the compact grid. */
+.bag #side { padding-right: 18px; }
+.bag #equipmentRow { width: 100%; height: 455px; flex-grow: 1; }
+.bag .portrait {
+    display: flex; position: absolute; width: 100%; height: 69%; top: 15.5%;
+    background-image: url("../Atomic/cat.png"); -unity-background-scale-mode: scale-to-fit;
 }
+.bag .wire { display: flex; position: absolute; background-color: var(--atomic-line); height: 2px; left: 112px; width: 44px; }
+.bag .upper { top: 121px; }
+.bag .lower { bottom: 106px; left: 120px; width: 34px; }
+.bag .right { left: auto; right: 112px; }
+.bag .lower.right { right: 120px; }
+.bag .unit { position: absolute; margin: 0; }
+.bag .unit .caption { font-size: 21px; margin-bottom: 6px; }
+.bag .unit .inv-slot { width: 96px; height: 96px; }
+.bag .weapon .inv-slot { width: 120px; height: 96px; }
+.bag .helmet { top: 42px; left: 16px; }
+.bag .armor { top: 42px; right: 16px; }
+.bag .primary-gun { bottom: 58px; left: 0; }
+.bag .secondary-gun { bottom: 58px; right: 0; }
+.bag .stats { flex-direction: row-reverse;  padding-top: 12px; }
+.bag .vital { height: 35px; }
+.bag .track { height: 18px; }
+.bag .glyph { width: 23px; height: 23px; }
+.builder .bag #side { padding-right: 30px; }
+.builder .bag #equipmentRow { height: auto; flex-grow: 0; }
+.builder .bag .unit { position: relative; left: auto; top: auto; right: auto; bottom: auto; margin: 0 8px 10px 0; }
+.builder .bag .unit .caption { font-size: 14px; }
+.builder .bag .portrait, .builder .bag .wire { display: none; }
+.builder .bag .stats { flex-direction: column; }
+.craft #bag, .craft #side, .loot #side { display: none; }
+.station .tabs { display: none; }
+.loot #subPanels, .craft #recipes { display: flex; }
+#subPanels { border-right-width: 1px; border-right-color: var(--atomic-line); padding-right: 13px; }
+.inv-subpanel { flex-shrink: 1; margin-bottom: 10px; min-height: 0; }
+.inv-subpanel .inv-subpanel__title { margin-bottom: 13px; margin-top: 4px; }
+.inv-subpanel__scroll, #actions { flex-shrink: 1; min-height: 0; }
+.inv-subpanel .primary { align-self: flex-end; margin-top: 5px; }
+#recipes { width: 100%; min-height: 0; }
+.recipe { flex-direction: row; align-items: center; background-color: #23302f; border-radius: 10px; padding: 14px; margin: 0 10px 10px 0; }
+.recipe .picture { width: 85px; height: 68px; margin-right: 15px; -unity-background-scale-mode: scale-to-fit; }
+.recipe .copy { flex-grow: 1; flex-basis: 0; margin-right: 12px; }
+.recipe .ingredients, #info { white-space: normal; font-size: 20px; color: var(--atomic-muted); margin-top: 6px; }
+.recipe .name, #itemTitle { font-size: 23px; -unity-font-style: bold; white-space: normal; }
+#detail { position: absolute; left: 100%; margin-left: 12px; width: 270px; max-height: 100%; padding: 15px; border-radius: 16px; }
+#detail.visible { display: flex; }
+#preview { height: 120px; -unity-background-scale-mode: scale-to-fit; background-color: #253433; border-radius: 9px; margin-bottom: 10px; }
+#dismiss { position: absolute; top: 18px; right: 18px; font-size: 23px; background-color: #203424; }
+#actions { margin-top: 12px; max-height: 330px; }
+#actions Button { margin-bottom: 5px; min-height: 39px; }
+.inv-ctx-menu { position: absolute; width: auto; min-width: 190px; border-radius: 10px; padding: 5px; }
+.inv-ctx-menu__btn { background-color: transparent; border-width: 0; flex-direction: row; padding: 5px 12px; margin: 0; }
+.inv-ctx-menu__label { flex-grow: 1; color: var(--atomic-cream); }
+.inv-ctx-menu__hotkey { color: var(--atomic-muted); margin-left: 14px; }
 
-.inv-close-btn {
-    width: var(--size-header-close-btn);
-    height: var(--size-header-close-btn);
-    background-color: transparent;
-    border-width: 0;
-    color: var(--color-text-button-cancel);
-    font-size: 36px;
-    -unity-font-style: bold;
-    padding: 0;
+.quests #side, .quests #bag { display: none; }
+.quests #recipes { display: flex; }
+.quests .recipe { padding: 20px; flex-shrink: 0; }
+.quests .recipe .name { font-size: 33px; -unity-font-definition: url("../../Fonts/Atomic/BarlowCondensed-SemiBold.ttf"); -unity-font-style: normal; }
+.quests .recipe .ingredients { font-size: 28px; color: #ded9c8; margin-top: 10px; }
+.quests .recipe > .objective { font-size: 23px; align-self: flex-start; }
+.quests #recipes { font-size: 26px; }
+.recipe .objective { font-size: 26px; color: var(--atomic-mint); margin-top: 8px; white-space: normal; }
+.recipe .journal { width: 55px; height: 55px; margin-right: 20px; }
+.inv-window .unity-scroller--vertical, #detail .unity-scroller--vertical { width: 10px; background-color: transparent; }
+.inv-inner .unity-scroller--vertical .unity-scroller__low-button, .inv-inner .unity-scroller--vertical .unity-scroller__high-button { display: none; }
+.inv-inner .unity-scroller--vertical .unity-base-slider__tracker { background-color: transparent; border-width: 0; }
+.inv-inner .unity-scroller--vertical #unity-dragger { background-color: #667d69; border-width: 0; width: 7px; border-radius: 4px; }
+.inv-inner .primary:disabled { opacity: 0.5; }
+#actions .unity-slider-int { height: 35px; }
+.inv-header .inv-close-btn:hover { background-color: #405645; }
+.inv-body .inv-slot .inv-slot__footer { justify-content: flex-end; }
+.inv-slot .inv-slot__footer .inv-slot__resource { -unity-text-align: middle-right; }
+.inv-body .inv-slot .inv-slot__resource { margin-left: auto; }
+.inv-inner .inv-slot__rarity-tl { border-left-width: 0; border-top-width: 3px; border-radius: 2px; width: 16px; opacity: 0.65; }
+.inv-inner .inv-slot__rarity-br { border-right-width: 0; border-bottom-width: 3px; border-radius: 2px; width: 16px; opacity: 0.65; }
+
+.item-filter .unity-base-popup-field__input { padding: 0 6px; margin: 0; }
+.item-filter .unity-base-popup-field__text { margin: 0; padding: 0; height: 34px; -unity-text-align: middle-left; flex-grow: 1; }
+.item-filter .unity-base-popup-field__arrow { margin: 0; -unity-background-image-tint-color: var(--atomic-cream); }
+.stash-head { height: 35px; margin-bottom: 10px; padding-right: 8px; flex-shrink: 0; }
+.stash-head .inv-subpanel__title { margin: 0 auto 0 0; height: 35px; -unity-text-align: middle-left; }
+#actions .unity-text-field__input, #actions .unity-base-text-field__input { background-color: #23362d; color: var(--atomic-cream); border-color: var(--atomic-line); }
+#actions .unity-base-slider__tracker { background-color: #476052; }
+#actions .unity-base-slider__dragger { background-color: var(--atomic-mint); }
+#actions .danger { color: #ffbb99; border-color: #bc7559; }
+.inv-body .inv-subpanel__title { margin-left: 0; }
+.inv-body .inv-slot:hover { border-color: #bed9ba; }
+.foot Label, .vitals Label, .unit .caption, .bag-head Label { margin: 0; padding: 0; }
+
+#preferences {
+    display: none; position: absolute; right: 100%; margin-right: 12px; width: 280px;
+    padding: 16px; border-radius: 16px; border-color: var(--atomic-border); border-width: 1px;
+    background-image: url("../Atomic/Surfaces/Graphite.png"); color: var(--atomic-cream); font-size: 20px;
 }
+#preferences.visible { display: flex; }
+#preferences .name { font-size: 23px; -unity-font-style: bold; margin-bottom: 12px; }
+#preferences .row { margin-top: 14px; justify-content: space-between; }
+#preferences .unity-base-field { margin: 4px 0 10px 0; }
+#preferences .unity-base-slider__dragger { background-color: var(--atomic-mint); }
+#preferencesBtn { border-radius: 25px; border-width: 1px; }
+#preferencesBtn:hover { border-color: var(--atomic-mint); }
+#equipmentRow.original .portrait { background-image: url("../Atomic/realcat.png"); }
+#preferences .unity-toggle__text { color: var(--atomic-cream); }
+#side .stats { min-height: 105px; }
 
-.inv-close-btn:hover {
-    background-color: var(--color-btn-cancel-bg);
-    border-radius: var(--radius-inset);
+#preferences .unity-toggle__checkmark { border-width: 1px; border-radius: 4px; border-color: var(--atomic-border); background-color: #34483e; }
+#preferences .unity-toggle:checked .unity-toggle__checkmark { background-color: var(--atomic-mint); }
+#preferences .unity-base-slider__tracker { background-color: #58745f; }
+#preferences .unity-toggle__text { margin-left: 8px; }
+#preferences .unity-toggle__input { background-color: transparent; }
+.inv-subpanel .inv-subpanel__title { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+.inv-window, #detail, #preferences, .inv-ctx-menu {
+    -unity-slice-top: 34; -unity-slice-right: 34; -unity-slice-bottom: 34; -unity-slice-left: 34;
+    -unity-font-definition: url("../../Fonts/Atomic/RobotoCondensed-Medium.ttf");
+    -unity-font-style: normal;
 }
-
-/* ── Body (single player pane) ──────────────────────── */
-
-.inv-body {
-    flex-direction: column;
-    /* Tighter padding than the canonical modal token — інвентар компактний,
-     * 14/12 economises horizontal room for the 5-column backpack grid
-     * (Builder side-by-side fits cleanly без overlap'у). */
-    padding: 14px 12px;
-    flex-grow: 1;
-    flex-shrink: 1;
+.panel-shadow {
+    position: absolute; left: -48px; right: -48px; top: -48px; bottom: -48px;
+    background-image: url("../Atomic/Surfaces/Shadow.png"); -unity-slice-top: 80; -unity-slice-right: 80; -unity-slice-bottom: 80; -unity-slice-left: 80;
 }
-
-.inv-pane {
-    padding: 12px;
-    background-color: var(--color-modal-pane-bg);
-    border-color: var(--color-border-inset);
-    border-width: var(--border-inset);
-    border-radius: var(--radius-inset);
+.rule { position: absolute; opacity: 0.52; height: 2px; left: 0; right: 0; top: 0; background-image: url("../Atomic/Surfaces/Rule.png"); }
+.inv-inner Button, .inv-ctx-menu Button {
+    -unity-font-definition: url("../../Fonts/Atomic/RobotoCondensed-Medium.ttf");
+    -unity-font-style: normal;
+    transition-property: scale, translate, -unity-background-image-tint-color, border-color;
+    transition-duration: 0.12s;
 }
-
-.inv-pane--player {
-    flex-grow: 1;
+.inv-inner .tab, .inv-inner .primary, #actions Button {
+    border-width: 0; background-color: transparent; border-radius: 14px;
+    background-image: url("../Atomic/Surfaces/Rest.png"); -unity-slice-top: 17; -unity-slice-right: 17; -unity-slice-bottom: 17; -unity-slice-left: 17;
+    font-size: 24px; overflow: visible;
 }
+.inv-inner .tab:hover { background-image: url("../Atomic/Surfaces/Over.png"); translate: 0 -2px; }
+/* ScrollView includes transformed child bounds in its scroll range. */
+#actions Button:hover { background-image: url("../Atomic/Surfaces/Over.png"); }
+#actions Button.primary:hover { -unity-background-image-tint-color: #c3fff0; }
 
-.inv-section-heading {
-    font-size: var(--font-section-heading);
-    -unity-font-style: bold;
-    color: var(--color-section-heading);
-    margin-bottom: 8px;
+.inv-inner .tab.chosen, .inv-inner .primary, #actions Button.primary { background-image: url("../Atomic/Surfaces/Lit.png"); }
+.tab-halo {
+    display: none; position: absolute; left: -13px; right: -13px; top: -13px; bottom: -13px;
+    background-image: url("../Atomic/Surfaces/Halo.png"); -unity-slice-top: 30; -unity-slice-right: 30; -unity-slice-bottom: 30; -unity-slice-left: 30;
 }
-
-.inv-placeholder {
-    font-size: var(--font-empty-placeholder);
-    color: var(--color-text-empty);
-    -unity-text-align: middle-center;
-    -unity-font-style: italic;
+.chosen .tab-halo { display: flex; }
+#actions Button:active, #actions Button.primary:active { background-image: url("../Atomic/Surfaces/Down.png"); }
+.inv-inner .tab:active, .inv-subpanel .primary:active {
+    scale: 0.96 0.96; translate: 0 2px; background-image: url("../Atomic/Surfaces/Down.png");
 }
-
-/* ── Equipment row ──────────────────────────────────── */
-
-.inv-equipment-row {
-    flex-direction: row;
-    margin-bottom: 16px;
+.chosen:active .tab-halo { display: none; }
+.bag .vital Label { width: 100px; font-size: 21px; }
+.aura, .contact, .paws, .lamp, .device {
+    display: none; position: absolute; background-image: url("../Atomic/Surfaces/Falloff.png");
 }
+.bag .aura, .bag .contact, .bag .paws, .bag .lamp, .bag .device { display: flex; }
+.aura { left: 13%; top: 0; width: 74%; height: 100%; -unity-background-image-tint-color: rgba(116,205,185,0.16); }
+.contact { left: 22%; bottom: 7%; width: 56%; height: 15%; -unity-background-image-tint-color: rgba(0,0,0,0.8); }
+.paws { left: 31%; bottom: 12%; width: 38%; height: 6%; -unity-background-image-tint-color: #000000; }
+.lamp { left: 51%; top: 15%; width: 16%; height: 20%; -unity-background-image-tint-color: rgba(255,143,31,0.31); }
+.device { left: 55%; top: 37%; width: 15%; height: 18%; -unity-background-image-tint-color: rgba(85,248,225,0.25); }
+.builder .bag .aura, .builder .bag .contact, .builder .bag .paws, .builder .bag .lamp, .builder .bag .device,
+#equipmentRow.original .lamp, #equipmentRow.original .device { display: none; }
 
-/* ── Backpack grid ──────────────────────────────────── */
-
-.inv-backpack-grid {
-    flex-direction: row;
-    flex-wrap: wrap;
-}
-
-/* ── Slot visuals ──────────────────────────────────────
- * `.inv-slot*` + `.inv-drag-ghost` rules live in `_inv-slot.uss` (imported
- * via Style src) — shared verbatim with the hotbar. When tweaking slot
- * sizing/colors/ghost styling, edit `_inv-slot.uss`; both surfaces update.
- */
-
-/* ── Floating sub-panels (loot / floor / stash) ─────── */
-
-.inv-subpanels {
-    flex-direction: column;
-    margin-left: 12px;
-    /* Full height of the stretched .inv-inner so stacked sub-panels (trade +
-     * floor) can shrink into the available space instead of running off the
-     * bottom of the screen. Panels stay content-sized up to their max-height,
-     * and justify-content defaults to flex-start, so a single panel still hugs
-     * the top exactly as before. */
-    align-self: stretch;
-    justify-content: flex-start;
-}
-
-.inv-subpanel {
-    margin-bottom: 10px;
-    padding: 12px;
-    background-color: var(--color-modal-window-bg);
-    border-color: var(--color-border);
-    border-width: var(--border-window);
-    border-radius: var(--radius-window);
-    /* Width = grid (666, see .inv-subpanel__grid) + 12 scroller gutter
-     * + 24 padding + 4 border. The old 685px left no room for the vertical
-     * scroller, so the 6-column grid silently wrapped to 5 while the C#-applied
-     * `.inv-slot--row-end` still zeroed every 6th cell's gap — that's what made
-     * the columns look glued together. Fixed width keeps layout stable between
-     * trades even when stock is smaller. */
-    width: 706px;
-    flex-shrink: 1;
-}
-
-.inv-subpanel__title {
-    font-size: var(--font-section-heading);
-    -unity-font-style: bold;
-    color: var(--color-section-heading);
-    margin-bottom: 8px;
-    flex-shrink: 0;
-}
-
-.inv-subpanel__scroll {
-    flex-grow: 1;
-    flex-shrink: 1;
-    /* Exactly 4 rows of cells (4 × 102 + 4 × 7 bottom margins = 436) so the
-     * viewport never cuts a row in half. min-height: 0 lets the panel compress
-     * below that when several sub-panels stack. */
-    max-height: 436px;
-    min-height: 0;
-}
-
-.inv-subpanel__grid {
-    flex-direction: row;
-    flex-wrap: wrap;
-    /* 6 × (102 cell + 9 right margin) — wrapping is measured against this
-     * explicit width, not against the scroller-dependent viewport, so the
-     * column count never flips when the scrollbar appears. */
-    width: 666px;
-    flex-shrink: 0;
-}
-
-/* ── Sub-panel scrollbar (thin, themed) ─────────────────
- * Unity's stock ScrollView scroller is a wide track with up/down arrow buttons
- * and a chunky grey dragger. Same treatment as ControlsOverlay / NotesWindow. */
-
-.inv-subpanel__scroll .unity-scroller--vertical {
-    width: 10px;
-    background-color: rgba(0, 0, 0, 0);
-    border-left-width: 0;
-    border-right-width: 0;
-    border-top-width: 0;
-    border-bottom-width: 0;
-    margin-left: 2px;
-}
-
-/* Drop the up/down arrow buttons entirely. */
-.inv-subpanel__scroll .unity-scroller--vertical .unity-scroller__low-button,
-.inv-subpanel__scroll .unity-scroller--vertical .unity-scroller__high-button {
-    display: none;
-}
-
-/* The slider fills the full height now that the buttons are gone. */
-.inv-subpanel__scroll .unity-scroller--vertical .unity-base-slider--vertical {
-    margin-top: 0;
-    margin-bottom: 0;
-}
-
-/* Transparent track. */
-.inv-subpanel__scroll .unity-scroller--vertical .unity-base-slider__tracker {
-    background-color: rgba(0, 0, 0, 0);
-    border-left-width: 0;
-    border-right-width: 0;
-    border-top-width: 0;
-    border-bottom-width: 0;
-}
-
-/* Rounded thumb, tinted with the section-heading accent. */
-.inv-subpanel__scroll .unity-scroller--vertical #unity-dragger {
-    width: 6px;
-    min-height: 36px;
-    border-radius: 3px;
-    border-left-width: 0;
-    border-right-width: 0;
-    border-top-width: 0;
-    border-bottom-width: 0;
-    margin-left: 2px;
-    background-color: rgba(140, 175, 210, 0.30);
-}
-
-.inv-subpanel__scroll .unity-scroller--vertical #unity-dragger:hover {
-    background-color: rgba(140, 175, 210, 0.55);
-}
-
-/* Slots inside a sub-panel use the same dimensions as the main backpack
- * (104×104) — visual consistency makes cross-pane drag feel native. */
-
-/* ── Context menu (right-click) ──────────────────────── */
-
-.inv-ctx-menu {
-    position: absolute;
-    background-color: var(--color-window-bg);
-    border-color: var(--color-border);
-    border-width: var(--border-window);
-    border-radius: var(--radius-inset);
-    padding: 4px 0;
-    min-width: 180px;
-}
-
-.inv-ctx-menu__list {
-    flex-direction: column;
-}
-
-.inv-ctx-menu__btn {
-    background-color: transparent;
-    border-width: 0;
-    border-radius: 0;
-    padding: 6px 14px;
-    margin: 0;
-    flex-direction: row;
-    justify-content: space-between;
-    align-items: center;
-    -unity-text-align: middle-left;
-}
-
-.inv-ctx-menu__btn:hover {
-    background-color: var(--color-card-bg-hover);
-}
-
-.inv-ctx-menu__label {
-    font-size: var(--font-card-kind);
-    color: var(--color-text-body);
-    flex-grow: 1;
-}
-
-.inv-ctx-menu__hotkey {
-    font-size: var(--font-card-kind);
-    color: var(--color-text-muted);
-    margin-left: 12px;
-}
+.tabs .glyph { width: 23px; height: 23px; }
+.bag .vital .track { height: 18px; }
+.recipe .primary { min-height: 46px; min-width: 90px; }
+.foot Label { font-size: 26px; }

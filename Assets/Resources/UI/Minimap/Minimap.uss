@@ -9,13 +9,13 @@
     bottom: 24px;
     width: 220px;
     height: 220px;
-    background-color: rgba(12, 16, 28, 0.92);
-    border-color: rgba(255, 255, 255, 0.14);
+    background-color: #10201d;
+    border-color: #a49d78;
     border-left-width: 1px;
     border-right-width: 1px;
     border-top-width: 1px;
     border-bottom-width: 1px;
-    border-radius: 12px;
+    border-radius: 19px;
     overflow: hidden;
 }
 
@@ -30,10 +30,10 @@
     height: 66%;
     translate: -50% -50%;
     border-radius: 18px;
-    background-color: rgba(12, 16, 28, 0.96);
+    background-color: #10201d;
 }
 
-/* The viewport sits inside the (overflow-hidden) frame, sized 5× larger and
+/* The viewport sits inside the (overflow-hidden) frame, scaled with the zoom level and
    translated so the player marker lands at the frame's visual center. Stuff
    outside the frame is clipped by the parent. Surface + marker layer both
    fill the viewport so they pan together. */
@@ -46,7 +46,7 @@
     position: absolute;
     left: 0; right: 0; top: 0; bottom: 0;
     background-color: rgba(8, 10, 18, 1);
-    -unity-background-scale-mode: scale-and-crop;
+    -unity-background-scale-mode: stretch-to-fill;
 }
 
 .marker-layer {
@@ -54,29 +54,24 @@
     left: 0; right: 0; top: 0; bottom: 0;
 }
 
-/* Hint chip — bottom-right of the frame in corner mode; top-right in expanded. */
+.map-rim {
+    position: absolute; left: 0; right: 0; top: 0; bottom: 0;
+    border-radius: 18px; border-width: 5px; border-color: #1d332e;
+}
 .hint {
-    position: absolute;
-    right: 8px;
-    bottom: 8px;
-    padding: 3px 8px;
-    border-radius: 8px;
-    background-color: rgba(0, 0, 0, 0.45);
+    position: absolute; right: 10px; bottom: 10px; flex-direction: row; align-items: center;
+    padding: 4px 9px 4px 4px; background-color: rgba(11,24,22,0.94); border-radius: 9px;
 }
-
-.frame.expanded .hint {
-    right: 12px;
-    bottom: auto;
-    top: 12px;
+.hint Label {
+    -unity-font-definition: url("../../Fonts/Atomic/BarlowCondensed-SemiBold.ttf");
+    font-size: 19px; color: var(--atomic-cream); margin: 0; padding: 0;
 }
+.hint .map-key { width: 26px; height: 26px; border-radius: 6px; background-color: #325a50; -unity-text-align: middle-center; }
+.hint .hint-text { margin: 0 7px; }
+.hint .map-zoom { color: var(--atomic-mint); padding-left: 7px; border-left-width: 1px; border-left-color: var(--atomic-border); }
+.frame.expanded .hint { bottom: 16px; right: 16px; }
+.frame.expanded .hint Label { font-size: 24px; }
 
-.hint-text {
-    color: rgb(170, 180, 200);
-    font-size: 11px;
-    letter-spacing: 2px;
-}
-
-/* ── Markers ──────────────────────────────────────────── */
 .marker {
     position: absolute;
     width: 10px;

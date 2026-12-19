@@ -12,6 +12,6 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 2ae34b8d49e7d184d9448f125f896f76, type: 3}
   m_Name: SlotMachine
   m_EditorClassIdentifier: Game::Dev.DevCheatsSlotMachineSection
-  Bet: 20
-  Triple: 8
-  Jackpot: 20
+  Bet: 10
+  Triple: 15
+  Jackpot: 30
