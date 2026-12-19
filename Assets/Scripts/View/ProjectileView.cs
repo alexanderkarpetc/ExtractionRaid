@@ -20,6 +20,10 @@ namespace View
         ImpactReactiveProp _impactTarget;
         EId _targetedEntityId;
         EId _ownerId;
+        int _piercesLeft = -1;
+        EId _piercedId;
+
+        const int MaxCastPasses = 4;
 
         public void Initialize(EId id, float damage, EId targetedEntityId = default,
             float penetration = 0f, float armorDamage = 0f, float bleedChance = 0f,
@@ -27,6 +31,8 @@ namespace View
         {
             _hit = false;
             _impactTarget = null;
+            _piercesLeft = -1;
+            _piercedId = default;
             EId = id;
             _damage = damage;
             _penetration = penetration;
@@ -39,6 +45,8 @@ namespace View
         public void SyncFromState(ProjectileEntityState state)
         {
             if (_hit) return;
+            // Piercing budget is read once: state decrements it a tick later, after the hit lands.
+            if (_piercesLeft < 0) _piercesLeft = state.PierceRemaining;
 
             var oldPos = transform.position;
             var newPos = state.Position;
@@ -64,14 +72,14 @@ namespace View
                 // straight forward (FeedbackRange turrets, point-blank shots). Without this gate
                 // the projectile self-hits on frame 0 and stalls visually.
                 if (dmg != null && dmg.EId == _ownerId) continue;
+                if (dmg != null && IsPierced(dmg.EId)) continue;
 
-                _hit = true;
                 var startDelta = newPos - oldPos;
                 var startNormal = startDelta.sqrMagnitude > 0.0001f
                     ? -startDelta.normalized
                     : Vector3.up;
                 ReportHit(col, oldPos, startNormal);
-                return;
+                if (!TryPierce(dmg)) { _hit = true; return; }
             }
 
             var delta = newPos - oldPos;
@@ -80,26 +88,46 @@ namespace View
             if (dist > 0.001f)
             {
                 // SphereCast along movement path — small radius compensates for
-                // camera-angle parallax between crosshair and bullet trajectory
-                if (Physics.SphereCast(oldPos, hitRadius, delta / dist, out var hit, dist,
-                        Physics.DefaultRaycastLayers, QueryTriggerInteraction.Collide))
+                // camera-angle parallax between crosshair and bullet trajectory.
+                // A piercing shot casts again from each body it passes through.
+                var dir = delta / dist;
+                var origin = oldPos;
+                float remaining = dist;
+                for (int pass = 0; pass < MaxCastPasses && remaining > 0.001f; pass++)
                 {
+                    if (!Physics.SphereCast(origin, hitRadius, dir, out var hit, remaining,
+                            Physics.DefaultRaycastLayers, QueryTriggerInteraction.Collide))
+                        break;
+
                     // Skip other projectiles + the shooter's own capsule.
-                    if (hit.collider.GetComponent<ProjectileView>() == null)
+                    if (hit.collider.GetComponent<ProjectileView>() != null) break;
+                    var dmg = hit.collider.GetComponent<IDamageableView>();
+                    if (dmg != null && dmg.EId == _ownerId) break;
+
+                    if (dmg == null || !IsPierced(dmg.EId))
                     {
-                        var dmg = hit.collider.GetComponent<IDamageableView>();
-                        bool isOwner = dmg != null && dmg.EId == _ownerId;
-                        if (!isOwner)
-                        {
-                            _hit = true;
-                            ReportHit(hit.collider, hit.point, hit.normal);
-                            return;
-                        }
+                        ReportHit(hit.collider, hit.point, hit.normal);
+                        if (!TryPierce(dmg)) { _hit = true; return; }
                     }
+
+                    float advance = Mathf.Max(hit.distance, 0.01f);
+                    origin += dir * advance;
+                    remaining -= advance;
                 }
             }
 
             transform.position = newPos;
+        }
+
+        bool IsPierced(EId id) => _piercedId.Value != 0 && id == _piercedId;
+
+        /// <summary>True when the shot keeps flying through this damageable.</summary>
+        bool TryPierce(IDamageableView damageable)
+        {
+            if (damageable == null || _piercesLeft <= 0) return false;
+            _piercesLeft--;
+            _piercedId = damageable.EId;
+            return true;
         }
 
         public void ApplyImpact(Vector3 impulse, Vector3 point)

@@ -18,11 +18,16 @@ namespace Constants
         public const string PlayerTypeId = "ArenaPlayer";
         public const string ScavTypeId = "Scav";
         public const string PmcTypeId = "PMC";
-        public const int MaxBots = 4;
-        public const float BotSpawnInterval = 7f;
+        public const int MaxBots = 2;
+        public const float BotSpawnInterval = 14f;
         public const float BotSpawnMinPlayerDistance = 14f;
         public const float PmcChance = 0.1f; // the rest are weak Scavs
         public const float BotCoolWeaponChance = 0.18f;
+        // Bot senses. The arena is small and someone is always shooting, so raid values let
+        // every bot see off-screen and home in on each gunshot across the map.
+        public const float BotVisionRange = 16f;
+        public const float BotGunshotHearingRange = 14f;
+        public const float BotGunshotPosErrorFraction = 0.4f;
 
         // Crates
         public const string CrateTypeId = "ArenaCrate";

@@ -49,7 +49,8 @@ are scene destructibles, which each peer breaks locally.
 - `Adapters/Steam/`: `SteamLobby` (Steam startup, friends-only lobby, invites) and `SteamTransport`
   (Netcode over Steam relays).
 - `View/UI/Arena/ArenaWindow.cs`, `View/ArenaWorldMarkers.cs`: UI, team rings, crate beacons.
-- Tuning: `Constants/ArenaConstants.cs`.
+- Tuning: `Constants/ArenaConstants.cs`. It also caps bot sight and gunshot hearing: the camera
+  viewport gate is off in the arena, so raid values let bots shoot from off-screen.
 
 Combat events travel as `RaidEvent`s with `IsReplicated` set. Views treat them as local ones; a new
 event type that other peers must see goes into `ArenaSession.IsShared`.

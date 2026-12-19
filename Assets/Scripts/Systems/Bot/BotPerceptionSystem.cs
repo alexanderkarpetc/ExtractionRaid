@@ -37,13 +37,15 @@ namespace Systems.Bot
 
                 bool alerted = bb.WasDamaged;
                 bb.WasDamaged = false;
+                bool arena = state.Arena != null;
+                float visionRange = VisionRange(state, in config);
 
                 var toPlayer = player.Position - bot.Position;
                 toPlayer.y = 0f;
                 var dist = toPlayer.magnitude;
 
                 // ── Vision geometry ──────────────────────────────────────────
-                bool inVisionRange = dist <= config.VisionRange;
+                bool inVisionRange = dist <= visionRange;
                 bool inVisionAngle = false;
                 float angleToPlayer = 180f;
 
@@ -55,7 +57,7 @@ namespace Systems.Bot
 
                 // 360° close-presence sense — someone standing right next to you is
                 // noticed regardless of facing (still requires line of sight).
-                bool closeSense = config.VisionRange > 0f && dist <= BotConstants.CloseSenseRadius;
+                bool closeSense = visionRange > 0f && dist <= BotConstants.CloseSenseRadius;
                 bool inCone = (inVisionRange && inVisionAngle) || closeSense;
 
                 bool hasLineOfSight = false;
@@ -76,14 +78,14 @@ namespace Systems.Bot
                 // instant. Awareness decays when sight breaks instead of vanishing.
                 if (visible)
                 {
-                    float instantRadius = config.VisionRange * BotConstants.VisionInstantFraction;
+                    float instantRadius = visionRange * BotConstants.VisionInstantFraction;
                     if (dist <= instantRadius || closeSense)
                     {
                         bb.VisionAwareness01 = 1f;
                     }
                     else
                     {
-                        float distT = Mathf.InverseLerp(instantRadius, config.VisionRange, dist);
+                        float distT = Mathf.InverseLerp(instantRadius, visionRange, dist);
                         float detectTime = Mathf.Lerp(
                             BotConstants.VisionDetectTimeMin, BotConstants.VisionDetectTimeMax, distT);
                         if (angleToPlayer > config.VisionAngle * 0.5f * BotConstants.PeripheralAngleFraction)
@@ -121,7 +123,8 @@ namespace Systems.Bot
                     && state.ElapsedTime - player.LastFireTime <= BotConstants.GunshotRecencyWindow)
                 {
                     gunshot = true;
-                    noiseRadius = Mathf.Max(noiseRadius, BotConstants.GunshotHearingRange);
+                    noiseRadius = Mathf.Max(noiseRadius, arena
+                        ? ArenaConstants.BotGunshotHearingRange : BotConstants.GunshotHearingRange);
                 }
 
                 bool heard = noiseRadius > 0f && dist <= noiseRadius;
@@ -151,7 +154,8 @@ namespace Systems.Bot
                         // Heard/damage contact = fuzzy localization, not a GPS pin.
                         float err = alerted
                             ? BotConstants.DamagePosError
-                            : dist * (gunshot ? BotConstants.GunshotPosErrorFraction
+                            : dist * (gunshot ? (arena ? ArenaConstants.BotGunshotPosErrorFraction
+                                                      : BotConstants.GunshotPosErrorFraction)
                                               : BotConstants.HeardPosErrorFraction);
                         var offset2 = Random.insideUnitCircle * err;
                         var fuzzed = player.Position + new Vector3(offset2.x, 0f, offset2.y);
@@ -229,7 +233,7 @@ namespace Systems.Bot
             if (found)
             {
                 bestDistance = (best.Position - bot.Position).sqrMagnitude;
-                bestInSight = IsInPlainSight(bot, best.Position, in config, in ctx);
+                bestInSight = IsInPlainSight(state, bot, best.Position, in config, in ctx);
             }
 
             for (int i = 0; i < state.Bots.Count; i++)
@@ -239,7 +243,7 @@ namespace Systems.Bot
                 if (!state.HealthMap.TryGetValue(other.Id, out var hp) || !hp.IsAlive) continue;
 
                 float distance = (other.Position - bot.Position).sqrMagnitude;
-                bool inSight = IsInPlainSight(bot, other.Position, in config, in ctx);
+                bool inSight = IsInPlainSight(state, bot, other.Position, in config, in ctx);
                 bool better = inSight != bestInSight ? inSight : distance < bestDistance;
                 if (found && !better) continue;
 
@@ -252,13 +256,19 @@ namespace Systems.Bot
             return found;
         }
 
-        static bool IsInPlainSight(BotEntityState bot, Vector3 target, in BotTypeConfig config,
-            in RaidContext ctx)
+        /// <summary>The arena caps bot sight so bots cannot engage from beyond a player's screen.</summary>
+        static float VisionRange(RaidState state, in BotTypeConfig config) =>
+            state.Arena == null
+                ? config.VisionRange
+                : Mathf.Min(config.VisionRange, ArenaConstants.BotVisionRange);
+
+        static bool IsInPlainSight(RaidState state, BotEntityState bot, Vector3 target,
+            in BotTypeConfig config, in RaidContext ctx)
         {
             var offset = target - bot.Position;
             offset.y = 0f;
             float distance = offset.magnitude;
-            if (distance > config.VisionRange) return false;
+            if (distance > VisionRange(state, in config)) return false;
             if (distance > BotConstants.CloseSenseRadius
                 && Vector3.Angle(bot.FacingDirection, offset) > config.VisionAngle * 0.5f)
                 return false;

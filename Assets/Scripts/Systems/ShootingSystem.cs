@@ -277,7 +277,14 @@ namespace Systems
 
             // Charge multiplier — parabolic curve через LaserConfig (default min=0.1, power=2).
             // Ballistic chargeRatio is always 1 → multiplier = 1, no behavior change.
-            totalDamage *= context.LaserConfig.ChargeDamageMultiplier(chargeRatio);
+            // Laser pistol uses its own tap/overdrive curve: a tap is a usable shot, a full charge
+            // is an overdrive that hits harder and passes through characters.
+            bool isLaserPistol = weapon.PayloadDefinition is LaserPayloadDefinition
+                               && weapon.DeliveryDefinition?.Pattern == FiringPattern.Single;
+            totalDamage *= isLaserPistol
+                ? context.LaserConfig.PistolDamageMultiplier(chargeRatio)
+                : context.LaserConfig.ChargeDamageMultiplier(chargeRatio);
+            int pierce = isLaserPistol ? context.LaserConfig.PistolPierceCount(chargeRatio) : 0;
 
             // Laser+Scatter signature: chargeRatio modulates BOTH spread cone width AND
             // projectile lifetime. Low charge → wide cone × short range (buckshot). Full charge →
@@ -323,6 +330,7 @@ namespace Systems
                     bleedChance: totalBleedChance,
                     archetype: PayloadArchetypeKeyExt.FromArchetypeString(weapon.PayloadDefinition?.Archetype),
                     impactImpulse: weapon.Stats.ImpactImpulse);
+                projectile.PierceRemaining = pierce;
 
                 state.Projectiles.Add(projectile);
                 context.Events.ProjectileSpawned(projectileId, spawnPos, pelletDir, totalDamage,

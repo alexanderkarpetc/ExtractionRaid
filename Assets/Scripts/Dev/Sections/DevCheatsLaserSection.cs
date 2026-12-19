@@ -57,6 +57,19 @@ namespace Dev
         [Tooltip("Multiplier when delivery = Scatter (shotgun). Higher = heavy weapon winds up slower (commitment).")]
         [Range(0.1f, 3f)] public float ScatterChargeMult = 1.5f;
 
+        [Header("Laser Pistol: tap + overdrive (replaces the charge → damage curve for pistols)")]
+        [Tooltip("Damage multiplier for an instant tap. 0.6 of the laser payload ≈ a ballistic pistol shot.")]
+        [Range(0f, 2f)] public float PistolTapDamageMult = 0.6f;
+
+        [Tooltip("Damage multiplier just before full charge. A partial charge ramps linearly from Tap to this.")]
+        [Range(0f, 3f)] public float PistolChargedDamageMult = 1f;
+
+        [Tooltip("Damage multiplier of an overdrive shot (released at full charge).")]
+        [Range(0f, 5f)] public float PistolOverdriveDamageMult = 2f;
+
+        [Tooltip("How many characters an overdrive shot passes through before it stops.")]
+        [Range(0, 5)] public int PistolOverdrivePierce = 1;
+
         /// <summary>Charge-time multiplier за <see cref="FiringPattern"/>. Single/unknown → SingleActionChargeMult.</summary>
         public float ChargeTimeMultiplierFor(FiringPattern pattern) => pattern switch
         {

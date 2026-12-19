@@ -407,6 +407,8 @@ namespace Editor
                 Field("Speed", proj.Speed);
                 Field("Damage", proj.Damage);
                 Field("Impact Impulse", proj.ImpactImpulse);
+                Field("Pierce Remaining", proj.PierceRemaining);
+                Field("Last Pierced", proj.LastPiercedId.Value);
                 EditorGUI.indentLevel--;
             }
 

@@ -713,6 +713,10 @@ namespace Session
                     SingleActionChargeMult = DevCheats.Config.Laser.SingleActionChargeMult,
                     AutoChargeMult         = DevCheats.Config.Laser.AutoChargeMult,
                     ScatterChargeMult      = DevCheats.Config.Laser.ScatterChargeMult,
+                    PistolTapDamageMult       = DevCheats.Config.Laser.PistolTapDamageMult,
+                    PistolChargedDamageMult   = DevCheats.Config.Laser.PistolChargedDamageMult,
+                    PistolOverdriveDamageMult = DevCheats.Config.Laser.PistolOverdriveDamageMult,
+                    PistolOverdrivePierce     = DevCheats.Config.Laser.PistolOverdrivePierce,
                 },
                 barrelHeatConfig: new BarrelHeatConfig
                 {

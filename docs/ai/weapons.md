@@ -86,6 +86,14 @@ damage or range. Presentation animation state must reset across play/scene lifec
 owns the pointer, gameplay aim/fire is gated and the cursor uses the same screen position. Windows
 must not implement local cursor rules.
 
+## Piercing shots
+
+A projectile with `PierceRemaining > 0` survives a character hit: `DamageSystem` spends one pierce
+and remembers the body so repeat hits from inside it are ignored. `ProjectileView` reads the budget
+once at spawn and keeps casting through bodies; walls and props always stop the shot. Today only the
+laser pistol's full-charge (overdrive) shot pierces; its tap/overdrive damage replaces the generic
+charge → damage curve for that weapon.
+
 ## Configuration and extension
 
 Gameplay values enter through `RaidContext` configs and are not duplicated here. When extending the
