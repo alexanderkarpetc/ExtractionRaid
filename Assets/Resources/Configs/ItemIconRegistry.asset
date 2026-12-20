@@ -14,164 +14,190 @@ MonoBehaviour:
   m_EditorClassIdentifier: Game::Constants.ItemIconRegistryAsset
   _entries:
   - DefinitionId: Weapon
-    Icon: {fileID: 0}
+    Icon: {fileID: -473961186, guid: 7feed2e0c43e2d249bb50d81e7a5ae72, type: 3}
   - DefinitionId: Helmet_Basic
-    Icon: {fileID: 0}
+    Icon: {fileID: 93440545, guid: 7feed2e0c43e2d249bb50d81e7a5ae72, type: 3}
   - DefinitionId: Armor_Basic
-    Icon: {fileID: 0}
+    Icon: {fileID: -1427042279, guid: 7feed2e0c43e2d249bb50d81e7a5ae72, type: 3}
   - DefinitionId: Medkit
-    Icon: {fileID: 2038291099, guid: 99442b72451a15c448944f7622334280, type: 3}
+    Icon: {fileID: 905027190, guid: 7feed2e0c43e2d249bb50d81e7a5ae72, type: 3}
   - DefinitionId: Ammo_Rifle
-    Icon: {fileID: 0}
+    Icon: {fileID: 781255544, guid: 7feed2e0c43e2d249bb50d81e7a5ae72, type: 3}
   - DefinitionId: Ammo_EnergyCell
-    Icon: {fileID: 0}
+    Icon: {fileID: 464498188, guid: 7feed2e0c43e2d249bb50d81e7a5ae72, type: 3}
   - DefinitionId: Grenade
-    Icon: {fileID: 0}
+    Icon: {fileID: 538110778, guid: 7feed2e0c43e2d249bb50d81e7a5ae72, type: 3}
   - DefinitionId: Bandage
-    Icon: {fileID: -2123188401, guid: 99442b72451a15c448944f7622334280, type: 3}
+    Icon: {fileID: 1367448054, guid: 7feed2e0c43e2d249bb50d81e7a5ae72, type: 3}
   - DefinitionId: Advanced_Medkit
-    Icon: {fileID: -1111597991, guid: 99442b72451a15c448944f7622334280, type: 3}
+    Icon: {fileID: -1913186784, guid: 7feed2e0c43e2d249bb50d81e7a5ae72, type: 3}
   - DefinitionId: Adhesive
-    Icon: {fileID: 0}
+    Icon: {fileID: -1699576735, guid: 7feed2e0c43e2d249bb50d81e7a5ae72, type: 3}
   - DefinitionId: Metal_Parts
-    Icon: {fileID: 0}
+    Icon: {fileID: 32158099, guid: 7feed2e0c43e2d249bb50d81e7a5ae72, type: 3}
   - DefinitionId: Mechanical_Parts
-    Icon: {fileID: 0}
+    Icon: {fileID: -164264331, guid: 7feed2e0c43e2d249bb50d81e7a5ae72, type: 3}
   - DefinitionId: Electronics
-    Icon: {fileID: 0}
+    Icon: {fileID: -587353491, guid: 7feed2e0c43e2d249bb50d81e7a5ae72, type: 3}
   - DefinitionId: Chemicals
-    Icon: {fileID: 0}
+    Icon: {fileID: -1423318047, guid: 7feed2e0c43e2d249bb50d81e7a5ae72, type: 3}
   - DefinitionId: Cloth
-    Icon: {fileID: 0}
+    Icon: {fileID: -69432890, guid: 7feed2e0c43e2d249bb50d81e7a5ae72, type: 3}
   - DefinitionId: Gunpowder
-    Icon: {fileID: 0}
+    Icon: {fileID: 1045597115, guid: 7feed2e0c43e2d249bb50d81e7a5ae72, type: 3}
   - DefinitionId: Plastic
-    Icon: {fileID: 0}
+    Icon: {fileID: 738019197, guid: 4e0d92352180a4146abde556668da945, type: 3}
   - DefinitionId: Glass
-    Icon: {fileID: 0}
+    Icon: {fileID: 1787227431, guid: 4e0d92352180a4146abde556668da945, type: 3}
   - DefinitionId: Rubber
-    Icon: {fileID: 0}
+    Icon: {fileID: 905247446, guid: 4e0d92352180a4146abde556668da945, type: 3}
   - DefinitionId: Springs
-    Icon: {fileID: 0}
+    Icon: {fileID: -1744893275, guid: 4e0d92352180a4146abde556668da945, type: 3}
   - DefinitionId: Military_Components
-    Icon: {fileID: 0}
+    Icon: {fileID: 1720613965, guid: 4e0d92352180a4146abde556668da945, type: 3}
   - DefinitionId: Energy_Core
-    Icon: {fileID: 0}
+    Icon: {fileID: 568190670, guid: 4e0d92352180a4146abde556668da945, type: 3}
   - DefinitionId: Pipes
-    Icon: {fileID: 0}
+    Icon: {fileID: -111581798, guid: 4e0d92352180a4146abde556668da945, type: 3}
   - DefinitionId: Insulated_Wiring
-    Icon: {fileID: 0}
+    Icon: {fileID: -594530991, guid: 4e0d92352180a4146abde556668da945, type: 3}
   - DefinitionId: Duct_Tape
-    Icon: {fileID: 0}
+    Icon: {fileID: -1883829767, guid: 4e0d92352180a4146abde556668da945, type: 3}
   - DefinitionId: Aluminum
-    Icon: {fileID: 0}
+    Icon: {fileID: -1173249677, guid: 4e0d92352180a4146abde556668da945, type: 3}
   - DefinitionId: Structural_Foam
-    Icon: {fileID: 0}
+    Icon: {fileID: 585205600, guid: 4e0d92352180a4146abde556668da945, type: 3}
   - DefinitionId: Synthetic_Fiber
-    Icon: {fileID: 0}
+    Icon: {fileID: 321787176, guid: 4e0d92352180a4146abde556668da945, type: 3}
   - DefinitionId: Hydraulic_Seals
-    Icon: {fileID: 0}
+    Icon: {fileID: -627325142, guid: 4e0d92352180a4146abde556668da945, type: 3}
   - DefinitionId: Gear_Cluster
-    Icon: {fileID: 0}
+    Icon: {fileID: -66432646, guid: 4e0d92352180a4146abde556668da945, type: 3}
   - DefinitionId: Rotary_Motor
-    Icon: {fileID: 0}
+    Icon: {fileID: -1076247952, guid: 4e0d92352180a4146abde556668da945, type: 3}
   - DefinitionId: Pneumatic_Valve
-    Icon: {fileID: 0}
+    Icon: {fileID: 637927632, guid: 4e0d92352180a4146abde556668da945, type: 3}
   - DefinitionId: Cooling_Fan
-    Icon: {fileID: 0}
+    Icon: {fileID: 1288563399, guid: 4e0eb1dc9ec45db4098dcc5904b29e8e, type: 3}
   - DefinitionId: Sensor_Module
-    Icon: {fileID: 0}
+    Icon: {fileID: 36020265, guid: 4e0eb1dc9ec45db4098dcc5904b29e8e, type: 3}
   - DefinitionId: Motion_Sensor
-    Icon: {fileID: 0}
+    Icon: {fileID: -1935597369, guid: 4e0eb1dc9ec45db4098dcc5904b29e8e, type: 3}
   - DefinitionId: Camera_Optics
-    Icon: {fileID: 0}
+    Icon: {fileID: 247159960, guid: 4e0eb1dc9ec45db4098dcc5904b29e8e, type: 3}
   - DefinitionId: Flux_Coil
-    Icon: {fileID: 0}
+    Icon: {fileID: -806469744, guid: 4e0eb1dc9ec45db4098dcc5904b29e8e, type: 3}
   - DefinitionId: Pulse_Converter
-    Icon: {fileID: 0}
+    Icon: {fileID: -1511462024, guid: 4e0eb1dc9ec45db4098dcc5904b29e8e, type: 3}
   - DefinitionId: Ion_Battery
-    Icon: {fileID: 0}
+    Icon: {fileID: -1227910128, guid: 4e0eb1dc9ec45db4098dcc5904b29e8e, type: 3}
   - DefinitionId: Conductive_Gel
-    Icon: {fileID: 0}
+    Icon: {fileID: -533908905, guid: 4e0eb1dc9ec45db4098dcc5904b29e8e, type: 3}
   - DefinitionId: Energy_Relay
-    Icon: {fileID: 0}
+    Icon: {fileID: 624532778, guid: 4e0eb1dc9ec45db4098dcc5904b29e8e, type: 3}
   - DefinitionId: Chemical_Catalyst
-    Icon: {fileID: 0}
+    Icon: {fileID: 1604535855, guid: 4e0eb1dc9ec45db4098dcc5904b29e8e, type: 3}
   - DefinitionId: Bio_Compound
-    Icon: {fileID: 0}
+    Icon: {fileID: 867662359, guid: 4e0eb1dc9ec45db4098dcc5904b29e8e, type: 3}
   - DefinitionId: Filtration_Membrane
-    Icon: {fileID: 0}
+    Icon: {fileID: 1903037926, guid: 4e0eb1dc9ec45db4098dcc5904b29e8e, type: 3}
   - DefinitionId: Sterile_Wrap
-    Icon: {fileID: 0}
+    Icon: {fileID: 1600534068, guid: 4e0eb1dc9ec45db4098dcc5904b29e8e, type: 3}
   - DefinitionId: Gyro_Stabilizer
-    Icon: {fileID: 0}
+    Icon: {fileID: 1804922022, guid: 4e0eb1dc9ec45db4098dcc5904b29e8e, type: 3}
   - DefinitionId: Smart_Targeting_Unit
-    Icon: {fileID: 0}
+    Icon: {fileID: -1287082296, guid: 4e0eb1dc9ec45db4098dcc5904b29e8e, type: 3}
   - DefinitionId: Pulse_Emitter
-    Icon: {fileID: 0}
+    Icon: {fileID: 499942506, guid: 4e0eb1dc9ec45db4098dcc5904b29e8e, type: 3}
   - DefinitionId: Adaptive_Circuit
-    Icon: {fileID: 0}
+    Icon: {fileID: 1830103960, guid: 76a2ed57f69ff61448ee03e7797519e1, type: 3}
   - DefinitionId: Nano_Filament
-    Icon: {fileID: 0}
+    Icon: {fileID: -306999774, guid: 76a2ed57f69ff61448ee03e7797519e1, type: 3}
   - DefinitionId: Magnetic_Alloy
-    Icon: {fileID: 0}
+    Icon: {fileID: 275132799, guid: 76a2ed57f69ff61448ee03e7797519e1, type: 3}
   - DefinitionId: Resonance_Plate
-    Icon: {fileID: 0}
+    Icon: {fileID: -143370675, guid: 76a2ed57f69ff61448ee03e7797519e1, type: 3}
   - DefinitionId: Synthetic_Quartz
-    Icon: {fileID: 0}
+    Icon: {fileID: 944330207, guid: 76a2ed57f69ff61448ee03e7797519e1, type: 3}
   - DefinitionId: Crystal_Matrix
-    Icon: {fileID: 0}
+    Icon: {fileID: -100414066, guid: 76a2ed57f69ff61448ee03e7797519e1, type: 3}
   - DefinitionId: Phase_Shard
-    Icon: {fileID: 0}
+    Icon: {fileID: -935622661, guid: 76a2ed57f69ff61448ee03e7797519e1, type: 3}
   - DefinitionId: Phase_Battery
-    Icon: {fileID: 0}
+    Icon: {fileID: 575026868, guid: 76a2ed57f69ff61448ee03e7797519e1, type: 3}
   - DefinitionId: Quantum_Relay
-    Icon: {fileID: 0}
+    Icon: {fileID: 475851940, guid: 76a2ed57f69ff61448ee03e7797519e1, type: 3}
   - DefinitionId: Plasma_Residue
-    Icon: {fileID: 0}
+    Icon: {fileID: 1934271078, guid: 76a2ed57f69ff61448ee03e7797519e1, type: 3}
   - DefinitionId: Irradiated_Dust
-    Icon: {fileID: 0}
+    Icon: {fileID: -1702026124, guid: 76a2ed57f69ff61448ee03e7797519e1, type: 3}
   - DefinitionId: Neural_Gel
-    Icon: {fileID: 0}
+    Icon: {fileID: 87930576, guid: 76a2ed57f69ff61448ee03e7797519e1, type: 3}
   - DefinitionId: Bio_Foam
-    Icon: {fileID: 0}
+    Icon: {fileID: -253258607, guid: 76a2ed57f69ff61448ee03e7797519e1, type: 3}
   - DefinitionId: Military_Intel
-    Icon: {fileID: 0}
+    Icon: {fileID: -2044283819, guid: 76a2ed57f69ff61448ee03e7797519e1, type: 3}
   - DefinitionId: Bio_Sample_Case
-    Icon: {fileID: 0}
+    Icon: {fileID: 267707589, guid: 76a2ed57f69ff61448ee03e7797519e1, type: 3}
   - DefinitionId: Basic_Scope
-    Icon: {fileID: 0}
+    Icon: {fileID: -165266401, guid: 76a2ed57f69ff61448ee03e7797519e1, type: 3}
   - DefinitionId: Advanced_Scope
-    Icon: {fileID: 0}
+    Icon: {fileID: 288971572, guid: 5b0fabbb2167c0c4a936fabbd1450bd0, type: 3}
   - DefinitionId: Long_Barrel
-    Icon: {fileID: 0}
+    Icon: {fileID: -1842902743, guid: 5b0fabbb2167c0c4a936fabbd1450bd0, type: 3}
   - DefinitionId: Short_Barrel
-    Icon: {fileID: 0}
+    Icon: {fileID: -1729573834, guid: 5b0fabbb2167c0c4a936fabbd1450bd0, type: 3}
   - DefinitionId: Suppressor
-    Icon: {fileID: 0}
+    Icon: {fileID: -1613930371, guid: 5b0fabbb2167c0c4a936fabbd1450bd0, type: 3}
   - DefinitionId: Compensator
-    Icon: {fileID: 0}
+    Icon: {fileID: 1854785826, guid: 5b0fabbb2167c0c4a936fabbd1450bd0, type: 3}
   - DefinitionId: Extended_Mag
-    Icon: {fileID: 0}
+    Icon: {fileID: 1052277077, guid: 5b0fabbb2167c0c4a936fabbd1450bd0, type: 3}
   - DefinitionId: Fast_Reload_Mag
-    Icon: {fileID: 0}
+    Icon: {fileID: -915043661, guid: 5b0fabbb2167c0c4a936fabbd1450bd0, type: 3}
   - DefinitionId: Recoil_Grip
-    Icon: {fileID: 0}
+    Icon: {fileID: -781340023, guid: 5b0fabbb2167c0c4a936fabbd1450bd0, type: 3}
   - DefinitionId: Stabilized_Stock
-    Icon: {fileID: 0}
+    Icon: {fileID: -593308288, guid: 5b0fabbb2167c0c4a936fabbd1450bd0, type: 3}
   - DefinitionId: AP_Barrel
-    Icon: {fileID: 0}
+    Icon: {fileID: -1526444419, guid: 5b0fabbb2167c0c4a936fabbd1450bd0, type: 3}
   - DefinitionId: Overclock_Receiver
-    Icon: {fileID: 0}
+    Icon: {fileID: -1804532056, guid: 5b0fabbb2167c0c4a936fabbd1450bd0, type: 3}
+  - DefinitionId: PowerComp
+    Icon: {fileID: 882252645, guid: 5b0fabbb2167c0c4a936fabbd1450bd0, type: 3}
+  - DefinitionId: MuzzleBrake
+    Icon: {fileID: -660160363, guid: 5b0fabbb2167c0c4a936fabbd1450bd0, type: 3}
+  - DefinitionId: VerticalGrip
+    Icon: {fileID: -676787889, guid: 5b0fabbb2167c0c4a936fabbd1450bd0, type: 3}
+  - DefinitionId: AngledGrip
+    Icon: {fileID: 662386664, guid: 5b0fabbb2167c0c4a936fabbd1450bd0, type: 3}
+  - DefinitionId: HeavyStock
+    Icon: {fileID: -776780893, guid: 5b0fabbb2167c0c4a936fabbd1450bd0, type: 3}
+  - DefinitionId: SkeletonStock
+    Icon: {fileID: 755882224, guid: 91821dd06460ce341ac5fc11b1492431, type: 3}
+  - DefinitionId: RedDot
+    Icon: {fileID: 1283592530, guid: 91821dd06460ce341ac5fc11b1492431, type: 3}
+  - DefinitionId: SniperScope
+    Icon: {fileID: 105004591, guid: 91821dd06460ce341ac5fc11b1492431, type: 3}
+  - DefinitionId: ExtendedMag
+    Icon: {fileID: 1336577820, guid: 91821dd06460ce341ac5fc11b1492431, type: 3}
+  - DefinitionId: QuickMag
+    Icon: {fileID: 1014779896, guid: 91821dd06460ce341ac5fc11b1492431, type: 3}
+  - DefinitionId: LaserFocusing
+    Icon: {fileID: 2060244392, guid: 91821dd06460ce341ac5fc11b1492431, type: 3}
+  - DefinitionId: ScatterChoke
+    Icon: {fileID: 1297816328, guid: 91821dd06460ce341ac5fc11b1492431, type: 3}
+  - DefinitionId: AutoHeatSink
+    Icon: {fileID: 2039082079, guid: 91821dd06460ce341ac5fc11b1492431, type: 3}
   - DefinitionId: Worn_Warehouse_Key
-    Icon: {fileID: 0}
+    Icon: {fileID: -683755945, guid: 91821dd06460ce341ac5fc11b1492431, type: 3}
   - DefinitionId: BallisticRound
-    Icon: {fileID: 0}
+    Icon: {fileID: 499193896, guid: 91821dd06460ce341ac5fc11b1492431, type: 3}
   - DefinitionId: LaserCharge
-    Icon: {fileID: 0}
+    Icon: {fileID: 540812363, guid: 91821dd06460ce341ac5fc11b1492431, type: 3}
   - DefinitionId: SingleAction
-    Icon: {fileID: 0}
+    Icon: {fileID: 1042658111, guid: 91821dd06460ce341ac5fc11b1492431, type: 3}
   - DefinitionId: Auto
-    Icon: {fileID: 0}
+    Icon: {fileID: -1990111134, guid: 91821dd06460ce341ac5fc11b1492431, type: 3}
   - DefinitionId: Scatter
-    Icon: {fileID: 0}
+    Icon: {fileID: 314503725, guid: 91821dd06460ce341ac5fc11b1492431, type: 3}

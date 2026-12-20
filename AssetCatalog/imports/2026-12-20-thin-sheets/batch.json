@@ -1,0 +1,66 @@
+{
+  "title": "Одношаровий профнастил A",
+  "notes": "Знято зворотний шар і торці. Збережено UV лицьової поверхні, на вигині зменшено кількість перерізів. Перевірено самоперетини, обидві сторони, масштаб, залежності та спільний матеріал M_CorrugatedMetalSheet_A. EnvironmentPropDither, Cull Off, Double Sided GI. Колайдери без змін. Unity Editor, без Play Mode.",
+  "items": [
+    {
+      "action": "Оновлено",
+      "prefab": "Assets/Resources/Environment/Prefabs/Architecture/Panels/ER_CorrugatedMetalSheet_A.prefab",
+      "source": "SM_CorrugatedMetalSheet_A.fbx",
+      "size": "1.814 × 0.096 × 2.400 м",
+      "before": 934,
+      "after": 531,
+      "materials": 1,
+      "texture": "Base Color · 2048 × 2048 · sRGB",
+      "colliders": "BoxCollider × 1",
+      "note": "Сітка без товщини. Освітлення обох сторін використовує спільні нормалі."
+    },
+    {
+      "action": "Оновлено",
+      "prefab": "Assets/Resources/Environment/Prefabs/Architecture/Panels/ER_CorrugatedMetalSheet_A_Dented.prefab",
+      "source": "SM_CorrugatedMetalSheet_A_Dented.fbx",
+      "size": "1.814 × 0.422 × 2.400 м",
+      "before": 1278,
+      "after": 709,
+      "materials": 1,
+      "texture": "Base Color · 2048 × 2048 · sRGB",
+      "colliders": "BoxCollider × 2",
+      "note": "Сітка без товщини. Освітлення обох сторін використовує спільні нормалі."
+    },
+    {
+      "action": "Оновлено",
+      "prefab": "Assets/Resources/Environment/Prefabs/Architecture/Panels/ER_CorrugatedMetalSheet_A_Torn.prefab",
+      "source": "SM_CorrugatedMetalSheet_A_Torn.fbx",
+      "size": "1.814 × 0.155 × 2.409 м",
+      "before": 844,
+      "after": 468,
+      "materials": 1,
+      "texture": "Base Color · 2048 × 2048 · sRGB",
+      "colliders": "BoxCollider × 4",
+      "note": "Сітка без товщини. Освітлення обох сторін використовує спільні нормалі."
+    },
+    {
+      "action": "Оновлено",
+      "prefab": "Assets/Resources/Environment/Prefabs/Architecture/Panels/ER_CorrugatedMetalSheet_A_Bent.prefab",
+      "source": "SM_CorrugatedMetalSheet_A_Bent.fbx",
+      "size": "1.814 × 1.158 × 1.458 м",
+      "before": 1894,
+      "after": 943,
+      "materials": 1,
+      "texture": "Base Color · 2048 × 2048 · sRGB",
+      "colliders": "BoxCollider × 3",
+      "note": "Сітка без товщини. Освітлення обох сторін використовує спільні нормалі."
+    },
+    {
+      "action": "Оновлено",
+      "prefab": "Assets/Resources/Environment/Prefabs/Architecture/Panels/ER_CorrugatedMetalSheet_A_Fragment.prefab",
+      "source": "SM_CorrugatedMetalSheet_A_Fragment.fbx",
+      "size": "1.809 × 0.152 × 1.101 м",
+      "before": 516,
+      "after": 234,
+      "materials": 1,
+      "texture": "Base Color · 2048 × 2048 · sRGB",
+      "colliders": "BoxCollider × 5",
+      "note": "Сітка без товщини. Освітлення обох сторін використовує спільні нормалі."
+    }
+  ]
+}

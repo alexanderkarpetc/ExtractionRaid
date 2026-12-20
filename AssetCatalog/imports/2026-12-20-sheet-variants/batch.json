@@ -1,0 +1,54 @@
+{
+  "title": "Пошкоджені листи профнастилу",
+  "notes": "Чотири варіанти Meshy A, відредаговані в Blender. Виправлено самоперетини, перевірено замкненість і UV. Спільні M_CorrugatedMetalSheet_A та T_CorrugatedMetalSheet_A_BaseColor. Unity Editor: EnvironmentPropDither, масштаб 1, імпорт нормалей, залежності, шар оригіналу й колайдери перевірено. Ракурс згори 55°. Без Play Mode.",
+  "items": [
+    {
+      "action": "Додано",
+      "prefab": "Assets/Resources/Environment/Prefabs/Architecture/Panels/ER_CorrugatedMetalSheet_A_Dented.prefab",
+      "source": "SM_CorrugatedMetalSheet_A.fbx",
+      "size": "1.814 × 0.457 × 2.404 м",
+      "before": 934,
+      "after": 1278,
+      "materials": 1,
+      "texture": "Base Color · 2048 × 2048 · sRGB",
+      "colliders": "BoxCollider × 2",
+      "note": "Зім’яті хвилі та загнутий кут. SM_CorrugatedMetalSheet_A_Dented.fbx"
+    },
+    {
+      "action": "Додано",
+      "prefab": "Assets/Resources/Environment/Prefabs/Architecture/Panels/ER_CorrugatedMetalSheet_A_Torn.prefab",
+      "source": "SM_CorrugatedMetalSheet_A.fbx",
+      "size": "1.814 × 0.189 × 2.409 м",
+      "before": 934,
+      "after": 844,
+      "materials": 1,
+      "texture": "Base Color · 2048 × 2048 · sRGB",
+      "colliders": "BoxCollider × 4",
+      "note": "Відірваний кут, закритий зріз. SM_CorrugatedMetalSheet_A_Torn.fbx"
+    },
+    {
+      "action": "Додано",
+      "prefab": "Assets/Resources/Environment/Prefabs/Architecture/Panels/ER_CorrugatedMetalSheet_A_Bent.prefab",
+      "source": "SM_CorrugatedMetalSheet_A.fbx",
+      "size": "1.814 × 1.193 × 1.494 м",
+      "before": 934,
+      "after": 1894,
+      "materials": 1,
+      "texture": "Base Color · 2048 × 2048 · sRGB",
+      "colliders": "BoxCollider × 3",
+      "note": "Додані перерізи для вигину приблизно на 95°. SM_CorrugatedMetalSheet_A_Bent.fbx"
+    },
+    {
+      "action": "Додано",
+      "prefab": "Assets/Resources/Environment/Prefabs/Architecture/Panels/ER_CorrugatedMetalSheet_A_Fragment.prefab",
+      "source": "SM_CorrugatedMetalSheet_A.fbx",
+      "size": "1.809 × 0.184 × 1.101 м",
+      "before": 934,
+      "after": 516,
+      "materials": 1,
+      "texture": "Base Color · 2048 × 2048 · sRGB",
+      "colliders": "BoxCollider × 5",
+      "note": "Уламок з нерівним закритим краєм. SM_CorrugatedMetalSheet_A_Fragment.fbx"
+    }
+  ]
+}
