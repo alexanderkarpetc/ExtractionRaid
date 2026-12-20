@@ -209,7 +209,7 @@ namespace View.UI.Hotbar
                 // item is bound to slot N" inside the inventory grid). Stays
                 // visible even when the hotbar slot is unbound — гравцеві потрібно
                 // бачити яку клавішу тиснути. Last child = top of z-stack.
-                var keyLbl = new Label(keyNum.ToString());
+                var keyLbl = new Label(Adapters.ControlBindings.Slot(keyNum));
                 keyLbl.AddToClassList("hb-slot__key");
                 keyLbl.pickingMode = PickingMode.Ignore;
                 slot.Add(keyLbl);
@@ -247,7 +247,7 @@ namespace View.UI.Hotbar
                 slot.name = $"weapon-slot-{wi}";
                 slot.AddToClassList("hb-slot--weapon");
 
-                var keyLbl = new Label(keyNum.ToString());
+                var keyLbl = new Label(Adapters.ControlBindings.Slot(keyNum));
                 keyLbl.AddToClassList("hb-slot__key");
                 keyLbl.pickingMode = PickingMode.Ignore;
                 slot.Add(keyLbl);
@@ -301,9 +301,18 @@ namespace View.UI.Hotbar
             _root.Add(_picker);
         }
 
+        int _bindingVersion = -1;
         void LateUpdate()
         {
             if (_slots == null) return;
+            if (_bindingVersion != Adapters.ControlBindings.Version)
+            {
+                _bindingVersion = Adapters.ControlBindings.Version;
+                for (int i = 0; i < _weaponSlots.Length; i++)
+                    _weaponSlots[i].Q<Label>(className: "hb-slot__key").text = Adapters.ControlBindings.Slot(i + 1);
+                for (int i = 0; i < _slots.Length; i++)
+                    _slots[i].Q<Label>(className: "hb-slot__key").text = Adapters.ControlBindings.Slot(i + 3);
+            }
 
             var inventory = App.Instance?.Player?.Inventory;
             var player    = App.Instance?.RaidSession?.RaidState?.PlayerEntity;

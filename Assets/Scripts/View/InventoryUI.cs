@@ -59,7 +59,7 @@ namespace View
             // behind it.
             var kb = Keyboard.current;
             bool paused = player.IsPaused;
-            bool tabPressed = !paused && kb != null && kb[Key.Tab].wasPressedThisFrame;
+            bool tabPressed = !paused && kb != null && kb[Adapters.ControlBindings.Bound("Tab")].wasPressedThisFrame;
             bool escPressed = !paused && kb != null && kb[Key.Escape].wasPressedThisFrame;
             if (windowOpen && window.IsStationOpen)
             {

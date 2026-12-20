@@ -15,6 +15,7 @@ namespace View.FogOfWar
         readonly Vector4[] vertices = new Vector4[MaxPoints];
         MaterialPropertyBlock properties;
         Matrix4x4 cachedMatrix;
+        Bounds worldBounds;
         bool dirty = true;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
@@ -34,7 +35,13 @@ namespace View.FogOfWar
         void OnDisable() => Active.Remove(this);
         void OnValidate() => dirty = true;
 
-        internal MaterialPropertyBlock GetProperties()
+        internal MaterialPropertyBlock GetVisibleProperties(Plane[] planes)
+        {
+            var block = GetProperties();
+            return block != null && GeometryUtility.TestPlanesAABB(planes, worldBounds) ? block : null;
+        }
+
+        MaterialPropertyBlock GetProperties()
         {
             if (points.Length < 3 || points.Length > MaxPoints) return null;
             var matrix = transform.localToWorldMatrix;
@@ -54,7 +61,11 @@ namespace View.FogOfWar
             properties.SetInteger("_ZoneCount", points.Length);
             properties.SetVector("_ZoneBounds", new Vector4(min.x, min.y, max.x, max.y));
             properties.SetFloat("_ZoneSoftness", edgeSoftness);
-            properties.SetFloat("_ZoneHeight", transform.position.y);
+            float height = transform.position.y;
+            properties.SetFloat("_ZoneHeight", height);
+            // Match the horizontal shader plane, with a small margin for grazing views.
+            worldBounds.SetMinMax(new Vector3(min.x, height, min.y), new Vector3(max.x, height, max.y));
+            worldBounds.Expand(0.02f);
             properties.SetColor("_ZoneColor", fogColor);
             cachedMatrix = matrix;
             dirty = false;

@@ -51,9 +51,11 @@ Drag vertices to move them or Ctrl/Cmd-click to remove them. Use a simple contou
 3–128 vertices. **Edge Softness** is the inward fade distance in world metres (zero for a
 hard edge). Narrow strips need a smaller fade to reach full opacity.
 
-The renderer projects each contour in world XZ using scene depth, with the zone height as
-fallback over empty background. Its pass follows visibility and scope composition and also
-previews in Scene view. The component is visual only.
+The renderer intersects each camera ray with the horizontal plane at the zone's transform Y.
+Scene geometry does not affect the contour. The pass follows visibility and scope composition and also
+previews in Scene view. Each camera skips zones whose world-space bounding boxes lie outside
+its frustum. If none remain after layer and frustum checks, no map fog pass is recorded.
+The component is visual only.
 
 ## Sniper scope
 

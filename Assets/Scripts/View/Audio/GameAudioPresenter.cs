@@ -41,6 +41,13 @@ namespace View.Audio
             public AudioSource Source;
             public AudioLowPassFilter LowPass;
             public float StartedAt;
+            public float BaseVolume;
+
+            public void SetVolume(float volume)
+            {
+                BaseVolume = Mathf.Clamp01(volume);
+                Source.volume = BaseVolume * AudioPreferences.EffectsGain;
+            }
         }
 
         struct DelayedSound
@@ -85,6 +92,8 @@ namespace View.Audio
 
         Transform _root;
         AudioSource _musicSource;
+        float _musicFade;
+        float _lastEffectsGain;
         float _nextStepTime;
         bool _rollSoundPlayed;
         bool _inventoryWasOpen;
@@ -98,6 +107,12 @@ namespace View.Audio
         {
             EnsurePool();
             TickMusic(session);
+            if (_lastEffectsGain != AudioPreferences.EffectsGain)
+            {
+                _lastEffectsGain = AudioPreferences.EffectsGain;
+                foreach (var voice in _voices)
+                    voice.Source.volume = voice.BaseVolume * _lastEffectsGain;
+            }
             TickDelayed();
             if (session == null || session.RaidState == null)
             {
@@ -475,7 +490,7 @@ namespace View.Audio
             var voice = AcquireVoice();
             voice.GameObject.transform.position = ListenerPlanePosition(candidate.Position);
             voice.Source.clip = clip;
-            voice.Source.volume = Mathf.Clamp01(Volume(occlusionVolume, categoryVolume));
+            voice.SetVolume(Volume(occlusionVolume, categoryVolume));
             voice.Source.pitch = Random.Range(0.98f, 1.02f);
             voice.Source.maxDistance = BotVoiceMaxDistance;
             voice.Source.minDistance = 2f;
@@ -600,15 +615,16 @@ namespace View.Audio
             if (inHideout && !_musicSource.isPlaying && _clips.HideoutMusic.Length > 0)
             {
                 _musicSource.clip = _clips.HideoutMusic[0];
-                _musicSource.volume = 0f;
+                _musicFade = 0f;
                 _musicSource.Play();
             }
 
             float targetVolume = inHideout ? Audio.Music : 0f;
-            _musicSource.volume = Mathf.MoveTowards(_musicSource.volume, targetVolume,
+            _musicFade = Mathf.MoveTowards(_musicFade, targetVolume,
                 Time.unscaledDeltaTime / MusicFadeDuration);
+            _musicSource.volume = _musicFade * AudioPreferences.MusicGain;
 
-            if (!inHideout && _musicSource.isPlaying && _musicSource.volume <= 0.001f)
+            if (!inHideout && _musicSource.isPlaying && _musicFade <= 0.001f)
             {
                 _musicSource.Stop();
                 _musicSource.clip = null;
@@ -625,7 +641,7 @@ namespace View.Audio
             var voice = AcquireVoice();
             voice.GameObject.transform.position = ListenerPlanePosition(position);
             voice.Source.clip = clip;
-            voice.Source.volume = Mathf.Clamp01(volume);
+            voice.SetVolume(volume);
             voice.Source.pitch = Random.Range(minPitch, maxPitch);
             voice.Source.spatialBlend = 1f;
             voice.Source.maxDistance = maxDistance;
@@ -644,7 +660,7 @@ namespace View.Audio
 
             var voice = AcquireVoice();
             voice.Source.clip = clip;
-            voice.Source.volume = Mathf.Clamp01(volume);
+            voice.SetVolume(volume);
             voice.Source.pitch = 1f;
             voice.Source.spatialBlend = 0f;
             voice.LowPass.enabled = false;

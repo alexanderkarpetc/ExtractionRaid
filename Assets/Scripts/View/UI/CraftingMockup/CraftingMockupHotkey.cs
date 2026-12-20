@@ -8,6 +8,7 @@ namespace View.UI.CraftingMockup
     {
         void Update()
         {
+            if (PauseMenu.PauseMenuWindow.Instance?.IsOpen == true) return;
             var kb = Keyboard.current;
             if (kb == null) return;
             if (kb[Key.F10].wasPressedThisFrame && CraftingMockupWindow.Instance != null)

@@ -14,17 +14,6 @@ namespace Adapters
 
     public class UnityInputAdapter : IInputAdapter, IDisposable, IWorkbenchPointer
     {
-        static readonly Key[] HotbarKeys =
-        {
-            Key.Digit1, Key.Digit2,
-        };
-
-        static readonly Key[] QuickSlotKeys =
-        {
-            Key.Digit3, Key.Digit4, Key.Digit5,
-            Key.Digit6, Key.Digit7, Key.Digit8, Key.Digit9,
-        };
-
         readonly System.Collections.Generic.List<(View.SpawnPoints.WorkbenchSpawnPoint point, Renderer body)> _machines = new();
         int _consumedClickFrame = -1;
 
@@ -73,7 +62,30 @@ namespace Adapters
         public UnityInputAdapter()
         {
             _actions = new InputSystem_Actions();
+            ControlBindings.Changed += ApplyBindings;
+            ApplyBindings();
             _actions.Player.Enable();
+        }
+
+        void ApplyBindings()
+        {
+            var player = _actions.Player;
+            Override(player.Move, "<Keyboard>/w", "W");
+            Override(player.Move, "<Keyboard>/s", "S");
+            Override(player.Move, "<Keyboard>/a", "A");
+            Override(player.Move, "<Keyboard>/d", "D");
+            Override(player.Sprint, "<Keyboard>/leftShift", "Shift");
+            Override(player.Attack, "<Mouse>/leftButton", "LMB");
+        }
+
+        static void Override(InputAction action, string path, string id)
+        {
+            var control = ControlBindings.Button(id);
+            if (control == null) return;
+            string device = control.device is Mouse ? "<Mouse>/" : "<Keyboard>/";
+            for (int i = 0; i < action.bindings.Count; i++)
+                if (action.bindings[i].path == path)
+                    action.ApplyBindingOverride(i, device + control.name);
         }
 
         public Vector2 MoveInput => BlockGameplayInput ? Vector2.zero : _actions.Player.Move.ReadValue<Vector2>();
@@ -166,9 +178,9 @@ namespace Adapters
                 var kb = Keyboard.current;
                 if (kb == null) return -1;
 
-                for (int i = 0; i < HotbarKeys.Length; i++)
+                for (int i = 0; i < 2; i++)
                 {
-                    if (kb[HotbarKeys[i]].wasPressedThisFrame)
+                    if (kb[ControlBindings.Bound(ControlBindings.Slots[i])].wasPressedThisFrame)
                         return i;
                 }
 
@@ -181,7 +193,7 @@ namespace Adapters
             get
             {
                 var kb = Keyboard.current;
-                return kb != null && kb[Key.Tab].wasPressedThisFrame;
+                return kb != null && kb[Adapters.ControlBindings.Bound("Tab")].wasPressedThisFrame;
             }
         }
 
@@ -191,7 +203,7 @@ namespace Adapters
             {
                 if (BlockGameplayInput) return false;
                 var kb = Keyboard.current;
-                return kb != null && kb[Key.F].wasPressedThisFrame;
+                return kb != null && kb[Adapters.ControlBindings.Bound("F")].wasPressedThisFrame;
             }
         }
 
@@ -201,7 +213,7 @@ namespace Adapters
             {
                 if (BlockGameplayInput) return false;
                 var kb = Keyboard.current;
-                return kb != null && kb[Key.E].wasPressedThisFrame;
+                return kb != null && kb[Adapters.ControlBindings.Bound("E")].wasPressedThisFrame;
             }
         }
 
@@ -211,7 +223,7 @@ namespace Adapters
             {
                 if (BlockGameplayInput) return false;
                 var kb = Keyboard.current;
-                return kb != null && kb[Key.R].wasPressedThisFrame;
+                return kb != null && kb[Adapters.ControlBindings.Bound("R")].wasPressedThisFrame;
             }
         }
 
@@ -221,7 +233,7 @@ namespace Adapters
             {
                 if (BlockGameplayInput) return false;
                 var kb = Keyboard.current;
-                return kb != null && kb[Key.Space].wasPressedThisFrame;
+                return kb != null && kb[Adapters.ControlBindings.Bound("Space")].wasPressedThisFrame;
             }
         }
 
@@ -231,7 +243,7 @@ namespace Adapters
             {
                 if (BlockGameplayInput) return false;
                 var kb = Keyboard.current;
-                return kb != null && kb[Key.G].wasPressedThisFrame;
+                return kb != null && kb[Adapters.ControlBindings.Bound("G")].wasPressedThisFrame;
             }
         }
 
@@ -243,9 +255,9 @@ namespace Adapters
                 var kb = Keyboard.current;
                 if (kb == null) return -1;
 
-                for (int i = 0; i < QuickSlotKeys.Length; i++)
+                for (int i = 0; i < ControlBindings.Slots.Length - 2; i++)
                 {
-                    if (kb[QuickSlotKeys[i]].wasPressedThisFrame)
+                    if (kb[ControlBindings.Bound(ControlBindings.Slots[i + 2])].wasPressedThisFrame)
                         return i;
                 }
 
@@ -261,9 +273,9 @@ namespace Adapters
                 var kb = Keyboard.current;
                 if (kb == null) return -1;
 
-                for (int i = 0; i < QuickSlotKeys.Length; i++)
+                for (int i = 0; i < ControlBindings.Slots.Length - 2; i++)
                 {
-                    if (kb[QuickSlotKeys[i]].IsPressed())
+                    if (kb[ControlBindings.Bound(ControlBindings.Slots[i + 2])].IsPressed())
                         return i;
                 }
 
@@ -271,7 +283,7 @@ namespace Adapters
             }
         }
 
-        public bool AdsPressed => !BlockGameplayInput && !IsPointerOverUi && (Mouse.current?.rightButton.isPressed ?? false);
+        public bool AdsPressed => !BlockGameplayInput && !IsPointerOverUi && (ControlBindings.Button("RMB")?.isPressed ?? false);
 
         public bool AttackJustReleased => !BlockGameplayInput && !IsPointerOverUi && _actions.Player.Attack.WasReleasedThisFrame();
 
@@ -301,6 +313,7 @@ namespace Adapters
 
         public void Dispose()
         {
+            ControlBindings.Changed -= ApplyBindings;
             _actions.Player.Disable();
             _actions.Dispose();
         }

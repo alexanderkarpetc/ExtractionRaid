@@ -167,7 +167,7 @@ namespace Systems
                 && state.PlayerEntity != null
                 && targetId == state.PlayerEntity.Id;
 
-            DamageSystem.ApplyDamage(health, godModePlayerVictim ? 0f : damage);
+            DamageSystem.ApplyCombatDamage(state, health, targetId, ownerId, godModePlayerVictim ? 0f : damage);
 
             if (health.IsAlive)
                 context.Events.EntityDamaged(targetId, health.CurrentHp, health.MaxHp);

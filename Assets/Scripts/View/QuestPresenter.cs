@@ -30,7 +30,7 @@ namespace View
             var kb = Keyboard.current;
             if (kb != null)
             {
-                if (kb[Key.I].wasPressedThisFrame)
+                if (kb[Adapters.ControlBindings.Bound("I")].wasPressedThisFrame)
                 {
                     if (popupOpen)
                         _window.RequestClose();

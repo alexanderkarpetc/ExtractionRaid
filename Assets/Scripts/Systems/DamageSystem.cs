@@ -133,7 +133,8 @@ namespace Systems
                 }
 
                 // GodMode: zero HP damage but keep `finalDamage` value for events/damage-numbers (visual realism).
-                ApplyDamage(health, godModePlayerVictim ? 0f : finalDamage);
+                var attackerId = projectile?.OwnerId ?? EId.None;
+                ApplyCombatDamage(state, health, hit.TargetId, attackerId, godModePlayerVictim ? 0f : finalDamage);
 
                 // Stagger application (B.4 hit reaction). Only on bots that survived;
                 // dead targets handled by ragdoll layer. Tier picked from damage fraction:
@@ -152,7 +153,7 @@ namespace Systems
                     float bleedRoll = randomProvider != null ? randomProvider() : Random.value;
                     if (bleedRoll < hit.BleedChance)
                     {
-                        StatusEffectSystem.ApplyEffect(state, hit.TargetId, StatusEffectType.Bleeding);
+                        StatusEffectSystem.ApplyEffect(state, hit.TargetId, StatusEffectType.Bleeding, attackerId);
                         context.Events.StatusEffectApplied(hit.TargetId, "Bleeding");
                     }
                 }
@@ -267,6 +268,24 @@ namespace Systems
                 bot.StaggerEndTime = candidate;
         }
 
+        internal static void ApplyCombatDamage(RaidState state, HealthState health, EId target,
+            EId source, float damage)
+        {
+            float before = health.CurrentHp;
+            ApplyDamage(health, damage);
+            if (!source.IsValid || state.PlayerEntity?.Id != source || source == target ||
+                before <= health.CurrentHp) return;
+
+            // Only real enemy HP lost counts. Exclude armor, excess damage and breakable props.
+            foreach (var bot in state.Bots)
+            {
+                if (bot.Id != target) continue;
+                state.PlayerDamageDealt += before - health.CurrentHp;
+                if (!health.IsAlive) state.PlayerKills++;
+                break;
+            }
+        }
+
         public static void ApplyDamage(HealthState health, float damage)
         {
             if (!health.IsAlive) return;
@@ -343,7 +362,7 @@ namespace Systems
             bool godModePlayerVictim = context.CheatsConfig.GodMode
                 && state.PlayerEntity != null && targetId == state.PlayerEntity.Id;
 
-            ApplyDamage(health, godModePlayerVictim ? 0f : damage);
+            ApplyCombatDamage(state, health, targetId, attackerId, godModePlayerVictim ? 0f : damage);
 
             // Stagger surviving targets symmetrically с проектильною гілкою.
             if (health.IsAlive && context.StaggerConfig.Enabled)

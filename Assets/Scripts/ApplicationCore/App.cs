@@ -14,6 +14,8 @@ namespace ApplicationCore
 {
     public class App
     {
+        public const string HideoutSceneName = "HideoutScene_V3";
+
         static App _instance;
 
         public static bool IsInitialized => _instance != null;
@@ -33,6 +35,10 @@ namespace ApplicationCore
         // Consumed by the end-of-raid screen; reset to None once the player returns
         // to the hideout via ReturnToHideout().
         public RaidOutcome LastRaidOutcome { get; internal set; }
+        // Extraction disposes the session before the result screen opens. KIA leaves it stopped.
+        RaidStats _extractedStats;
+        public RaidStats LastRaidStats => LastRaidOutcome == RaidOutcome.Extracted
+            ? _extractedStats : RaidSession?.RaidState.Stats ?? default;
 
         int _nextEIdValue;
 
@@ -203,6 +209,7 @@ namespace ApplicationCore
         /// </summary>
         public void RequestExtraction()
         {
+            _extractedStats = RaidSession?.RaidState.Stats ?? default;
             LastRaidOutcome = RaidOutcome.Extracted;
             EndRaid();
         }
@@ -220,7 +227,7 @@ namespace ApplicationCore
             // ticks while the screen is up).
             EndRaid();
             DisposePresenters();
-            await SceneManager.LoadSceneAsync("HideoutScene");
+            await SceneManager.LoadSceneAsync(HideoutSceneName);
 
             var cam = Camera.main;
             _combatViewportAdapter.SetCamera(cam);
@@ -231,6 +238,7 @@ namespace ApplicationCore
 
             EnterHideout();
             LastRaidOutcome = RaidOutcome.None;
+            _extractedStats = default;
         }
 
         void DisposePresenters()

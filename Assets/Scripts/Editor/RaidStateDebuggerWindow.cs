@@ -101,6 +101,8 @@ namespace Editor
         {
             EditorGUILayout.LabelField("General", EditorStyles.boldLabel);
             Field("Elapsed Time", $"{state.ElapsedTime:F2}s");
+            Field("Player kills", state.PlayerKills);
+            Field("Damage dealt", state.PlayerDamageDealt);
             Field("Raid Clock", Systems.RaidTimerSystem.HasClock(state)
                 ? $"{Systems.RaidTimerSystem.TimeRemaining(state):F1}s left of {state.RaidDurationSeconds:F0}s"
                 : "no limit");
@@ -550,7 +552,7 @@ namespace Editor
                 for (int i = 0; i < effects.Count; i++)
                 {
                     float duration = state.ElapsedTime - effects[i].AppliedTime;
-                    Field(entityLabel, $"{effects[i].Type} ({duration:F1}s)");
+                    Field(entityLabel, $"{effects[i].Type} ({duration:F1}s) from {effects[i].SourceId}");
                 }
             }
 

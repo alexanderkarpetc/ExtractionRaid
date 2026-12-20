@@ -38,6 +38,7 @@ namespace View.UI.Minimap
 
         UIDocument _doc;
         VisualElement _root;
+        Label _mapKey;
         VisualElement _frame;
         // The ammo counter reserves the corner map's space even while M is held.
         internal float FrameLeft => _isExpanded || _frame == null || _frame.resolvedStyle.width > 300f
@@ -106,6 +107,7 @@ namespace View.UI.Minimap
             _root.pickingMode = PickingMode.Ignore;
 
             _frame = _root.Q<VisualElement>("frame");
+            _mapKey = _root.Q<Label>(className: "map-key");
             _zoomLabel = _root.Q<Label>("zoom");
             _viewport = _root.Q<VisualElement>("viewport");
             _surface = _root.Q<VisualElement>("surface");
@@ -148,6 +150,7 @@ namespace View.UI.Minimap
         /// </summary>
         public void RefreshMarkers()
         {
+            if (_mapKey != null) _mapKey.text = Adapters.ControlBindings.Label("M");
             if (_frame == null) return;
             bool inventoryOpen = Inventory.InventoryWindow.Instance?.IsOpen == true;
             _frame.style.display = inventoryOpen ? DisplayStyle.None : DisplayStyle.Flex;

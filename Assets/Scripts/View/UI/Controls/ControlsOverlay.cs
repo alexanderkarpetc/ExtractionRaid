@@ -75,9 +75,10 @@ namespace View.UI.Controls
             new Group("Items", new[]
             {
                 new Binding("Weapon slots", "1", "2"),
-                new Binding("Quick slots", "3", "…", "9"),
-                new Binding("Pick up / loot", "F"),
-                new Binding("Interact", "E"),
+                new Binding("Quick slots", "3", "4", "5"),
+                new Binding("", "6", "7", "8", "9"),
+                new Binding("Loot / Interact", "F"),
+                new Binding("Workbench", "E"),
             }),
             new Group("Interface", new[]
             {
@@ -87,6 +88,7 @@ namespace View.UI.Controls
                 new Binding("Map (hold)", "M"),
                 new Binding("Map zoom", "M + Wheel"),
                 new Binding("Split half", "Ctrl + LMB"),
+                new Binding("Progression", "K"),
                 new Binding("Controls", "O"),
             }),
         };
@@ -99,6 +101,7 @@ namespace View.UI.Controls
 
         void OnDestroy()
         {
+            Adapters.ControlBindings.Changed -= RefreshBindings;
             if (Instance == this) Instance = null;
         }
 
@@ -118,7 +121,7 @@ namespace View.UI.Controls
             var pause = PauseMenu.PauseMenuWindow.Instance;
             if (pause != null && pause.IsOpen) return;
 
-            if (kb[Key.O].wasPressedThisFrame)
+            if (kb[Adapters.ControlBindings.Bound("O")].wasPressedThisFrame)
                 SetOpen(!_open);
             else if (_open && kb[Key.Escape].wasPressedThisFrame)
                 SetOpen(false);
@@ -198,10 +201,18 @@ namespace View.UI.Controls
             if (_toggle != null) _toggle.clicked += () => SetOpen(!_open);
             if (_closeBtn != null) _closeBtn.clicked += () => SetOpen(false);
 
-            BuildRows();
+            RefreshBindings();
+            Adapters.ControlBindings.Changed += RefreshBindings;
 
             // Start collapsed.
             if (_panel != null) _panel.style.display = DisplayStyle.None;
+        }
+
+        void RefreshBindings()
+        {
+            _toggle.Q<Label>(className: "co-kbd").text = Adapters.ControlBindings.Label("O");
+            _root.Q<Label>(className: "co-kbd--sm").text = Adapters.ControlBindings.Label("O");
+            BuildRows();
         }
 
         void BuildRows()
@@ -251,7 +262,8 @@ namespace View.UI.Controls
                     keys.Add(slash);
                 }
 
-                var cap = new Label(k);
+                var cap = new Label(k == "M + Wheel" ? Adapters.ControlBindings.Label("M") + " + Wheel"
+                    : Adapters.ControlBindings.Label(k));
                 cap.AddToClassList("co-kbd");
                 keys.Add(cap);
             }

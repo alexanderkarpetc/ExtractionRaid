@@ -1,4 +1,5 @@
 using System;
+using State;
 using UnityEngine;
 using UnityEngine.UIElements;
 
@@ -71,12 +72,18 @@ namespace View.UI.EndOfRaid
                 _nextButton.clicked += OnNextClickedInternal;
         }
 
-        public void Show(string title, string subtitle, bool success, Action onNext)
+        public void Show(string title, string subtitle, bool success, Action onNext, RaidStats stats = default)
         {
             if (_root == null) return;
 
             _titleLabel.text = title ?? "";
             _subtitleLabel.text = subtitle ?? "";
+            int seconds = Mathf.Max(0, Mathf.FloorToInt(stats.Seconds));
+            _card.Q<Label>("timeAlive").text = seconds >= 3600
+                ? $"{seconds / 3600}:{seconds / 60 % 60:00}:{seconds % 60:00}"
+                : $"{seconds / 60:00}:{seconds % 60:00}";
+            _card.Q<Label>("kills").text = stats.Kills.ToString();
+            _card.Q<Label>("damage").text = stats.Damage.ToString("0.#");
             _onNextClicked = onNext;
             if (_nextButton != null) _nextButton.SetEnabled(true);
 

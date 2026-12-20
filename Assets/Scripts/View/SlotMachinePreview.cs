@@ -139,7 +139,7 @@ namespace View
 
         void Play(AudioClip clip, float gain)
         {
-            if (clip) _mechanism.PlayOneShot(clip, gain * ViewCheats.Config.Audio.MasterSfx);
+            if (clip) _mechanism.PlayOneShot(clip, gain * ViewCheats.Config.Audio.MasterSfx * Audio.AudioPreferences.EffectsGain);
         }
 
         public void PlayRefund() => Play(_refund, .36f);
@@ -205,7 +205,7 @@ namespace View
             _elapsed += dt;
             float speed = Mathf.Clamp01(1 - _elapsed / LastStop);
             _roll.pitch = .64f + .56f * speed;
-            _roll.volume = .24f * ViewCheats.Config.Audio.MasterSfx
+            _roll.volume = .24f * ViewCheats.Config.Audio.MasterSfx * Audio.AudioPreferences.EffectsGain
                          * Mathf.Clamp01(_elapsed / .16f) * Mathf.Sqrt(speed);
             AnimateControls(_elapsed);
             for (int i = 0; i < 3; i++)

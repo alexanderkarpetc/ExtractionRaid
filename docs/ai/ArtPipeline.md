@@ -121,6 +121,27 @@ cleanup, naming, conversion, prefab creation and visual review.
    count, repairs, validation performed and outstanding issues. Include a preview
    when available. If the model version or original target is unknown, say so.
 
+## Import history
+
+For every completed art prefab batch, including replacements and non-Meshy sources,
+publish a dated snapshot in [the offline history](../../AssetCatalog/imports/index.html).
+Use the actual project-local import date, not the download date or source filename.
+Do not infer historical dates from file timestamps.
+
+1. Create a new folder under `AssetCatalog/imports/YYYY-MM-DD-short-slug/`. Use a distinct
+   lowercase slug for each batch, including same-day imports. Never overwrite old batches.
+2. Follow the [example manifest](../../AssetCatalog/imports/2026-12-20-range-sawmill/batch.json).
+   Record only successful imports. Include source basename, prefab path, action
+   (Додано or Оновлено), dimensions, triangles before/after, materials, texture, colliders,
+   checks, repairs and limitations. Mark unknown values explicitly. Keep private paths out.
+3. Save two Unity preview PNGs per prefab in that folder, named after the prefab stem
+   with `-angled.png` (close) and `-top.png` (gameplay angle). Keep previews outside Assets.
+4. From the repo root run `python AssetCatalog/imports/build.py` (Python 3.9+). Verify the
+   new entry, both previews and paths offline. Include the batch folder and regenerated
+   history index alongside the asset changes. Link the history in the handoff. Do not
+   commit or push without the maintainer's request. The general Asset Catalog exporter
+   refreshes the current inventory independently of these historical snapshots.
+
 ## Unity import and review
 
 - Inspect silhouette, topology, triangle count, UVs, normals, pivot, dimensions and textures. Simplify redundant geometry and bake fine detail to texture maps when suitable.

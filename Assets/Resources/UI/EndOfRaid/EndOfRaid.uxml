@@ -1,14 +1,34 @@
 <ui:UXML xmlns:ui="UnityEngine.UIElements" editor-extension-mode="False">
+    <Style src="../Atomic/Windows.uss"/>
     <Style src="EndOfRaid.uss"/>
     <ui:VisualElement name="root" class="root" picking-mode="Position">
         <ui:VisualElement name="backdrop" class="backdrop" picking-mode="Ignore"/>
 
-        <ui:VisualElement name="card" class="card">
-            <ui:Label name="title" text="EXTRACTED" class="title"/>
+        <ui:VisualElement name="card" class="raid-result">
+            <ui:VisualElement class="emblem-row" picking-mode="Ignore">
+                <ui:VisualElement class="rule"/>
+                <ui:VisualElement class="emblem"/>
+                <ui:VisualElement class="rule"/>
+            </ui:VisualElement>
+            <ui:Label name="title" text="EXTRACTED" class="raid-result-title"/>
             <ui:Label name="subtitle" text="" class="subtitle"/>
             <ui:VisualElement name="divider" class="divider" picking-mode="Ignore"/>
+            <ui:VisualElement class="stats" picking-mode="Ignore">
+                <ui:VisualElement class="stat">
+                    <ui:Label text="Time survived" class="stat-label"/>
+                    <ui:Label name="timeAlive" class="stat-value"/>
+                </ui:VisualElement>
+                <ui:VisualElement class="stat stat-middle">
+                    <ui:Label text="Enemies killed" class="stat-label"/>
+                    <ui:Label name="kills" class="stat-value"/>
+                </ui:VisualElement>
+                <ui:VisualElement class="stat">
+                    <ui:Label text="Damage dealt" class="stat-label"/>
+                    <ui:Label name="damage" class="stat-value"/>
+                </ui:VisualElement>
+            </ui:VisualElement>
             <ui:VisualElement name="actions" class="actions">
-                <ui:Button name="nextBtn" text="NEXT" class="next-btn"/>
+                <ui:Button name="nextBtn" text="Return to bunker" class="raid-return"/>
             </ui:VisualElement>
         </ui:VisualElement>
     </ui:VisualElement>

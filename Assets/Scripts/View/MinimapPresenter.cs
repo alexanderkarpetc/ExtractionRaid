@@ -64,7 +64,7 @@ namespace View
             // input gating doesn't apply because M isn't a gameplay key, and we want
             // the hold behavior to work even inside menus / dialogues.
             var kb = Keyboard.current;
-            bool wantExpanded = kb != null && kb[Key.M].isPressed;
+            bool wantExpanded = UI.PauseMenu.PauseMenuWindow.Instance?.IsOpen != true && kb != null && kb[Adapters.ControlBindings.Bound("M")].isPressed;
             if (wantExpanded != _window.IsExpanded)
                 _window.SetExpanded(wantExpanded);
 

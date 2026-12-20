@@ -54,7 +54,7 @@ namespace Systems
                 && (context.CheatsConfig.GodMode || context.CheatsConfig.IgnoreBleedOnPlayer);
 
             if (!suppressBleedDamage)
-                DamageSystem.ApplyDamage(health, dmg);
+                DamageSystem.ApplyCombatDamage(state, health, entityId, effect.SourceId, dmg);
 
             // v2 damage-number: emit bleed-tick popup at entity world position.
             // Skip on suppressed player ticks — popup spamming "3" on full-HP player is noise.
@@ -90,7 +90,7 @@ namespace Systems
             ApplyEffect(state, state.PlayerEntity.Id, StatusEffectType.Bleeding);
         }
 
-        public static void ApplyEffect(RaidState state, EId entityId, StatusEffectType type)
+        public static void ApplyEffect(RaidState state, EId entityId, StatusEffectType type, EId sourceId = default)
         {
             if (!state.StatusEffects.TryGetValue(entityId, out var effects))
             {
@@ -104,7 +104,10 @@ namespace Systems
                 {
                     // Upgrade: L1 → L2 (max level = 2)
                     if (effects[i].Level < 2)
+                    {
                         effects[i].Level = 2;
+                        effects[i].SourceId = sourceId;
+                    }
                     return;
                 }
             }
@@ -112,6 +115,7 @@ namespace Systems
             effects.Add(new StatusEffectInstance
             {
                 Type = type,
+                SourceId = sourceId,
                 Level = 1,
                 AppliedTime = state.ElapsedTime,
                 LastTickTime = state.ElapsedTime,

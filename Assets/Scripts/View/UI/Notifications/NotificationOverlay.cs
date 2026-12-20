@@ -110,6 +110,13 @@ namespace View.UI.Notifications
             return null;
         }
 
+        void LateUpdate()
+        {
+            if (_stack == null || _stack.childCount == 0) return;
+            var inventory = Inventory.InventoryWindow.Instance;
+            _stack.EnableInClassList("above-map", inventory == null || !inventory.IsOpen);
+        }
+
         public void Push(NotificationKind kind, string kicker, string title, string desc,
             float ttlSeconds = DefaultTtlSeconds)
         {
@@ -141,10 +148,6 @@ namespace View.UI.Notifications
             var toast = new VisualElement();
             toast.AddToClassList("toast");
             toast.AddToClassList(TypeClass(kind));
-
-            var accent = new VisualElement();
-            accent.AddToClassList("toast-accent");
-            toast.Add(accent);
 
             var icon = new Label(IconGlyph(kind));
             icon.AddToClassList("toast-icon");

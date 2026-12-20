@@ -106,13 +106,6 @@ namespace View.UI.Inventory
         bool _compareItemIsInShop;
         bool _compareCanModify;
 
-        // Quick-slot keys 3..9 → bindings index 0..6.
-        static readonly Key[] QuickSlotKeys =
-        {
-            Key.Digit3, Key.Digit4, Key.Digit5,
-            Key.Digit6, Key.Digit7, Key.Digit8, Key.Digit9,
-        };
-
         bool _isVisible;
 
         public bool IsOpen => _isVisible;
@@ -186,7 +179,7 @@ namespace View.UI.Inventory
             var hovered = _hoveredSlot;
             if (hovered == null || hovered.CurrentItem == null) return;
             var kb = Keyboard.current;
-            if (kb == null || !kb[Key.F].wasPressedThisFrame) return;
+            if (kb == null || !kb[Adapters.ControlBindings.Bound("F")].wasPressedThisFrame) return;
 
             switch (hovered.Source)
             {
@@ -247,6 +240,7 @@ namespace View.UI.Inventory
         {
             if (_root == null) return;
 
+            _root.Q<Label>("closeHint").text = Adapters.ControlBindings.Label("Tab") + "   Close";
             // Mount invisible, then drop the fading class next frame so the
             // USS opacity transition runs (0 → 1). Mirrors WeaponBuilderWindow.
             int gen = ++_fadeGen;
@@ -896,9 +890,9 @@ namespace View.UI.Inventory
             var inv = App.Instance?.Player?.Inventory;
             if (inv == null) return;
 
-            for (int qi = 0; qi < QuickSlotKeys.Length; qi++)
+            for (int qi = 0; qi < Adapters.ControlBindings.Slots.Length - 2; qi++)
             {
-                if (!kb[QuickSlotKeys[qi]].wasPressedThisFrame) continue;
+                if (!kb[Adapters.ControlBindings.Bound(Adapters.ControlBindings.Slots[qi + 2])].wasPressedThisFrame) continue;
 
                 int backpackIndex = hovered.SlotRef.Index;
 
@@ -970,12 +964,12 @@ namespace View.UI.Inventory
                     break;
                 case InventorySlotElement.SlotSource.Floor:
                     opts.Add(new ContextMenuElement.Option {
-                        Label = "Pick up", Hotkey = "F",
+                        Label = "Pick up", Hotkey = Adapters.ControlBindings.Label("F"),
                         OnClick = () => CtxPickUpFromFloor(slot) });
                     break;
                 case InventorySlotElement.SlotSource.Stash:
                     opts.Add(new ContextMenuElement.Option {
-                        Label = "Take", Hotkey = "F",
+                        Label = "Take", Hotkey = Adapters.ControlBindings.Label("F"),
                         OnClick = () => CtxTakeFromStash(slot) });
                     break;
             }
@@ -1023,11 +1017,11 @@ namespace View.UI.Inventory
                     int keyNum = qi + InventoryState.QuickSlotKeyOffset;
                     if (qi == boundAt)
                         opts.Add(new ContextMenuElement.Option {
-                            Label = $"Unbind from {keyNum}",
+                            Label = $"Unbind from {Adapters.ControlBindings.Slot(keyNum)}",
                             OnClick = () => CtxUnbindQuickSlot(captured) });
                     else
                         opts.Add(new ContextMenuElement.Option {
-                            Label = $"Bind to {keyNum}",
+                            Label = $"Bind to {Adapters.ControlBindings.Slot(keyNum)}",
                             OnClick = () => CtxBindToQuickSlot(srcIdx, captured) });
                 }
             }
@@ -1069,13 +1063,13 @@ namespace View.UI.Inventory
             {
                 int price = ShopSystem.GetBuyPrice(lootable, slot.CurrentItem);
                 opts.Add(new ContextMenuElement.Option {
-                    Label = $"Buy ({price}¢)", Hotkey = "F",
+                    Label = $"Buy ({price}¢)", Hotkey = Adapters.ControlBindings.Label("F"),
                     OnClick = () => CtxPickUpFromLoot(slot) });
                 return;
             }
 
             opts.Add(new ContextMenuElement.Option {
-                Label = "Pick up", Hotkey = "F",
+                Label = "Pick up", Hotkey = Adapters.ControlBindings.Label("F"),
                 OnClick = () => CtxPickUpFromLoot(slot) });
             opts.Add(new ContextMenuElement.Option {
                 Label = "Drop", Hotkey = "Del",

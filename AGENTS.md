@@ -26,6 +26,10 @@ defines release scope and `docs/ai/tasks.md` is the only task tracker.
 - Keep diffs **small and local**; add/adjust tests when logic changes.
 - **Do not commit or push unless the maintainer asks.**
 
+For every completed art prefab import or replacement, publish the dated offline
+[import history](AssetCatalog/imports/index.html) following [ArtPipeline.md](docs/ai/ArtPipeline.md#import-history).
+Keep prior batches intact.
+
 ## Tooling
 
 - Do not hand-edit or save `.unity`, `.prefab` or `.asset` files as text; make authored-content

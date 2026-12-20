@@ -138,6 +138,56 @@ namespace Tests.EditMode
             return scenario;
         }
 
+        static void AddEnemy(Scenario s)
+        {
+            s.State.PlayerEntity = PlayerEntityState.Create(s.OwnerId, Vector3.zero);
+            s.State.Bots.Add(BotEntityState.Create(s.TargetId, "test", Vector3.forward, Array.Empty<Vector3>()));
+        }
+
+        [Test]
+        public void RaidStats_CountOnlyHpLostAndOneKill()
+        {
+            var s = Setup(armor: Armor(body: 60f), damage: 30f, pen: 1f);
+            AddEnemy(s);
+            s.Fire(() => 0.99f);
+            Assert.AreEqual(100f - s.Hp, s.State.Stats.Damage, 0.001f);
+            Assert.Less(s.State.Stats.Damage, 30f);
+            Assert.AreEqual(0, s.State.Stats.Kills);
+            s.Refire(damage: 1000f, pen: 999f);
+            s.Refire();
+            Assert.AreEqual(100f, s.State.Stats.Damage, 0.001f);
+            Assert.AreEqual(1, s.State.Stats.Kills);
+        }
+
+        [Test]
+        public void RaidStats_ExcludePropsAndOtherShooters()
+        {
+            var s = Setup();
+            s.State.PlayerEntity = PlayerEntityState.Create(s.OwnerId, Vector3.zero);
+            s.Fire();
+            AddEnemy(s);
+            s.OwnerId = s.State.AllocateEId();
+            s.Refire(damage: 200f);
+            Assert.AreEqual(0, s.State.Stats.Kills);
+            Assert.AreEqual(0f, s.State.Stats.Damage);
+        }
+
+        [Test]
+        public void RaidStats_BleedKillAndSnapshotSurviveStateChanges()
+        {
+            var s = Setup(targetHp: 26f, damage: 25f, bleedChance: 1f);
+            AddEnemy(s);
+            s.Fire(() => 0f);
+            s.State.ElapsedTime = 125f;
+            StatusEffectSystem.Tick(s.State, in s.Context);
+            var snapshot = s.State.Stats;
+            s.State.ElapsedTime = 999f;
+            s.State.PlayerKills = 0;
+            Assert.AreEqual(125f, snapshot.Seconds);
+            Assert.AreEqual(1, snapshot.Kills);
+            Assert.AreEqual(26f, snapshot.Damage);
+        }
+
         // ── Basic damage ──────────────────────────────────────
 
         [Test]

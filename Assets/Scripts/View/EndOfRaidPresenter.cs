@@ -85,7 +85,7 @@ namespace View
                     return;
             }
 
-            _window.Show(title, subtitle, success, OnNextClicked);
+            _window.Show(title, subtitle, success, OnNextClicked, App.Instance.LastRaidStats);
         }
 
         static bool IsRaidClockExpired()

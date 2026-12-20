@@ -9,14 +9,12 @@ namespace View.UI.MainMenu
     /// Main menu screen built with UI Toolkit. Lives in the MainMenu scene as a
     /// standalone component — does not depend on App / AppBootstrap. Save state
     /// is read directly via <see cref="SaveManager"/>; the actual game systems
-    /// initialize once HideoutScene loads (its own AppBootstrap takes over).
+    /// initialize once the hideout loads (its own AppBootstrap takes over).
     /// </summary>
     [DefaultExecutionOrder(-100)]
     [RequireComponent(typeof(UIDocument))]
     public class MainMenuController : MonoBehaviour
     {
-        const string HideoutSceneName = "HideoutScene";
-
         UIDocument _doc;
 
         VisualElement _root;
@@ -141,7 +139,7 @@ namespace View.UI.MainMenu
 
         void LoadHideout()
         {
-            SceneManager.LoadScene(HideoutSceneName);
+            SceneManager.LoadScene(ApplicationCore.App.HideoutSceneName);
         }
 
         static void QuitApplication()

@@ -1,4 +1,5 @@
 using ApplicationCore;
+using View.Audio;
 using State;
 using UnityEngine;
 using UnityEngine.InputSystem;
@@ -30,7 +31,7 @@ namespace View.UI.PauseMenu
     // closes the top surface; a later Esc — with nothing else open — opens the menu.
     [DefaultExecutionOrder(-200)]
     [RequireComponent(typeof(UIDocument))]
-    public class PauseMenuWindow : MonoBehaviour
+    public partial class PauseMenuWindow : MonoBehaviour
     {
         public static PauseMenuWindow Instance { get; private set; }
 
@@ -40,6 +41,12 @@ namespace View.UI.PauseMenu
         Button _settingsBtn;
         Button _exitBtn;
 
+        GraphicsPreferences _graphics;
+        static readonly int[] FrameRates = { 30, 60, 75, 90, 120, 144, 165, 240, -1 };
+        SliderInt _music, _effects;
+        AudioSource _sample;
+        float _nextSample;
+        bool _settingsOpen;
         bool _isOpen;
         float _savedTimeScale = 1f;
 
@@ -53,6 +60,7 @@ namespace View.UI.PauseMenu
 
         void OnDestroy()
         {
+            if (_settingsOpen) PlayerPrefs.Save();
             if (Instance == this) Instance = null;
             // Never leave the game frozen if we're torn down while paused.
             if (_isOpen) Time.timeScale = _savedTimeScale;
@@ -63,11 +71,17 @@ namespace View.UI.PauseMenu
             if (_root == null) return;
 
             var kb = Keyboard.current;
+            if (_capturing != null)
+            {
+                CaptureBinding(kb);
+                return;
+            }
             if (kb == null || !kb[Key.Escape].wasPressedThisFrame) return;
 
             if (_isOpen)
             {
-                Resume();
+                if (_settingsOpen) ShowSettings(false);
+                else Resume();
             }
             else if (CanOpen())
             {
@@ -115,12 +129,29 @@ namespace View.UI.PauseMenu
 
             if (_resumeBtn != null) _resumeBtn.clicked += Resume;
             if (_exitBtn != null) _exitBtn.clicked += OnExitClicked;
-            if (_settingsBtn != null)
+            _settingsBtn.clicked += () => ShowSettings(true);
+            _root.Q<Button>("backBtn").clicked += () => ShowSettings(false);
+            BuildControls();
+            _root.Q<Button>("audioTab").clicked += () => SelectPage("audio");
+            _root.Q<Button>("graphicsTab").clicked += () => SelectPage("graphics");
+            _root.Q<Button>("applyBtn").clicked += () =>
             {
-                // Settings screen not built yet — visible but inert.
-                _settingsBtn.SetEnabled(false);
-                _settingsBtn.tooltip = "Coming soon";
-            }
+                _graphics.SaveAndApply();
+                _root.Q<Button>("applyBtn").SetEnabled(false);
+            };
+            _music = _root.Q<SliderInt>("music");
+            _effects = _root.Q<SliderInt>("effects");
+            _music.RegisterValueChangedCallback(e =>
+            {
+                AudioPreferences.SetMusic(e.newValue);
+                RefreshPercentages();
+            });
+            _effects.RegisterValueChangedCallback(e =>
+            {
+                AudioPreferences.SetEffects(e.newValue);
+                RefreshPercentages();
+                PreviewEffects();
+            });
 
             // Hidden until Esc.
             _root.style.display = DisplayStyle.None;
@@ -166,6 +197,7 @@ namespace View.UI.PauseMenu
         public void Resume()
         {
             if (!_isOpen || _root == null) return;
+            if (_settingsOpen) ShowSettings(false);
             _isOpen = false;
 
             Time.timeScale = _savedTimeScale;
@@ -173,6 +205,110 @@ namespace View.UI.PauseMenu
             SetPausedFlag(false);
 
             _root.style.display = DisplayStyle.None;
+        }
+
+        void ShowSettings(bool show)
+        {
+            CancelCapture();
+            _settingsOpen = show;
+            _root.Q("buttons").style.display = show ? DisplayStyle.None : DisplayStyle.Flex;
+            _root.Q("panel").EnableInClassList("pm-settings", show);
+            _root.Q("settings").style.display = show ? DisplayStyle.Flex : DisplayStyle.None;
+            _root.Q<Label>("heading").text = show ? "Settings" : "Paused";
+            _root.Q<Label>("subtitle").text = "EXTRACTION RAID";
+            if (show)
+            {
+                BuildGraphics();
+                SelectPage("audio");
+                _music.SetValueWithoutNotify(AudioPreferences.Music);
+                _effects.SetValueWithoutNotify(AudioPreferences.Effects);
+                RefreshPercentages();
+                _music.Focus();
+            }
+            else
+            {
+                PlayerPrefs.Save();
+                _settingsBtn.Focus();
+            }
+        }
+
+        void SelectPage(string page)
+        {
+            CancelCapture();
+            foreach (string tab in new[] { "audio", "graphics", "controls" })
+            {
+                _root.Q(tab).style.display = tab == page ? DisplayStyle.Flex : DisplayStyle.None;
+                _root.Q(tab + "Tab").EnableInClassList("pm-selected", tab == page);
+            }
+            _root.Q("applyBtn").style.display = page == "graphics" ? DisplayStyle.Flex : DisplayStyle.None;
+            _root.Q("resetBtn").style.display = page == "controls" ? DisplayStyle.Flex : DisplayStyle.None;
+        }
+
+        void BuildGraphics()
+        {
+            _graphics = GraphicsPreferences.Read();
+            _root.Q("graphics").Clear();
+            var sizes = GraphicsPreferences.Resolutions();
+            if (!sizes.Contains(_graphics.Size)) _graphics.Size = sizes[sizes.Count - 1];
+            AddOption("Resolution", sizes.IndexOf(_graphics.Size), sizes.Count,
+                i => $"{sizes[i].x} × {sizes[i].y}", i => _graphics.Size = sizes[i]);
+            AddOption("Display mode", _graphics.Fullscreen ? 1 : 0, 2,
+                i => i == 1 ? "Fullscreen" : "Windowed", i => _graphics.Fullscreen = i == 1);
+            string[] levels = { "Low", "Medium", "High" };
+            AddOption("Graphics quality", _graphics.Quality, levels.Length,
+                i => levels[i], i => _graphics.Quality = i);
+            AddOption("FPS limit", System.Array.IndexOf(FrameRates, _graphics.Fps), FrameRates.Length,
+                i => FrameRates[i] < 0 ? "Unlimited" : FrameRates[i].ToString(),
+                i => _graphics.Fps = FrameRates[i]);
+            _root.Q<Button>("applyBtn").SetEnabled(false);
+        }
+
+        void AddOption(string title, int index, int count, System.Func<int, string> format,
+            System.Action<int> set)
+        {
+            var row = new VisualElement();
+            row.AddToClassList("pm-option");
+            var caption = new Label(title);
+            caption.AddToClassList("pm-option-name");
+            row.Add(caption);
+            if (index < 0) index = count - 1;
+            var value = new Label(format(index));
+            value.AddToClassList("pm-option-value");
+            void Step(int direction)
+            {
+                index = (index + direction + count) % count;
+                set(index);
+                value.text = format(index);
+                _root.Q<Button>("applyBtn").SetEnabled(true);
+            }
+            var previous = new Button(() => Step(-1)) { text = "<" };
+            var next = new Button(() => Step(1)) { text = ">" };
+            previous.AddToClassList("pm-btn");
+            next.AddToClassList("pm-btn");
+            row.Add(previous);
+            row.Add(value);
+            row.Add(next);
+            _root.Q("graphics").Add(row);
+        }
+
+        void RefreshPercentages()
+        {
+            _root.Q<Label>("musicPercent").text = $"{AudioPreferences.Music}%";
+            _root.Q<Label>("effectsPercent").text = $"{AudioPreferences.Effects}%";
+        }
+
+        void PreviewEffects()
+        {
+            if (_sample == null)
+            {
+                _sample = gameObject.AddComponent<AudioSource>();
+                _sample.playOnAwake = false;
+                _sample.clip = Resources.Load<AudioClip>("Audio/UI/SlotStop");
+            }
+            _sample.volume = .44f * Dev.ViewCheats.Config.Audio.MasterSfx * AudioPreferences.EffectsGain;
+            if (_sample.volume <= 0f || _sample.clip == null || Time.unscaledTime < _nextSample) return;
+            _sample.Play();
+            _nextSample = Time.unscaledTime + .18f;
         }
 
         static void SetPausedFlag(bool paused)

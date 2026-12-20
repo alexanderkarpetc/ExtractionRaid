@@ -66,7 +66,7 @@
     -unity-font-definition: url("../../Fonts/Atomic/BarlowCondensed-SemiBold.ttf");
     font-size: 19px; color: var(--atomic-cream); margin: 0; padding: 0;
 }
-.hint .map-key { width: 26px; height: 26px; border-radius: 6px; background-color: #325a50; -unity-text-align: middle-center; }
+.hint .map-key { min-width: 26px; padding: 0 4px; height: 26px; border-radius: 6px; background-color: #325a50; -unity-text-align: middle-center; }
 .hint .hint-text { margin: 0 7px; }
 .hint .map-zoom { color: var(--atomic-mint); padding-left: 7px; border-left-width: 1px; border-left-color: var(--atomic-border); }
 .frame.expanded .hint { bottom: 16px; right: 16px; }

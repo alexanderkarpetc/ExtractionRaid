@@ -31,7 +31,7 @@ namespace View.UI.BattleHud
         VisualElement _statusRow;
         AtomicVitals _vitals;
         VisualElement _interaction;
-        Label _interactionLabel;
+        Label _interactionLabel, _interactionKey;
         VisualElement _ammoBlock;
         int _shownConfigVersion;
         ItemState _shownWeapon;
@@ -83,6 +83,7 @@ namespace View.UI.BattleHud
             if (_root == null) return;
             _vitals = new AtomicVitals(_root);
             _interaction = _root.Q("interaction");
+            _interactionKey = _interaction.Q<Label>("interaction-key");
             _interactionLabel = _interaction.Q<Label>("interaction-label");
             _statusRow = _root.Q<VisualElement>("status-row");
             _shownWeapon = null;
@@ -120,6 +121,7 @@ namespace View.UI.BattleHud
             ApplyCornerAnchor(_statusRow, cfg.StatusRowCorner, cfg.StatusRowOffset);
             SyncStatusTiles(cfg);
             RefreshRaidTimer();
+            _interactionKey.text = Adapters.ControlBindings.Label("F");
             var action = DeployUI.InteractionLabel(App.Instance?.RaidSession?.RaidState);
             if (_interactionLabel.text != (action ?? string.Empty))
             {

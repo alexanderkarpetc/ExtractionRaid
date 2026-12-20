@@ -72,8 +72,8 @@ namespace View.UI.Notes
                 Id = "movement", Category = "Basics", Icon = "►", IconColor = new Color(0.18f, 0.80f, 0.44f), Title = "Moving & Dodging",
                 Paragraphs = new[]
                 {
-                    "Use WASD to move and hold Shift to sprint. Sprinting is faster but drains stamina.",
-                    "Tap Space to <b>dodge-roll</b> — a short burst of movement with brief invulnerability. Use it to dodge fire or escape a grenade.",
+                    "Use {WASD} to move and hold {Shift} to sprint. Sprinting is faster but drains stamina.",
+                    "Tap {Space} to <b>dodge-roll</b> — a short burst of movement with brief invulnerability. Use it to dodge fire or escape a grenade.",
                 },
                 Callout = CalloutKind.Tip,
                 CalloutText = "Rolling costs stamina. Don't empty the bar — you still need it to sprint away.",
@@ -90,7 +90,7 @@ namespace View.UI.Notes
                 Paragraphs = new[]
                 {
                     "Extraction points are marked on your map. Reach one and stay inside the zone to run down the <b>extraction timer</b>.",
-                    "Hold M to check the map if you are not sure where to go.",
+                    "Hold {M} to check the map if you are not sure where to go.",
                 },
                 Callout = CalloutKind.Warn,
                 CalloutText = "Leaving the zone resets the timer. Don't wander off to grab one more crate.",
@@ -101,8 +101,8 @@ namespace View.UI.Notes
                 Id = "looting", Category = "Combat & Gear", Icon = "■", IconColor = new Color(0.90f, 0.55f, 0.24f), Title = "Looting & Inventory",
                 Paragraphs = new[]
                 {
-                    "Open your inventory with Tab. Nearby containers, corpses and floor items show up as panels you can drag from.",
-                    "Press F to pick up a highlighted item, or drag it into a free backpack slot. Space is limited — prioritise.",
+                    "Open your inventory with {Tab}. Nearby containers, corpses and floor items show up as panels you can drag from.",
+                    "Press {F} to pick up a highlighted item, or drag it into a free backpack slot. Space is limited — prioritise.",
                 },
                 Callout = CalloutKind.Tip,
                 CalloutText = "Right-click an item for context actions — drop, bind to a quick slot, and more.",
@@ -110,7 +110,7 @@ namespace View.UI.Notes
                 {
                     new ControlHint("Tab", "Inventory"),
                     new ControlHint("F", "Pick up"),
-                    new ControlHint("E", "Interact"),
+                    new ControlHint("E", "Workbench"),
                 },
             },
             new NoteEntry
@@ -118,8 +118,8 @@ namespace View.UI.Notes
                 Id = "quickslots", Category = "Combat & Gear", Icon = "◇", IconColor = new Color(0.95f, 0.77f, 0.06f), Title = "Quick Slots",
                 Paragraphs = new[]
                 {
-                    "Consumables like medkits and bandages can be bound to keys 3–9 for instant use mid-fight.",
-                    "While the inventory is open, right-click a consumable and choose <b>Bind to N</b>. Weapons live on 1 and 2.",
+                    "Consumables like medkits and bandages can be bound to keys {3–9} for instant use mid-fight.",
+                    "While the inventory is open, right-click a consumable and choose <b>Bind to N</b>. Weapons use {1} and {2}.",
                 },
                 Callout = CalloutKind.Tip,
                 CalloutText = "Bind a medkit before you need it. Fumbling through the bag while bleeding gets you killed.",
@@ -134,7 +134,7 @@ namespace View.UI.Notes
                 Id = "combat", Category = "Combat & Gear", Icon = "●", IconColor = new Color(0.88f, 0.31f, 0.25f), Title = "Shooting & Reloading",
                 Paragraphs = new[]
                 {
-                    "Aim with the mouse, fire with LMB, hold RMB to steady your aim. Reload with R and throw a grenade with G.",
+                    "Aim with the mouse, fire with {LMB}, hold {RMB} to steady your aim. Reload with {R} and throw a grenade with {G}.",
                     "Armour soaks hits but degrades as it takes damage. Unarmoured spots take full damage.",
                     "Ammo matters: <b>AP</b> rounds punch through armour, <b>HP</b> rounds cause heavy bleeding but are useless against armour. Standard sits in between.",
                 },
@@ -177,7 +177,7 @@ namespace View.UI.Notes
                 Id = "quests", Category = "Hideout & Economy", Icon = "★", IconColor = new Color(0.90f, 0.78f, 0.55f), Title = "Quests", StartsUnread = true,
                 Paragraphs = new[]
                 {
-                    "NPCs offer <b>quests</b> — kill targets, find items, reach places. Press I to open your quest journal at any time.",
+                    "NPCs offer <b>quests</b> — kill targets, find items, reach places. Press {I} to open your quest journal at any time.",
                     "Hand in completed objectives at the giving NPC to claim rewards.",
                 },
                 Callout = CalloutKind.Tip,
@@ -194,7 +194,7 @@ namespace View.UI.Notes
                 },
                 Callout = CalloutKind.Tip,
                 CalloutText = "Sell the loot you don't use — spare junk turns into the gear you actually want.",
-                Controls = new[] { new ControlHint("E", "Talk to NPC") },
+                Controls = new[] { new ControlHint("F", "Talk to NPC") },
             },
             new NoteEntry
             {
@@ -206,7 +206,7 @@ namespace View.UI.Notes
                 },
                 Callout = CalloutKind.Tip,
                 CalloutText = "That junk in the corner of a container is a recipe ingredient. Stash materials between raids instead of selling them all.",
-                Controls = new[] { new ControlHint("E", "Use station") },
+                Controls = new[] { new ControlHint("F", "Use station") },
             },
             new NoteEntry
             {
@@ -463,6 +463,14 @@ namespace View.UI.Notes
             UpdateCount();
         }
 
+        static string Shortcut(string id)
+        {
+            if (id == "WASD") return string.Join(" ", System.Array.ConvertAll(new[] { "W", "A", "S", "D" }, Adapters.ControlBindings.Label));
+            if (id == "1 2") return Adapters.ControlBindings.Slot(1) + " " + Adapters.ControlBindings.Slot(2);
+            if (id == "3–9") return string.Join(" ", System.Array.ConvertAll(new[] { "3", "4", "5", "6", "7", "8", "9" }, Adapters.ControlBindings.Label));
+            return Adapters.ControlBindings.Label(id);
+        }
+
         void RenderDetail(NoteEntry note)
         {
             if (_detail == null) return;
@@ -479,7 +487,8 @@ namespace View.UI.Notes
 
             foreach (var para in note.Paragraphs)
             {
-                var p = new Label(para);
+                var p = new Label(System.Text.RegularExpressions.Regex.Replace(para, @"\{([^}]+)\}",
+                    match => Shortcut(match.Groups[1].Value)));
                 p.AddToClassList("np-para");
                 _detail.Add(p);
             }
@@ -518,7 +527,7 @@ namespace View.UI.Notes
                 {
                     var chip = new VisualElement();
                     chip.AddToClassList("np-related-chip");
-                    var kbd = new Label(hint.Key);
+                    var kbd = new Label(Shortcut(hint.Key));
                     kbd.AddToClassList("np-kbd");
                     chip.Add(kbd);
                     chip.Add(new Label(hint.Desc));

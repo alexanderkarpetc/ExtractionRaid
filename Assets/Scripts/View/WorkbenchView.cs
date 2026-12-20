@@ -63,7 +63,7 @@ namespace View
                 // View-layer: read Unity input directly. Gated on menuOpen above so the
                 // modal's own ESC/Cancel handle close — workbench only handles "open".
                 var kb = Keyboard.current;
-                if (kb != null && kb[Key.E].wasPressedThisFrame)
+                if (kb != null && kb[Adapters.ControlBindings.Bound("E")].wasPressedThisFrame)
                     WeaponBuilderWindow.Instance?.Open();
             }
         }
@@ -92,6 +92,8 @@ namespace View
         void SetPromptVisible(bool visible)
         {
             if (_promptGo == null) return;
+            if (visible && !_promptGo.activeSelf)
+                _promptText3D.text = _promptText.Replace("Press E", "Press " + Adapters.ControlBindings.Label("E"));
             if (_promptGo.activeSelf != visible)
                 _promptGo.SetActive(visible);
 

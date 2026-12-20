@@ -104,7 +104,7 @@ namespace LevelDesign.Editor
 
         string Html()
         {
-            var html = new StringBuilder("<!doctype html><html lang='uk'><meta charset='utf-8'><meta name='viewport' content='width=device-width,initial-scale=1'><title>Каталог префабів</title><style>body{font:16px system-ui;background:#192020;color:#eff4eb;margin:3vw}main{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,340px),1fr));gap:20px}article{background:#273131;padding:14px;border-radius:8px;overflow-wrap:anywhere}figure{display:inline-block;margin:0;width:50%}img{width:100%;display:block}figcaption,small{color:#c4d1cb}p{margin:.6em 0}</style><h1>Каталог префабів</h1><main>");
+            var html = new StringBuilder("<!doctype html><html lang='uk'><meta charset='utf-8'><meta name='viewport' content='width=device-width,initial-scale=1'><title>Каталог префабів</title><style>body{font:16px system-ui;background:#192020;color:#eff4eb;margin:3vw}main{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,340px),1fr));gap:20px}article{background:#273131;padding:14px;border-radius:8px;overflow-wrap:anywhere}figure{display:inline-block;margin:0;width:50%}img{width:100%;display:block}figcaption,small{color:#c4d1cb}p{margin:.6em 0}</style><h1>Каталог префабів</h1><p style='margin:0 0 24px'><a style='color:#94e1c7' href='imports/index.html'>Історія імпортів →</a></p><main>");
             foreach (var e in entries)
             {
                 html.Append("<article><h2>").Append(WebUtility.HtmlEncode(e.name)).Append("</h2>");

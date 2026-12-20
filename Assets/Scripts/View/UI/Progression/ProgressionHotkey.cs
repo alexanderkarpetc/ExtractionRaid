@@ -9,8 +9,8 @@ namespace View.UI.Progression
         void Update()
         {
             var kb = Keyboard.current;
-            if (kb == null) return;
-            if (kb[Key.K].wasPressedThisFrame && ProgressionWindow.Instance != null)
+            if (PauseMenu.PauseMenuWindow.Instance?.IsOpen == true || kb == null) return;
+            if (kb[Adapters.ControlBindings.Bound("K")].wasPressedThisFrame && ProgressionWindow.Instance != null)
                 ProgressionWindow.Instance.Toggle();
         }
     }

@@ -75,7 +75,7 @@
                     <ui:Label text="LMB   Drag / Select"/>
                     <ui:Label text="RMB   Actions"/>
                     <ui:Label text="Ctrl + LMB   Split half"/>
-                    <ui:Label text="Tab   Close"/>
+                    <ui:Label name="closeHint" text="Tab   Close"/>
                 </ui:VisualElement>
             </ui:VisualElement>
             <ui:VisualElement name="preferences">

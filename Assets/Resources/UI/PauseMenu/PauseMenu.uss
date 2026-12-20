@@ -10,3 +10,29 @@
 .pm-panel #resumeBtn:hover { -unity-background-image-tint-color: #acffda; }
 .pm-btn--danger { color: #ffa58a; }
 .pm-btn--danger:hover { -unity-background-image-tint-color: #ff8973; color: #ffe0cb; }
+
+.pm-row { flex-direction: row; justify-content: space-between; margin-top: 9px; font-size: 25px; }
+.pm-percent { color: var(--atomic-gold); }
+.pm-slider { height: 40px; margin: 0 4px 12px 4px; }
+.pm-slider #unity-tracker { height: 9px; border-radius: 5px; background-color: #34534c; border-width: 0; }
+.pm-slider #unity-dragger { width: 22px; height: 22px; border-radius: 11px; background-color: var(--atomic-mint); border-width: 2px; border-color: #defff2; }
+.pm-slider:hover #unity-dragger, .pm-slider:focus #unity-dragger { background-color: var(--atomic-gold); }
+.pm-slider #unity-dragger-border { opacity: 0; }
+.pm-panel .pm-selected, .pm-panel #applyBtn { background-image: url("../Atomic/Surfaces/Lit.png"); }
+.pm-panel #applyBtn:hover { -unity-background-image-tint-color: #acffda; }
+
+.pm-panel.pm-settings { width: 620px; max-width: 96%; }
+.pm-pair { flex-direction: row; margin: 0 -4px 10px -4px; }
+.pm-pair .pm-btn { flex-grow: 1; flex-basis: 0; margin: 6px 4px; height: 54px; }
+.pm-option { flex-direction: row; align-items: center; height: 66px; border-bottom-width: 1px; border-bottom-color: var(--atomic-line); }
+.pm-option-name { flex-grow: 1; font-size: 25px; }
+.pm-option-value { width: 198px; font-size: 25px; color: var(--atomic-gold); -unity-text-align: middle-center; }
+.pm-option .pm-btn { margin: 0; width: 46px; height: 44px; font-size: 28px; }
+#graphics { margin-bottom: 16px; }
+
+.pm-bindings { height: 408px; margin: 0 0 14px 0; }
+.pm-binding-hint { font-size: 21px; color: var(--atomic-gold); -unity-text-align: middle-center; height: 45px; }
+.pm-bindings .pm-option { height: 58px; flex-shrink: 0; margin-right: 12px; }
+.pm-bindings .pm-btn { width: 160px; font-size: 24px; }
+.pm-bindings .pm-option-name { font-size: 23px; }
+.pm-bindings .pm-selected { color: var(--atomic-gold); }

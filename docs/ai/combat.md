@@ -27,6 +27,13 @@ code/config and are intentionally not mirrored here.
 - Bleed ticks bypass armor and emit ordinary damage feedback.
 - One bandage removes one severity level after its cast completes.
 
+## Raid results
+
+The result screen reports elapsed raid time, enemy kills and actual enemy HP lost
+to the player after mitigation. Overkill, props and self-damage are excluded.
+Bleed damage follows the source that applied or upgraded the current effect.
+Extraction snapshots the totals before teardown. Death retains the stopped raid.
+
 ## Player feedback
 
 - Every hit communicates the result through the crosshair, damage number, VFX/SFX and armor HUD.

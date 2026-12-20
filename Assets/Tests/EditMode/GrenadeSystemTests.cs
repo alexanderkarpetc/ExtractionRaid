@@ -12,6 +12,26 @@ namespace Tests.EditMode
     [TestFixture]
     public class GrenadeSystemTests
     {
+        [Test]
+        public void PlayerGrenade_CountsEnemyDamageButNotSelfDamage()
+        {
+            var state = RaidState.Create(EditModeTestsUtils.NewAllocator());
+            var player = state.AllocateEId();
+            var enemy = state.AllocateEId();
+            state.PlayerEntity = PlayerEntityState.Create(player, Vector3.zero);
+            state.HealthMap[player] = HealthState.Create(100f);
+            state.Bots.Add(BotEntityState.Create(enemy, "test", Vector3.zero, new Vector3[0]));
+            state.HealthMap[enemy] = HealthState.Create(35f);
+            state.Grenades.Add(GrenadeEntityState.Create(state.AllocateEId(), player, 0f, 1f, 80f, 5f));
+            state.ElapsedTime = 2f;
+            var context = new RaidContext(deltaTime: 0.01f, events: new FakeRaidEvents(),
+                time: new FakeTimeAdapter(), input: new FakeInputAdapter(), navMesh: new FakeNavMeshAdapter(),
+                grenadePositions: new FixedGrenadePositionAdapter(Vector3.zero));
+            GrenadeSystem.TickExplosions(state, in context);
+            Assert.AreEqual(35f, state.Stats.Damage);
+            Assert.AreEqual(1, state.Stats.Kills);
+        }
+
         [TestCase(true, 100f)]
         [TestCase(false, 20f)]
         public void TickExplosions_PlayerDamage_RespectsGodMode(bool godMode, float expectedHp)

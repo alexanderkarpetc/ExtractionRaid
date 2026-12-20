@@ -133,7 +133,6 @@ Shader "FogOfWar/Composite"
             #pragma target 3.5
             #pragma vertex ZoneVert
             #pragma fragment ZoneFrag
-            #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/DeclareDepthTexture.hlsl"
 
             float4 _ZonePoints[128];
             int _ZoneCount;
@@ -148,22 +147,14 @@ Shader "FogOfWar/Composite"
             float4 ZoneFrag(float4 position : SV_POSITION) : SV_Target
             {
                 float2 uv = GetNormalizedScreenSpaceUV(position);
-                float depth = SampleSceneDepth(uv);
-                #if !UNITY_REVERSED_Z
-                    depth = lerp(UNITY_NEAR_CLIP_VALUE, 1, depth);
-                #endif
-                float3 world = ComputeWorldSpacePosition(uv, depth, UNITY_MATRIX_I_VP);
-                // Empty terrain beyond the map still needs a stable footprint.
-                if (abs(depth - UNITY_RAW_FAR_CLIP_VALUE) < 0.000001)
-                {
-                    float3 origin = ComputeWorldSpacePosition(uv, UNITY_NEAR_CLIP_VALUE, UNITY_MATRIX_I_VP);
-                    float3 ray = world - origin;
-                    if (abs(ray.y) < 0.0001) discard;
-                    float t = (_ZoneHeight - origin.y) / ray.y;
-                    if (t < 0) discard;
-                    world = origin + t * ray;
-                }
-                float2 p = world.xz;
+                // Project the camera ray onto the zone plane, independent of scene geometry.
+                float3 origin = ComputeWorldSpacePosition(uv, UNITY_NEAR_CLIP_VALUE, UNITY_MATRIX_I_VP);
+                float3 farPoint = ComputeWorldSpacePosition(uv, UNITY_RAW_FAR_CLIP_VALUE, UNITY_MATRIX_I_VP);
+                float3 ray = farPoint - origin;
+                if (abs(ray.y) < 0.0001) discard;
+                float t = (_ZoneHeight - origin.y) / ray.y;
+                if (t < 0) discard;
+                float2 p = origin.xz + t * ray.xz;
                 if (any(p < _ZoneBounds.xy) || any(p > _ZoneBounds.zw)) discard;
 
                 bool inside = false;

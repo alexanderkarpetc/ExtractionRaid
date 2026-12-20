@@ -2,11 +2,28 @@ using System.Collections.Generic;
 
 namespace State
 {
+    public readonly struct RaidStats
+    {
+        public readonly float Seconds;
+        public readonly int Kills;
+        public readonly float Damage;
+
+        public RaidStats(float seconds, int kills, float damage)
+        {
+            Seconds = seconds;
+            Kills = kills;
+            Damage = damage;
+        }
+    }
+
     public class RaidState
     {
         public CleanerRobotState Cleaner;
         public int RangeScore;
         public float ElapsedTime;
+        public int PlayerKills;
+        public float PlayerDamageDealt;
+        public RaidStats Stats => new(ElapsedTime, PlayerKills, PlayerDamageDealt);
 
         // Raid clock (M1.2). Seconds the player has before RaidTimerSystem KIAs them.
         // 0 = no limit — that's how the hideout and the shooting ranges opt out. The
