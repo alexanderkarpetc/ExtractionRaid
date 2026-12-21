@@ -19,7 +19,10 @@ namespace State
     public class RaidState
     {
         public CleanerRobotState Cleaner;
-        public int RangeScore;
+        public float RangeFirstHitTime;
+        public float RangeLastHitTime = -1f;
+        public float RangeDamage;
+        public float RangeDps;
         public float ElapsedTime;
         public int PlayerKills;
         public float PlayerDamageDealt;

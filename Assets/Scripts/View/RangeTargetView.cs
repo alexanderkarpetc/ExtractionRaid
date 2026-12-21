@@ -26,9 +26,20 @@ namespace View
             _restRotation = Visual.localRotation;
         }
 
-        public void React(int score)
+        int _displayedDps = -1;
+
+        void LateUpdate()
         {
-            if (Scoreboard) Scoreboard.SetText("RANGE  {0:000}", score);
+            if (!Scoreboard || !ApplicationCore.App.IsInitialized) return;
+            int dps = Mathf.RoundToInt(ApplicationCore.App.Instance.RaidSession?.RaidState.RangeDps ?? 0f);
+            if (_displayedDps == dps) return;
+            _displayedDps = dps;
+            string text = $"DPS {dps}";
+            if (Scoreboard.text != text) Scoreboard.text = text;
+        }
+
+        public void React()
+        {
             _remaining = Duration;
             Pose(1f);
         }

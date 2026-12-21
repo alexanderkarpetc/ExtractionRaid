@@ -154,8 +154,8 @@ namespace View
             mat.SetFloat(PropTrailFill, 1f);
             mat.SetFloat(PropFlashT, 1f);
 
-            // Armor bar — thin stripe above health bar (hidden by default)
-            bar.CreateArmorBar(go.transform, w, h);
+            // The player's overhead bar shows health only.
+            if (!playerStyle) bar.CreateArmorBar(go.transform, w, h);
             bar.CreateHpText(go.transform, maxHp, h);
 
             return bar;

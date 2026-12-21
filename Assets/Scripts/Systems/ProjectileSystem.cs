@@ -5,7 +5,25 @@ namespace Systems
 {
     public static class ProjectileSystem
     {
-        public const int RangePointsPerHit = 10;
+        static void ResetIfIdle(RaidState state, in RaidContext context)
+        {
+            if (state.RangeLastHitTime < 0f ||
+                state.ElapsedTime < state.RangeLastHitTime + context.ShootingConfig.RangeResetSeconds) return;
+
+            state.RangeLastHitTime = -1f;
+            state.RangeFirstHitTime = state.RangeDamage = state.RangeDps = 0f;
+        }
+
+        static void RecordRangeHit(RaidState state, float damage, in RaidContext context)
+        {
+            ResetIfIdle(state, in context);
+            if (state.RangeLastHitTime < 0f) state.RangeFirstHitTime = state.ElapsedTime;
+            state.RangeLastHitTime = state.ElapsedTime;
+            state.RangeDamage += damage;
+            // Keep short bursts readable and freeze the result between target hits.
+            state.RangeDps = state.RangeDamage /
+                System.Math.Max(1f, state.RangeLastHitTime - state.RangeFirstHitTime);
+        }
 
         public static void ResolveCollision(RaidState state, in CollisionSignal collision, in RaidContext context)
         {
@@ -15,8 +33,11 @@ namespace Systems
                 if (projectile.Id != collision.ProjectileId) continue;
 
                 if (collision.IsRangeTarget && projectile.OwnerId.IsValid &&
-                    state.PlayerEntity != null && projectile.OwnerId == state.PlayerEntity.Id)
-                    state.RangeScore += RangePointsPerHit;
+                    state.PlayerEntity != null && projectile.OwnerId == state.PlayerEntity.Id &&
+                    projectile.Damage > 0f && !float.IsInfinity(projectile.Damage))
+                {
+                    RecordRangeHit(state, projectile.Damage, in context);
+                }
 
                 float magnitude = projectile.ImpactImpulse;
                 var impulse = magnitude > 0f && !float.IsInfinity(magnitude)
@@ -32,6 +53,7 @@ namespace Systems
 
         public static void Tick(RaidState state, in RaidContext context)
         {
+            ResetIfIdle(state, in context);
             for (int i = state.Projectiles.Count - 1; i >= 0; i--)
             {
                 var proj = state.Projectiles[i];

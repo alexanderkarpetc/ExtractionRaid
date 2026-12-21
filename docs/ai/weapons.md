@@ -43,8 +43,9 @@ caliber is usable and restockable.
 
 ## Physical prop impacts
 
-Range targets use the surface collision path. The resolved projectile owner determines whether
-the hit contributes to the current raid's range score. Each projectile counts separately.
+Range targets use the surface collision path. Only player projectiles hitting marked targets
+add damage to the shared DPS display. Each pellet counts separately. Only target hits advance
+the series. Misses leave the reading and its expiry unchanged. Round only for display.
 Keep the target marker on the collider and animate only its visual child. The scoreboard
 displays session state and is never persisted to a player profile.
 

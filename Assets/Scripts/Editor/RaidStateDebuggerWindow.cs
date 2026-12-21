@@ -108,7 +108,10 @@ namespace Editor
                 : "no limit");
             Field("Is Running", state.IsRunning);
             Field("Projectiles", state.Projectiles.Count);
-            Field("Range Score", state.RangeScore);
+            Field("Range DPS", state.RangeDps);
+            Field("Range damage", state.RangeDamage);
+            Field("Range first hit", state.RangeFirstHitTime);
+            Field("Range last hit", state.RangeLastHitTime);
             Field("Grenades", state.Grenades.Count);
             Field("Bots", state.Bots.Count);
             if (state.Cleaner != null)

@@ -105,10 +105,10 @@ namespace View
             transform.position = newPos;
         }
 
-        public void ApplyImpact(Vector3 impulse, Vector3 point, int rangeScore)
+        public void ApplyImpact(Vector3 impulse, Vector3 point)
         {
             if (_rangeTarget && _rangeTarget.isActiveAndEnabled)
-                _rangeTarget.React(rangeScore);
+                _rangeTarget.React();
             _rangeTarget = null;
             if (_impactTarget != null) _impactTarget.ApplyImpulse(impulse, point);
             _impactTarget = null;

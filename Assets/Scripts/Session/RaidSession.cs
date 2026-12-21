@@ -631,6 +631,7 @@ namespace Session
                 },
                 shootingConfig: new ShootingConfig
                 {
+                    RangeResetSeconds = ShootingConfig.Default.RangeResetSeconds,
                     ProjectileSpawnHeight = DevCheats.ProjectileSpawnHeight,
                     ParallaxCorrection = DevCheats.ParallaxCorrection,
                     ConvergenceBlend = DevCheats.ConvergenceBlend,

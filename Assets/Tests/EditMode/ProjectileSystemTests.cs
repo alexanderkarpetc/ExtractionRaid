@@ -11,15 +11,15 @@ namespace Tests.EditMode
     [TestFixture]
     public class ProjectileSystemTests
     {
-        [TestCase(true, true, 10)]
+        [TestCase(true, true, 37)]
         [TestCase(false, true, 0)]
         [TestCase(true, false, 0)]
-        public void RangeScore_OnlyPlayerProjectilesOnMarkedTargetsScoreOnce(
+        public void RangeDps_OnlyPlayerProjectilesOnMarkedTargetsCountOnce(
             bool playerOwned, bool marked, int expected)
         {
             var state = RaidState.Create(EditModeTestsUtils.NewAllocator());
             state.PlayerEntity = new PlayerEntityState { Id = state.AllocateEId() };
-            var projectile = CreateProjectile(state, Vector3.zero, Vector3.forward);
+            var projectile = CreateProjectile(state, Vector3.zero, Vector3.forward, damage: 37f);
             projectile.OwnerId = playerOwned ? state.PlayerEntity.Id : state.AllocateEId();
             var context = TestContextFactory.Create(events: new RaidEventBuffer());
             var collision = new CollisionSignal { ProjectileId = projectile.Id, IsRangeTarget = marked };
@@ -27,25 +27,57 @@ namespace Tests.EditMode
             ProjectileSystem.ResolveCollision(state, collision, context);
             ProjectileSystem.ResolveCollision(state, collision, context);
 
-            Assert.AreEqual(expected, state.RangeScore);
+            Assert.AreEqual(expected, state.RangeDps);
         }
 
         [Test]
-        public void RangeScore_AccumulatesAcrossProjectilesAndResetsForNextSession()
+        public void RangeDps_WallHitsDoNotChangeAverageOrDelayReset()
+        {
+            var state = RaidState.Create(EditModeTestsUtils.NewAllocator());
+            state.PlayerEntity = new PlayerEntityState { Id = state.AllocateEId() };
+            var context = TestContextFactory.Create(events: new RaidEventBuffer());
+            void Hit(float time, bool target)
+            {
+                state.ElapsedTime = time;
+                var shot = CreateProjectile(state, Vector3.zero, Vector3.forward, spawnTime: time, damage: 15f);
+                shot.OwnerId = state.PlayerEntity.Id;
+                ProjectileSystem.ResolveCollision(state,
+                    new CollisionSignal { ProjectileId = shot.Id, IsRangeTarget = target }, context);
+            }
+
+            Hit(0f, true);
+            Hit(0f, true);
+            Assert.AreEqual(30f, state.RangeDps);
+            Hit(.75f, true);
+            Hit(1.5f, true);
+            Assert.AreEqual(40f, state.RangeDps);
+            Hit(2f, false);
+            Hit(2.49f, false);
+            ProjectileSystem.Tick(state, context);
+            Assert.AreEqual(40f, state.RangeDps);
+            state.ElapsedTime = 2.5f;
+            ProjectileSystem.Tick(state, context);
+            Assert.AreEqual(0f, state.RangeDps);
+            Assert.AreEqual(0f, state.RangeDamage);
+            Hit(2.6f, false);
+            Assert.AreEqual(0f, state.RangeDps);
+        }
+
+        [Test]
+        public void RangeDps_HitAtTimeoutStartsNewSeriesWithFullPrecision()
         {
             var state = RaidState.Create(EditModeTestsUtils.NewAllocator());
             state.PlayerEntity = new PlayerEntityState { Id = state.AllocateEId() };
             var context = TestContextFactory.Create(events: new RaidEventBuffer());
             for (int i = 0; i < 2; i++)
             {
-                var projectile = CreateProjectile(state, Vector3.zero, Vector3.forward);
-                projectile.OwnerId = state.PlayerEntity.Id;
-                var collision = new CollisionSignal { ProjectileId = projectile.Id, IsRangeTarget = true };
-                ProjectileSystem.ResolveCollision(state, collision, context);
+                state.ElapsedTime = i;
+                var shot = CreateProjectile(state, Vector3.zero, Vector3.forward, spawnTime: i, damage: 18.5f);
+                shot.OwnerId = state.PlayerEntity.Id;
+                ProjectileSystem.ResolveCollision(state,
+                    new CollisionSignal { ProjectileId = shot.Id, IsRangeTarget = true }, context);
+                Assert.AreEqual(18.5f, state.RangeDps);
             }
-
-            Assert.AreEqual(20, state.RangeScore);
-            Assert.AreEqual(0, RaidState.Create(EditModeTestsUtils.NewAllocator()).RangeScore);
         }
 
         [TestCase(2.5f, 2.5f)]

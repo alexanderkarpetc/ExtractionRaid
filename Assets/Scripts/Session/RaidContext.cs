@@ -46,6 +46,7 @@ namespace Session
 
     public struct ShootingConfig
     {
+        public float RangeResetSeconds;
         public float ProjectileSpawnHeight;
         public bool ParallaxCorrection;
         public float ConvergenceBlend;
@@ -64,6 +65,7 @@ namespace Session
 
         public static ShootingConfig Default => new ShootingConfig
         {
+            RangeResetSeconds = 1f,
             ProjectileSpawnHeight = 0.3f,
             ParallaxCorrection = true,
             ConvergenceBlend = 0.3f,

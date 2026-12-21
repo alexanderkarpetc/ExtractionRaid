@@ -73,7 +73,7 @@ namespace View
                     }
                     case RaidEventType.ProjectileHit:
                         if (_views.TryGetValue(e.Id, out var hitView))
-                            hitView.ApplyImpact(e.ImpactImpulse, e.Position, session.RaidState.RangeScore);
+                            hitView.ApplyImpact(e.ImpactImpulse, e.Position);
                         SpawnImpactVfx(e.Position, e.Direction, e.StringPayload, e.Archetype);
                         break;
                     case RaidEventType.ProjectileRicochet:

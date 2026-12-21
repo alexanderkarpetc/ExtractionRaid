@@ -1,0 +1,66 @@
+{
+  "title": "Одношаровий профнастил B",
+  "notes": "Вихідна модель Meshy B вже мала одношарову поверхню. Прибрано загини бокових країв і 9 дрібних об’ємних деталей. Збережено UV поверхні. Для вигину додано два перерізи. Перевірено самоперетини, обидві сторони, масштаб, залежності та колайдери. Спільні M_CorrugatedMetalSheet_B і T_CorrugatedMetalSheet_B_BaseColor. EnvironmentPropDither, Cull Off, Double Sided GI. Спільні нормалі для обох сторін. Unity Editor, без Play Mode.",
+  "items": [
+    {
+      "action": "Оновлено",
+      "prefab": "Assets/Resources/Environment/Prefabs/Architecture/Panels/ER_CorrugatedMetalSheet_B.prefab",
+      "source": "SM_CorrugatedMetalSheet_B.fbx",
+      "size": "2.255 × 0.116 × 2.400 м",
+      "before": 911,
+      "after": 757,
+      "materials": 1,
+      "texture": "Base Color · 2048 × 2048 · sRGB",
+      "colliders": "BoxCollider × 1",
+      "note": "SM_CorrugatedMetalSheet_B.fbx"
+    },
+    {
+      "action": "Додано",
+      "prefab": "Assets/Resources/Environment/Prefabs/Architecture/Panels/ER_CorrugatedMetalSheet_B_Dented.prefab",
+      "source": "SM_CorrugatedMetalSheet_B.fbx",
+      "size": "2.263 × 0.482 × 2.401 м",
+      "before": 911,
+      "after": 907,
+      "materials": 1,
+      "texture": "Base Color · 2048 × 2048 · sRGB",
+      "colliders": "BoxCollider × 2",
+      "note": "SM_CorrugatedMetalSheet_B_Dented.fbx"
+    },
+    {
+      "action": "Додано",
+      "prefab": "Assets/Resources/Environment/Prefabs/Architecture/Panels/ER_CorrugatedMetalSheet_B_Torn.prefab",
+      "source": "SM_CorrugatedMetalSheet_B.fbx",
+      "size": "2.255 × 0.165 × 2.423 м",
+      "before": 911,
+      "after": 701,
+      "materials": 1,
+      "texture": "Base Color · 2048 × 2048 · sRGB",
+      "colliders": "BoxCollider × 4",
+      "note": "SM_CorrugatedMetalSheet_B_Torn.fbx"
+    },
+    {
+      "action": "Додано",
+      "prefab": "Assets/Resources/Environment/Prefabs/Architecture/Panels/ER_CorrugatedMetalSheet_B_Bent.prefab",
+      "source": "SM_CorrugatedMetalSheet_B.fbx",
+      "size": "2.255 × 1.338 × 1.382 м",
+      "before": 911,
+      "after": 1069,
+      "materials": 1,
+      "texture": "Base Color · 2048 × 2048 · sRGB",
+      "colliders": "BoxCollider × 3",
+      "note": "SM_CorrugatedMetalSheet_B_Bent.fbx"
+    },
+    {
+      "action": "Додано",
+      "prefab": "Assets/Resources/Environment/Prefabs/Architecture/Panels/ER_CorrugatedMetalSheet_B_Fragment.prefab",
+      "source": "SM_CorrugatedMetalSheet_B.fbx",
+      "size": "2.255 × 0.132 × 1.100 м",
+      "before": 911,
+      "after": 358,
+      "materials": 1,
+      "texture": "Base Color · 2048 × 2048 · sRGB",
+      "colliders": "BoxCollider × 5",
+      "note": "SM_CorrugatedMetalSheet_B_Fragment.fbx"
+    }
+  ]
+}

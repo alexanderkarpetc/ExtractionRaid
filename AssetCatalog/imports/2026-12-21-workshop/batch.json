@@ -1,0 +1,54 @@
+{
+  "title": "Тир, пульт керування та вогнегасник",
+  "notes": "Чотири моделі Meshy. Висоту підібрано за призначенням. Без спрощення, згладжено нормалі зі збереженням різких кутів, опора на рівні підлоги. Вихідні перетини деталей залишено. Перевірено UV, кількість трикутників, шейдер EnvironmentPropDither, PropsStatic, залежності та колайдери у Unity Editor. Ракурс згори 55°. Без Play Mode.",
+  "items": [
+    {
+      "action": "Додано",
+      "source": "Meshy_AI_Ammo_Cache_20261220_texture_fbx.zip",
+      "prefab": "Assets/Resources/Environment/Prefabs/Props/Containers/ER_AmmoBoxOpen_A.prefab",
+      "size": "0.449 × 0.460 × 0.330 м",
+      "before": 524,
+      "after": 524,
+      "materials": 1,
+      "texture": "Base Color · 4096 → 2048 · sRGB · DXT1",
+      "colliders": "BoxCollider × 2",
+      "note": "Відкрита кришка, статичний реквізит."
+    },
+    {
+      "action": "Додано",
+      "source": "Meshy_AI_Rustbound_Workbench_20261220_texture_fbx.zip",
+      "prefab": "Assets/Resources/Environment/Prefabs/Props/Furniture/ER_RangeBooth_A.prefab",
+      "size": "1.563 × 1.780 × 1.180 м",
+      "before": 2222,
+      "after": 2222,
+      "materials": 1,
+      "texture": "Base Color · 4096 → 2048 · sRGB · DXT1",
+      "colliders": "BoxCollider × 4",
+      "note": "Стрілецьке місце з полицею. Залишено 36 відкритих ребер бічних панелей, Cull Off."
+    },
+    {
+      "action": "Додано",
+      "source": "Meshy_AI_Rustlight_Control_Console_20261220_texture_fbx.zip",
+      "prefab": "Assets/Resources/Environment/Prefabs/Infrastructure/Power/ER_ControlConsole_A.prefab",
+      "size": "0.916 × 1.350 × 0.731 м",
+      "before": 442,
+      "after": 442,
+      "materials": 1,
+      "texture": "Base Color · 4096 → 2048 · sRGB · DXT1",
+      "colliders": "BoxCollider × 1",
+      "note": "Статичні маячки без джерел світла."
+    },
+    {
+      "action": "Додано",
+      "source": "Meshy_AI_Vintage_Fire_Extinguisher_20261221_texture_fbx.zip",
+      "prefab": "Assets/Resources/Environment/Prefabs/Props/Tools/ER_FireExtinguisher_A.prefab",
+      "size": "0.339 × 0.620 × 0.253 м",
+      "before": 608,
+      "after": 608,
+      "materials": 1,
+      "texture": "Base Color · 4096 → 1024 · sRGB · DXT1",
+      "colliders": "CapsuleCollider × 1",
+      "note": "Шланг має 24 відкритих ребра, Cull Off."
+    }
+  ]
+}

@@ -118,7 +118,7 @@ namespace View
                 if (session.RaidState.HealthMap.TryGetValue(_trackedId, out var health))
                     _playerView.OnDamaged(health.CurrentHp, health.MaxHp);
 
-                // Armor sync — bar durability + mesh attach/detach. State-driven (NOT event-
+                // Armor sync — mesh attach/detach. State-driven (NOT event-
                 // driven) so that ANY mutation of HelmetSlot/BodyArmorSlot from any source
                 // (inventory drag-out → backpack/loot/stash/floor, drag-in, swap, future
                 // cheats) updates the visual without needing each mutation site to emit an
@@ -130,10 +130,6 @@ namespace View
                 // armor item is later removed from inventory, ArmorSlotState.IsBroken
                 // ensures we don't re-attach до a replacement is equipped.
                 session.RaidState.ArmorMap.TryGetValue(_trackedId, out var armorSlots);
-
-                float helmetDur = armorSlots?.Helmet?.DurabilityPercent ?? 0f;
-                float vestDur   = armorSlots?.BodyArmor?.DurabilityPercent ?? 0f;
-                _playerView.UpdateArmor(helmetDur, vestDur);
 
                 var inventory = App.Instance?.Player?.Inventory;
                 _playerView.SwapHelmetModel(ResolveArmorPrefab(inventory?.HelmetSlot,    armorSlots?.Helmet));
