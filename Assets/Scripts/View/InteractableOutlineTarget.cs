@@ -29,13 +29,13 @@ namespace View
         [SerializeField, Range(0f, 1f)] float _opacityTo = 1f;
         [SerializeField] AnimationCurve _opacityCurve = AnimationCurve.EaseInOut(0f, 0f, 1f, 1f);
 
-        [Header("Material Tweeners")]
+        [Header("Tweeners")]
         [Tooltip("Simple case: these tweeners play forward on enter and reverse on exit.")]
-        [SerializeField] MaterialPropertyTweener[] _proximityTweeners;
+        [SerializeField] InteractableTweener[] _proximityTweeners;
         [Tooltip("Custom enter effects: these tweeners restart and play forward when the player enters the zone or radius.")]
-        [SerializeField] MaterialPropertyTweener[] _activationTweeners;
+        [SerializeField] InteractableTweener[] _activationTweeners;
         [Tooltip("Custom exit effects: these tweeners restart and play forward when the player exits the zone or radius.")]
-        [SerializeField] MaterialPropertyTweener[] _deactivationTweeners;
+        [SerializeField] InteractableTweener[] _deactivationTweeners;
 
         Renderer[] _renderers;
         float _fade01;
@@ -117,7 +117,7 @@ namespace View
             _fadeSeconds = Mathf.Max(0f, _fadeSeconds);
             _opacityFrom = Mathf.Clamp01(_opacityFrom);
             _opacityTo = Mathf.Clamp01(_opacityTo);
-            UpdateFade(0f);
+            UpdateFade(0f, updateTweeners: false);
         }
 #endif
 
@@ -145,10 +145,10 @@ namespace View
             _parentInteractionZone = GetComponentInParent<WorkbenchSpawnPoint>(true);
         }
 
-        void UpdateFade(float deltaTime)
+        void UpdateFade(float deltaTime, bool updateTweeners = true)
         {
             bool active = ShouldBeVisible();
-            SetTweenersActive(active);
+            if (updateTweeners) SetTweenersActive(active);
             float target = active ? 1f : 0f;
 
             if (_fadeSeconds <= 0f)
@@ -194,7 +194,7 @@ namespace View
             }
         }
 
-        static void RestartForward(MaterialPropertyTweener[] tweeners)
+        static void RestartForward(InteractableTweener[] tweeners)
         {
             if (tweeners == null) return;
 
@@ -205,7 +205,7 @@ namespace View
             }
         }
 
-        static void StopTweeners(MaterialPropertyTweener[] tweeners)
+        static void StopTweeners(InteractableTweener[] tweeners)
         {
             if (tweeners == null) return;
 

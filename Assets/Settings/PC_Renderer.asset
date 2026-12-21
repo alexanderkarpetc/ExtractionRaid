@@ -15,9 +15,9 @@ MonoBehaviour:
   m_Active: 1
   maskMaterialOverride: {fileID: 0}
   outlineMaterialOverride: {fileID: 0}
-  outlineColor: {r: 0.19999999, g: 0.7919115, b: 1, a: 1}
-  thicknessPixels: 3
-  opacity: 0.9
+  outlineColor: {r: 0.5613208, g: 0.9321003, b: 1, a: 1}
+  thicknessPixels: 2
+  opacity: 0.517
 --- !u!114 &11400000
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -50,7 +50,6 @@ MonoBehaviour:
   - {fileID: -6024001781093914142}
   m_RendererFeatureMap: ad6b866f10d7b46cb2753b4e9120aa4c2b82f7fc7a7f433af7c86c512193b461e2a993ef4b7266ac
   m_UseNativeRenderPass: 1
-  xrSystemData: {fileID: 0}
   postProcessData: {fileID: 11400000, guid: 41439944d30ece34e96484bdb6645b55, type: 2}
   m_AssetVersion: 3
   m_PrepassLayerMask:

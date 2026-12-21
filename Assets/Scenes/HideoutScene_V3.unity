@@ -6940,6 +6940,11 @@ Transform:
   m_CorrespondingSourceObject: {fileID: 6351273027125260578, guid: b4ffea348f897e94680b9f6823667355, type: 3}
   m_PrefabInstance: {fileID: 2439354315978755872}
   m_PrefabAsset: {fileID: 0}
+--- !u!1 &678462464 stripped
+GameObject:
+  m_CorrespondingSourceObject: {fileID: 91900034931695583, guid: 35482f80ea622a84b8a0240dfa96440f, type: 3}
+  m_PrefabInstance: {fileID: 1964681689}
+  m_PrefabAsset: {fileID: 0}
 --- !u!4 &689463637 stripped
 Transform:
   m_CorrespondingSourceObject: {fileID: 8341292915285515687, guid: 6670c20bdf613644bb90f49fad093d77, type: 3}
@@ -13809,11 +13814,10 @@ Transform:
   m_CorrespondingSourceObject: {fileID: 869107422984023826, guid: 35482f80ea622a84b8a0240dfa96440f, type: 3}
   m_PrefabInstance: {fileID: 1964681689}
   m_PrefabAsset: {fileID: 0}
---- !u!114 &1282627976
+--- !u!114 &1282627976 stripped
 MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
+  m_CorrespondingSourceObject: {fileID: 1322425563554692947, guid: 35482f80ea622a84b8a0240dfa96440f, type: 3}
+  m_PrefabInstance: {fileID: 1964681689}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1282627974}
   m_Enabled: 1
@@ -13821,45 +13825,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: ee19d22d42727f8439fe920f5b364147, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Game::View.MaterialPropertyTweener
-  _targetRenderer: {fileID: 1282627980}
-  _materialIndex: 0
-  _duration: 0.5
-  _playOnEnable: 0
-  _useUnscaledTime: 0
-  _tracks:
-  - PropertyName: _Emission
-    Type: 0
-    Curve:
-      serializedVersion: 2
-      m_Curve:
-      - serializedVersion: 3
-        time: 0
-        value: 0
-        inSlope: 0
-        outSlope: 0
-        tangentMode: 0
-        weightedMode: 0
-        inWeight: 0
-        outWeight: 0
-      - serializedVersion: 3
-        time: 1
-        value: 1
-        inSlope: 0
-        outSlope: 0
-        tangentMode: 0
-        weightedMode: 0
-        inWeight: 0
-        outWeight: 0
-      m_PreInfinity: 2
-      m_PostInfinity: 2
-      m_RotationOrder: 4
-    FloatFrom: 0
-    FloatTo: 0.04
-    ColorFrom: {r: 0, g: 0, b: 0, a: 0}
-    ColorTo: {r: 1, g: 1, b: 1, a: 1}
-    VectorFrom: {x: 0, y: 0, z: 0, w: 0}
-    VectorTo: {x: 1, y: 1, z: 1, w: 1}
---- !u!114 &1282627977
+--- !u!114 &1282627982
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -13868,50 +13834,15 @@ MonoBehaviour:
   m_GameObject: {fileID: 1282627974}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 551a40f91b618ce49aa6a4d39dd45a27, type: 3}
+  m_Script: {fileID: 11500000, guid: 369e04b00ae64dbca3d34fb7d1262013, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Game::View.InteractableOutlineTarget
-  _highlighted: 1
-  _includeInactiveChildren: 0
-  _hideWhilePlayerInMenu: 1
-  _interactionZone: {fileID: 994955380}
-  _overrideActivationRadius: 0
-  _activationRadius: 2.5
-  _fadeSeconds: 0.18
-  _opacityFrom: 0
-  _opacityTo: 0.5
-  _opacityCurve:
-    serializedVersion: 2
-    m_Curve:
-    - serializedVersion: 3
-      time: 0
-      value: 0
-      inSlope: 0
-      outSlope: 0
-      tangentMode: 0
-      weightedMode: 0
-      inWeight: 0
-      outWeight: 0
-    - serializedVersion: 3
-      time: 1
-      value: 1
-      inSlope: 0
-      outSlope: 0
-      tangentMode: 0
-      weightedMode: 0
-      inWeight: 0
-      outWeight: 0
-    m_PreInfinity: 2
-    m_PostInfinity: 2
-    m_RotationOrder: 4
-  _proximityTweeners: []
-  _activationTweeners: []
-  _deactivationTweeners: []
---- !u!23 &1282627980 stripped
-MeshRenderer:
-  m_CorrespondingSourceObject: {fileID: 2710587397325237758, guid: 35482f80ea622a84b8a0240dfa96440f, type: 3}
-  m_PrefabInstance: {fileID: 1964681689}
-  m_PrefabAsset: {fileID: 0}
+  m_EditorClassIdentifier: Game::View.GameObjectActiveTweener
+  _target: {fileID: 678462464}
+  _activeOnForward: 1
+  _duration: 0.1
+  _switchAt: 0.5
+  _playOnEnable: 0
+  _useUnscaledTime: 0
 --- !u!1 &1283470071
 GameObject:
   m_ObjectHideFlags: 0
@@ -21590,20 +21521,8 @@ PrefabInstance:
     m_TransformParent: {fileID: 6684996134141327059}
     m_Modifications:
     - target: {fileID: 869107422984023826, guid: 35482f80ea622a84b8a0240dfa96440f, type: 3}
-      propertyPath: m_LocalScale.x
-      value: 1.3
-      objectReference: {fileID: 0}
-    - target: {fileID: 869107422984023826, guid: 35482f80ea622a84b8a0240dfa96440f, type: 3}
-      propertyPath: m_LocalScale.y
-      value: 1.3
-      objectReference: {fileID: 0}
-    - target: {fileID: 869107422984023826, guid: 35482f80ea622a84b8a0240dfa96440f, type: 3}
-      propertyPath: m_LocalScale.z
-      value: 1.32
-      objectReference: {fileID: 0}
-    - target: {fileID: 869107422984023826, guid: 35482f80ea622a84b8a0240dfa96440f, type: 3}
       propertyPath: m_LocalPosition.x
-      value: 12.622
+      value: 12.37
       objectReference: {fileID: 0}
     - target: {fileID: 869107422984023826, guid: 35482f80ea622a84b8a0240dfa96440f, type: 3}
       propertyPath: m_LocalPosition.y
@@ -21641,6 +21560,30 @@ PrefabInstance:
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
       objectReference: {fileID: 0}
+    - target: {fileID: 1322425563554692947, guid: 35482f80ea622a84b8a0240dfa96440f, type: 3}
+      propertyPath: _tracks.Array.data[0].FloatTo
+      value: 10
+      objectReference: {fileID: 0}
+    - target: {fileID: 7161081397372643993, guid: 35482f80ea622a84b8a0240dfa96440f, type: 3}
+      propertyPath: _interactionZone
+      value: 
+      objectReference: {fileID: 994955380}
+    - target: {fileID: 7161081397372643993, guid: 35482f80ea622a84b8a0240dfa96440f, type: 3}
+      propertyPath: _proximityTweeners.Array.size
+      value: 2
+      objectReference: {fileID: 0}
+    - target: {fileID: 7161081397372643993, guid: 35482f80ea622a84b8a0240dfa96440f, type: 3}
+      propertyPath: _activationTweeners.Array.size
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 7161081397372643993, guid: 35482f80ea622a84b8a0240dfa96440f, type: 3}
+      propertyPath: '_proximityTweeners.Array.data[0]'
+      value: 
+      objectReference: {fileID: 1282627976}
+    - target: {fileID: 7161081397372643993, guid: 35482f80ea622a84b8a0240dfa96440f, type: 3}
+      propertyPath: '_proximityTweeners.Array.data[1]'
+      value: 
+      objectReference: {fileID: 1282627982}
     - target: {fileID: 8385787094240611209, guid: 35482f80ea622a84b8a0240dfa96440f, type: 3}
       propertyPath: m_Name
       value: ER_ComputerTerminal_B
@@ -21651,10 +21594,7 @@ PrefabInstance:
     m_AddedComponents:
     - targetCorrespondingSourceObject: {fileID: 8385787094240611209, guid: 35482f80ea622a84b8a0240dfa96440f, type: 3}
       insertIndex: -1
-      addedObject: {fileID: 1282627977}
-    - targetCorrespondingSourceObject: {fileID: 8385787094240611209, guid: 35482f80ea622a84b8a0240dfa96440f, type: 3}
-      insertIndex: -1
-      addedObject: {fileID: 1282627976}
+      addedObject: {fileID: 1282627982}
   m_SourcePrefab: {fileID: 100100000, guid: 35482f80ea622a84b8a0240dfa96440f, type: 3}
 --- !u!4 &1966900762 stripped
 Transform:

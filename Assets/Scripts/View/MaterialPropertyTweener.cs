@@ -3,7 +3,7 @@ using UnityEngine;
 namespace View
 {
     [DisallowMultipleComponent]
-    public class MaterialPropertyTweener : MonoBehaviour
+    public class MaterialPropertyTweener : InteractableTweener
     {
         public enum PropertyType
         {
@@ -105,7 +105,7 @@ namespace View
             }
         }
 
-        public void RestartForward()
+        public override void RestartForward()
         {
             _time = 0f;
             _direction = 1f;
@@ -147,7 +147,7 @@ namespace View
             }
         }
 
-        public void SetActive(bool active)
+        public override void SetActive(bool active)
         {
             if (active)
                 PlayForward();
@@ -155,7 +155,7 @@ namespace View
                 PlayReverse();
         }
 
-        public void Stop()
+        public override void Stop()
         {
             _isPlaying = false;
         }
