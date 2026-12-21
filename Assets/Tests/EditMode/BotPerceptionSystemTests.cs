@@ -221,6 +221,18 @@ namespace Tests.EditMode
             Assert.IsTrue(state.Bots[0].Blackboard.HasTarget);
         }
 
+        [TestCase(2f, true, 2.7f)]   // Full ADS without armor.
+        [TestCase(1.45f, true, 2.7f)] // Armor slowdown does not stack with ADS.
+        [TestCase(5f, true, 2.7f)]   // Before the speed transition finishes.
+        [TestCase(0f, true, 0f)]
+        [TestCase(2f, false, 6f)]
+        [TestCase(5f, false, 6f)]
+        public void MovementNoiseRadius_AimingIsQuietRegardlessOfSpeed(float speed, bool aiming, float expected)
+        {
+            var player = new PlayerEntityState { IsADS = aiming, Velocity = Vector3.right * speed };
+            Assert.AreEqual(expected, BotPerceptionSystem.MovementNoiseRadius(player, 6f), 0.0001f);
+        }
+
         [Test]
         public void Tick_SneakingPlayer_QuieterThanWalking()
         {

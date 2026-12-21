@@ -1,3 +1,5 @@
+using System;
+using System.Collections.Generic;
 using UnityEngine;
 
 namespace View.Audio
@@ -28,6 +30,24 @@ namespace View.Audio
         public readonly AudioClip[] Bleeding = Load("Audio/Status/Bleeding");
         public readonly AudioClip[] BodyFalls = Load("Audio/Characters/BodyFall");
         public readonly AudioClip[] Footsteps = Load("Audio/Movement/Footsteps");
+        readonly Dictionary<(FootstepSurface, bool), AudioClip[]> _surfaceSteps = LoadSteps();
+
+        public AudioClip[] Steps(FootstepSurface surface, bool sprint) =>
+            _surfaceSteps.TryGetValue((surface, sprint), out var clips) ? clips : Footsteps;
+
+        static Dictionary<(FootstepSurface, bool), AudioClip[]> LoadSteps()
+        {
+            var result = new Dictionary<(FootstepSurface, bool), AudioClip[]>();
+            var clips = Load("Audio/Movement/SurfaceSteps");
+            foreach (FootstepSurface surface in Enum.GetValues(typeof(FootstepSurface)))
+            foreach (bool sprint in new[] { false, true })
+            {
+                string prefix = surface + (sprint ? "Sprint_" : "Walk_");
+                var group = Array.FindAll(clips, clip => clip.name.StartsWith(prefix, StringComparison.Ordinal));
+                if (group.Length > 0) result.Add((surface, sprint), group);
+            }
+            return result;
+        }
         public readonly AudioClip[] BackpackOpen = Load("Audio/UI/Backpack");
         public readonly AudioClip[] HideoutMusic = Load("Audio/Music/Hideout");
 

@@ -21,6 +21,8 @@ namespace View.Audio
         const float OccludedNearCutoff = 9000f;
         const float OccludedFarCutoff = 2600f;
         const float WalkStepInterval = 0.5f;
+        const float AimStepInterval = 0.8f;
+        const float AimStepGain = 0.35f;
         const float SprintStepInterval = 0.32f;
         const float PlayerRifleShotGain = 1.67f;
         const float MusicFadeDuration = 1.5f;
@@ -84,6 +86,7 @@ namespace View.Audio
         }
 
         readonly GameAudioClipLibrary _clips = new();
+        readonly FootstepSurfaceProbe _stepSurface = new();
         readonly List<Voice> _voices = new(PoolSize);
         readonly List<DelayedSound> _delayed = new();
         readonly Dictionary<AudioClip[], int> _lastClipIndices = new();
@@ -94,7 +97,7 @@ namespace View.Audio
         AudioSource _musicSource;
         float _musicFade;
         float _lastEffectsGain;
-        float _nextStepTime;
+        float _stepProgress = 1f;
         bool _rollSoundPlayed;
         bool _inventoryWasOpen;
         bool _canOfferBotVoice;
@@ -117,6 +120,7 @@ namespace View.Audio
             if (session == null || session.RaidState == null)
             {
                 _inventoryWasOpen = false;
+                _stepProgress = 1f;
                 _botVoiceMemories.Clear();
                 return;
             }
@@ -553,15 +557,24 @@ namespace View.Audio
             return BotVoiceFaction.None;
         }
 
+        public static (float Gain, float Interval) FootstepMix(bool sprinting, float adsBlend)
+        {
+            if (sprinting) return (0.9f, SprintStepInterval);
+            return (0.68f * Mathf.Lerp(1f, AimStepGain, adsBlend),
+                    Mathf.Lerp(WalkStepInterval, AimStepInterval, adsBlend));
+        }
+
         void TickFootsteps(PlayerEntityState player)
         {
             if (player == null || player.IsInMenu)
             {
+                _stepProgress = 1f;
                 _rollSoundPlayed = false;
                 return;
             }
             if (player.IsRolling)
             {
+                _stepProgress = 1f;
                 if (!_rollSoundPlayed)
                 {
                     PlaySpatial(_clips.Footsteps, player.Position,
@@ -572,15 +585,18 @@ namespace View.Audio
             }
 
             _rollSoundPlayed = false;
-            if (new Vector2(player.Velocity.x, player.Velocity.z).sqrMagnitude < 0.16f) return;
-            if (Time.time < _nextStepTime) return;
-
             bool sprinting = player.IsSprinting;
-            PlaySpatial(_clips.Footsteps, player.Position,
-                Volume(sprinting ? 0.9f : 0.68f,
-                    sprinting ? Audio.SprintFootsteps : Audio.WalkFootsteps), 20f,
+            var (gain, interval) = FootstepMix(sprinting, player.AdsBlend);
+            // Preserve the fraction of the current stride when entering or leaving ADS.
+            _stepProgress = Mathf.Min(1f, _stepProgress + Time.deltaTime / interval);
+            if (_stepProgress < 1f || new Vector2(player.Velocity.x, player.Velocity.z).sqrMagnitude < 0.16f)
+                return;
+
+            var steps = _clips.Steps(_stepSurface.Sample(player.Position), sprinting);
+            PlaySpatial(steps, player.Position,
+                Volume(gain, sprinting ? Audio.SprintFootsteps : Audio.WalkFootsteps), 20f,
                 sprinting ? 0.94f : 0.98f, sprinting ? 1.01f : 1.03f);
-            _nextStepTime = Time.time + (sprinting ? SprintStepInterval : WalkStepInterval);
+            _stepProgress = 0f;
         }
 
         void TickBackpack(PlayerEntityState player)
@@ -672,8 +688,8 @@ namespace View.Audio
         {
             if (clips.Length == 1) return clips[0];
             int previous = _lastClipIndices.TryGetValue(clips, out int value) ? value : -1;
-            int index = Random.Range(0, clips.Length - 1);
-            if (index >= previous) index++;
+            int index = Random.Range(0, previous < 0 ? clips.Length : clips.Length - 1);
+            if (previous >= 0 && index >= previous) index++;
             _lastClipIndices[clips] = index;
             return clips[index];
         }

@@ -103,18 +103,7 @@ namespace Systems.Bot
                 bool seen = visible && bb.VisionAwareness01 >= 1f;
 
                 // ── Hearing: noise tiers + gunshots ─────────────────────────
-                // Movement noise scales with how the player moves; gunshots are loud
-                // map-scale events heard far beyond footstep range.
-                float noiseRadius = 0f;
-                float playerSpeed = player.Velocity.magnitude;
-                if (playerSpeed > 0.3f)
-                {
-                    noiseRadius = config.HearingRange;
-                    if (player.IsSprinting)
-                        noiseRadius *= BotConstants.SprintNoiseMult;
-                    else if (playerSpeed < BotConstants.SneakSpeedThreshold)
-                        noiseRadius *= BotConstants.SneakNoiseMult;
-                }
+                float noiseRadius = MovementNoiseRadius(player, config.HearingRange);
 
                 bool gunshot = false;
                 var playerWeapon = player.EquippedWeapon;
@@ -184,6 +173,18 @@ namespace Systems.Bot
                     }
                 }
             }
+        }
+
+        public static float MovementNoiseRadius(PlayerEntityState player, float hearingRange)
+        {
+            float speed = player.Velocity.magnitude;
+            if (speed <= 0.3f) return 0f;
+            if (player.IsSprinting) return hearingRange * BotConstants.SprintNoiseMult;
+
+            // ADS is quiet from the start of the aim transition, regardless of armor speed.
+            return player.IsADS || speed < BotConstants.SneakSpeedThreshold
+                ? hearingRange * BotConstants.SneakNoiseMult
+                : hearingRange;
         }
 
         static void ExpireTargetMemory(BotEntityState bot, BotBlackboard bb,

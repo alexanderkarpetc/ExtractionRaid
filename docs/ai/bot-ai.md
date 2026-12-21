@@ -24,7 +24,9 @@ are per bot, never static.
 ## Perception and memory
 
 - Vision uses range, field of view and static-environment occlusion (`Default`, `NonXRay`, `Ground`, `NavigationObstacle`, `PropsStatic`). The same mask gates cover/FOV/sound/grenade occlusion.
-- Hearing records an approximate last-known position; it does not grant exact tracking.
+- Hearing records an approximate last-known position without granting exact tracking.
+- Aiming down sights immediately puts walking in the quiet hearing tier regardless of armor or
+  aim blend. Slow movement can also qualify. The reductions do not stack or suppress gunshots.
 - Damage alerts may acquire the attacker/impact direction without bypassing reaction delay.
 - Target memory decays after loss of contact; expiry or arrival at the last-known position triggers
   a bounded search before forgetting. Search owns its full window and cannot be cut short by memory.
