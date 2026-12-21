@@ -11,7 +11,7 @@ namespace View.UI.PauseMenu
         readonly System.Action<Button> _bindSound;
         GraphicsPreferences _graphics;
         static readonly int[] FrameRates = { 30, 60, 75, 90, 120, 144, 165, 240, -1 };
-        SliderInt _music, _effects, _ambience;
+        SliderInt _master, _music, _effects, _ambience;
 
         public SettingsPanel(VisualElement root, System.Action back, System.Action previewEffects,
             System.Action<Button> bindSound = null)
@@ -27,9 +27,15 @@ namespace View.UI.PauseMenu
                 _graphics.SaveAndApply();
                 _root.Q<Button>("applyBtn").SetEnabled(false);
             };
+            _master = _root.Q<SliderInt>("master");
             _music = _root.Q<SliderInt>("music");
             _effects = _root.Q<SliderInt>("effects");
             _ambience = _root.Q<SliderInt>("ambience");
+            _master.RegisterValueChangedCallback(e =>
+            {
+                AudioPreferences.SetMaster(e.newValue);
+                RefreshPercentages();
+            });
             _music.RegisterValueChangedCallback(e =>
             {
                 AudioPreferences.SetMusic(e.newValue);
@@ -52,11 +58,12 @@ namespace View.UI.PauseMenu
         {
             BuildGraphics();
             SelectPage("audio");
+            _master.SetValueWithoutNotify(AudioPreferences.Master);
             _music.SetValueWithoutNotify(AudioPreferences.Music);
             _effects.SetValueWithoutNotify(AudioPreferences.Effects);
             _ambience.SetValueWithoutNotify(AudioPreferences.Ambience);
             RefreshPercentages();
-            _music.Focus();
+            _master.Focus();
         }
 
         public void Close()
@@ -137,6 +144,7 @@ namespace View.UI.PauseMenu
 
         void RefreshPercentages()
         {
+            _root.Q<Label>("masterPercent").text = $"{AudioPreferences.Master}%";
             _root.Q<Label>("musicPercent").text = $"{AudioPreferences.Music}%";
             _root.Q<Label>("effectsPercent").text = $"{AudioPreferences.Effects}%";
             _root.Q<Label>("ambiencePercent").text = $"{AudioPreferences.Ambience}%";

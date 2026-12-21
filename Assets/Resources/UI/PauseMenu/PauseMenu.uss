@@ -14,6 +14,9 @@
 .pm-row { flex-direction: row; justify-content: space-between; margin-top: 9px; font-size: 25px; }
 .pm-percent { color: var(--atomic-gold); }
 .pm-slider { height: 40px; margin: 0 4px 12px 4px; }
+#master { margin-bottom: 18px; }
+#master #unity-dragger { background-color: var(--atomic-gold); }
+#master:hover #unity-dragger, #master:focus #unity-dragger { background-color: var(--atomic-cream); }
 .pm-slider #unity-tracker { height: 9px; border-radius: 5px; background-color: #34534c; border-width: 0; }
 .pm-slider #unity-dragger { width: 22px; height: 22px; border-radius: 11px; background-color: var(--atomic-mint); border-width: 2px; border-color: #defff2; }
 .pm-slider:hover #unity-dragger, .pm-slider:focus #unity-dragger { background-color: var(--atomic-gold); }

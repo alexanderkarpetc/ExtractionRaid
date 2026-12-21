@@ -35,6 +35,7 @@ namespace View.UI.MainMenu
         readonly System.Random _variation = new System.Random();
         AudioClip[] _birds, _steam, _rails;
         float _ambienceFade, _nextEvent, _eventGain;
+        float _musicFade;
         int _lastEvent;
 
         AudioSource _musicSource, _effectsSource;
@@ -61,6 +62,7 @@ namespace View.UI.MainMenu
             _sounds = new MenuSounds(_root, _effectsSource, selectionSound, pressSound, effectsVolume);
             _sounds.Open();
             _musicSource.clip = music;
+            _musicFade = 0;
             _musicSource.volume = 0;
             if (music) _musicSource.Play();
             StartAmbience();
@@ -133,9 +135,9 @@ namespace View.UI.MainMenu
             if (!_backplate || !_frameSprite) SyncBackdrop(_root);
             UpdateAmbience();
             SyncSteam();
-            float target = _leaving ? 0 : musicVolume * AudioPreferences.MusicGain;
-            _musicSource.volume = Mathf.MoveTowards(_musicSource.volume, target,
+            _musicFade = Mathf.MoveTowards(_musicFade, _leaving ? 0 : musicVolume,
                 Time.unscaledDeltaTime * (_leaving ? 8f : .65f));
+            _musicSource.volume = _musicFade * AudioPreferences.MusicGain;
         }
 
         System.Collections.IEnumerator LeaveMenu(System.Action action)
