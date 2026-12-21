@@ -26,6 +26,7 @@ namespace View
         // just follows the aim at its normal smoothing.
 
         Transform _target;
+        public Transform FollowTarget => _target;
         Vector3 _cursorOffset;
 
         // ADS visual interpolant (view-layer only)

@@ -1,0 +1,18 @@
+{
+  "title": "Скельний бункер 07",
+  "notes": "Blender 2.93. Ліміт 24 000 трикутників. Перевірено в Unity Editor без Play Mode. Оболонка для наявного інтер’єру Level_01. Ракурси 32° і 55°.",
+  "items": [
+    {
+      "action": "Додано",
+      "prefab": "Assets/Resources/Environment/Prefabs/Architecture/Buildings/ER_RockBunker07_A.prefab",
+      "source": "SM_RockBunker07_A.fbx",
+      "size": "38.08 × 11.12 × 38.45 м",
+      "before": 13824,
+      "after": 13824,
+      "materials": 3,
+      "texture": "Base Color · 2048 × 2048 · sRGB",
+      "colliders": "MeshCollider × 2, статичні. Дах без колізії.",
+      "note": "Виправлено вісь експорту, обрізано скелі за контуром стін, виконано тріангуляцію. Перевірено залежності, вільний прохід, розчинення даху та повернення після виходу. Сумісність із NavMesh у грі не перевірено."
+    }
+  ]
+}
