@@ -6,6 +6,90 @@ namespace Tests.EditMode
 {
     public class WeaponAudioTests
     {
+        [TestCase("body:0.00", true)]
+        [TestCase("head:1.00", true)]
+        [TestCase("body", true)]
+        [TestCase("head", true)]
+        [TestCase("surface", false)]
+        [TestCase("metal", false)]
+        public void CharacterImpactsKeepTheirOriginalAudioPath(string id, bool character)
+        {
+            Assert.AreEqual(character, GameAudioPresenter.IsCharacterImpact(id));
+        }
+
+        [TestCase("ER_WoodenCrate_A", "wood")]
+        [TestCase("ER_ConcreteWall_A", "concrete")]
+        [TestCase("ER_Sedan_A", "metal")]
+        [TestCase("Abandoned sedan", "metal")]
+        [TestCase("East parked car", "metal")]
+        [TestCase("Parked patrol car", "metal")]
+        [TestCase("ER_MetroPassengerCar_A", "metal")]
+        [TestCase("ER_SwitcherLocomotive_A", "metal")]
+        [TestCase("ER_RedCarpet_A", "fabric")]
+        [TestCase("Cardboard", "paper")]
+        [TestCase("Retaining wall", "concrete")]
+        [TestCase("Old stone wall", "stone")]
+        [TestCase("ER_RoadGuardrail_A", "metal")]
+        [TestCase("ER_BrickWallDebris_A", "brick")]
+        [TestCase("SM_Rock_01", "stone")]
+        [TestCase("T_Asphalt18", "asphalt")]
+        [TestCase("RoadIntersection", "asphalt")]
+        [TestCase("SandyGravel_TerrainLayer", "gravel")]
+        [TestCase("AerialGrass_TerrainLayer", "grass")]
+        [TestCase("ER_SandbagBarricade_A", "dirt")]
+        [TestCase("ER_CarTire_Damaged_A", "rubber")]
+        [TestCase("ER_MilitaryTent_A", "fabric")]
+        [TestCase("ER_TrafficCone_A", "plastic")]
+        [TestCase("ER_Puddle_A", "water")]
+        [TestCase("WindowGlass", "glass")]
+        [TestCase("ER_BrokenTilePile_A", "ceramic")]
+        [TestCase("ER_BookPile_A", "paper")]
+        [TestCase("Environment", "surface")]
+        public void EnvironmentNamesSelectImpactMaterial(string name, string id)
+        {
+            var type = SurfaceAudioClassifier.Identify(name) ?? View.ImpactSurfaceType.Default;
+            Assert.AreEqual(id, SurfaceAudioClassifier.Id(type));
+        }
+
+        [Test]
+        public void PelletImpactsStayGroupedUntilDespawnAndKeepOneSecondaryMaterial()
+        {
+            var tracker = new ShotgunImpactTracker();
+            var buffer = new RaidEventBuffer();
+            for (int i = 1; i <= 7; i++)
+                buffer.ProjectileSpawned(new State.EId(i), default, default, 1f, "Ballistic");
+            buffer.WeaponFired(default, default, default, "Ballistic", 1f, State.FiringPattern.Scatter);
+            buffer.ProjectileSpawned(new State.EId(8), default, default, 1f, "Ballistic");
+            buffer.WeaponFired(default, default, default, "Ballistic", 1f, State.FiringPattern.Scatter);
+            foreach (var e in buffer.All) tracker.Track(e);
+
+            Assert.AreEqual(1f, tracker.ImpactGain(new State.EId(4), "stone", out bool grouped));
+            Assert.IsTrue(grouped);
+            tracker.Track(new RaidEvent { Type = RaidEventType.ProjectileDespawned, Id = new State.EId(4) });
+            Assert.AreEqual(0f, tracker.ImpactGain(new State.EId(1), "stone", out _));
+            Assert.AreEqual(0.45f, tracker.ImpactGain(new State.EId(2), "metal", out _));
+            Assert.AreEqual(0f, tracker.ImpactGain(new State.EId(3), "wood", out _));
+            Assert.AreEqual(1f, tracker.ImpactGain(new State.EId(8), "stone", out _));
+            tracker.ImpactGain(new State.EId(4), "stone", out grouped);
+            Assert.IsFalse(grouped);
+        }
+
+        [TestCase("Ballistic", State.FiringPattern.Auto)]
+        [TestCase("Ballistic", State.FiringPattern.Single)]
+        [TestCase("Laser", State.FiringPattern.Scatter)]
+        public void OtherShotsDoNotJoinNextShotgunVolley(string payload, State.FiringPattern pattern)
+        {
+            var tracker = new ShotgunImpactTracker();
+            var buffer = new RaidEventBuffer();
+            var id = new State.EId(1);
+            buffer.ProjectileSpawned(id, default, default, 1f, payload);
+            buffer.WeaponFired(default, default, default, payload, 1f, pattern);
+            buffer.WeaponFired(default, default, default, "Ballistic", 1f, State.FiringPattern.Scatter);
+            foreach (var e in buffer.All) tracker.Track(e);
+            Assert.AreEqual(1f, tracker.ImpactGain(id, "wood", out bool grouped));
+            Assert.IsFalse(grouped);
+        }
+
         [TestCase(0f, 0f)]
         [TestCase(12f, 0f)]
         [TestCase(27f, 0.5f)]

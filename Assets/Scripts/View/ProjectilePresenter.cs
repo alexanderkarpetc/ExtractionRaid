@@ -17,6 +17,7 @@ namespace View
         readonly GameObject _armorImpactPrefab;
         readonly GameObject _ricochetSparkPrefab;
         readonly Dictionary<EId, ProjectileView> _views = new();
+        readonly Audio.FootstepSurfaceProbe _ground = new();
 
         public ProjectilePresenter()
         {
@@ -112,7 +113,7 @@ namespace View
 
             var go = Object.Instantiate(_projectilePrefab, position, rotation);
             var view = go.GetComponent<ProjectileView>();
-            view.Initialize(id, damage, targetedEntityId, penetration, armorDamage, bleedChance, ownerId);
+            view.Initialize(id, damage, targetedEntityId, penetration, armorDamage, bleedChance, ownerId, _ground);
             _views[id] = view;
 
             // Per-archetype trail swap: laser uses TrailBullet02 (energy beam look),

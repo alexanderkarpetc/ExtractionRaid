@@ -99,6 +99,7 @@ namespace Tests.EditMode
                 Position = Vector3.one,
                 Normal = Vector3.up,
                 SurfaceType = "metal",
+                AudioSurface = "rubber",
             };
 
             ProjectileSystem.ResolveCollision(state, in collision, in context);
@@ -112,6 +113,7 @@ namespace Tests.EditMode
             Assert.AreEqual(collision.Position, hit.Position);
             Assert.AreEqual(collision.Normal, hit.Direction);
             Assert.AreEqual("metal", hit.StringPayload);
+            Assert.AreEqual("rubber", hit.StringPayload2);
             Assert.AreEqual(PayloadArchetypeKey.Laser, hit.Archetype);
             Assert.AreEqual(RaidEventType.ProjectileDespawned, events.All[1].Type);
         }

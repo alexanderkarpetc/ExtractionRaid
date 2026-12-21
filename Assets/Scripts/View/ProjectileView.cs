@@ -21,11 +21,13 @@ namespace View
         RangeTargetView _rangeTarget;
         EId _targetedEntityId;
         EId _ownerId;
+        FootstepSurfaceProbe _ground;
 
         public void Initialize(EId id, float damage, EId targetedEntityId = default,
             float penetration = 0f, float armorDamage = 0f, float bleedChance = 0f,
-            EId ownerId = default)
+            EId ownerId = default, FootstepSurfaceProbe ground = null)
         {
+            _ground = ground;
             _hit = false;
             _rangeTarget = null;
             _impactTarget = null;
@@ -82,10 +84,14 @@ namespace View
 
             if (dist > 0.001f)
             {
-                // SphereCast along movement path — small radius compensates for
-                // camera-angle parallax between crosshair and bullet trajectory
-                if (Physics.SphereCast(oldPos, hitRadius, delta / dist, out var hit, dist,
-                        Physics.DefaultRaycastLayers, QueryTriggerInteraction.Collide))
+                // Zero is a configured point projectile. A zero-radius sphere sweep is undefined.
+                RaycastHit hit;
+                bool collided = hitRadius > 0f
+                    ? Physics.SphereCast(oldPos, hitRadius, delta / dist, out hit, dist,
+                        Physics.DefaultRaycastLayers, QueryTriggerInteraction.Collide)
+                    : Physics.Raycast(oldPos, delta / dist, out hit, dist,
+                        Physics.DefaultRaycastLayers, QueryTriggerInteraction.Collide);
+                if (collided)
                 {
                     // Skip other projectiles + the shooter's own capsule.
                     if (hit.collider.GetComponent<ProjectileView>() == null)
@@ -146,6 +152,7 @@ namespace View
                     Position = hitPoint,
                     Normal   = hitNormal,
                     SurfaceType = SurfaceAudioClassifier.Resolve(other),
+                    AudioSurface = SurfaceAudioClassifier.ResolveAudio(other, hitPoint, _ground),
                 });
             }
         }

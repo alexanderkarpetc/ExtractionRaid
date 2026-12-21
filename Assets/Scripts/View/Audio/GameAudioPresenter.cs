@@ -8,6 +8,61 @@ using UnityEngine;
 
 namespace View.Audio
 {
+    // Both shooters emit the pellets of one shot immediately before its WeaponFired event.
+    public sealed class ShotgunImpactTracker
+    {
+        sealed class Volley
+        {
+            public string FirstSurface;
+            public bool PlayedSecondary;
+        }
+
+        readonly List<EId> _pending = new();
+        readonly Dictionary<EId, Volley> _pellets = new();
+
+        public void Track(RaidEvent e)
+        {
+            switch (e.Type)
+            {
+                case RaidEventType.ProjectileSpawned:
+                    if (e.StringPayload == "Ballistic") _pending.Add(e.Id);
+                    break;
+                case RaidEventType.WeaponFired:
+                    if (e.StringPayload == "Ballistic" && e.DeliveryPattern == FiringPattern.Scatter)
+                    {
+                        var volley = new Volley();
+                        foreach (var id in _pending) _pellets[id] = volley;
+                    }
+                    _pending.Clear();
+                    break;
+                case RaidEventType.ProjectileDespawned:
+                case RaidEventType.ProjectileRicochet:
+                    _pellets.Remove(e.Id);
+                    break;
+            }
+        }
+
+        public float ImpactGain(EId id, string surface, out bool scatter)
+        {
+            scatter = _pellets.TryGetValue(id, out var volley);
+            if (!scatter) return 1f;
+            if (volley.FirstSurface == null)
+            {
+                volley.FirstSurface = surface ?? "surface";
+                return 1f;
+            }
+            if (volley.PlayedSecondary || volley.FirstSurface == (surface ?? "surface")) return 0f;
+            volley.PlayedSecondary = true;
+            return 0.45f;
+        }
+
+        public void Clear()
+        {
+            _pending.Clear();
+            _pellets.Clear();
+        }
+    }
+
     public sealed class GameAudioPresenter
     {
         const int PoolSize = 32;
@@ -90,6 +145,7 @@ namespace View.Audio
         readonly List<Voice> _voices = new(PoolSize);
         readonly List<DelayedSound> _delayed = new();
         readonly List<Vector3> _laserImpactsThisFrame = new();
+        readonly ShotgunImpactTracker _shotgunImpacts = new();
         readonly Dictionary<AudioClip[], int> _lastClipIndices = new();
         readonly Dictionary<EId, BotVoiceMemory> _botVoiceMemories = new();
         readonly List<EId> _staleBotVoiceIds = new();
@@ -124,6 +180,7 @@ namespace View.Audio
                 if (_chargeSource.isPlaying) _chargeSource.Stop();
                 StopReload();
                 _delayed.Clear();
+                _shotgunImpacts.Clear();
                 _inventoryWasOpen = false;
                 _stepProgress = 1f;
                 _botVoiceMemories.Clear();
@@ -147,7 +204,10 @@ namespace View.Audio
             var events = session.ConsumeEvents().All;
             _laserImpactsThisFrame.Clear();
             foreach (var e in events)
+            {
+                _shotgunImpacts.Track(e);
                 HandleEvent(e, state, player, listenerPosition);
+            }
 
             TickBotVoices(state, player, events, listenerPosition);
             TickBackpack(player);
@@ -177,9 +237,11 @@ namespace View.Audio
                     // Nearby scatter pellets can otherwise stack seven identical impact sounds.
                     if (e.Archetype == PayloadArchetypeKey.Laser &&
                         !RegisterLaserImpact(_laserImpactsThisFrame, e.Position)) break;
-                    PlaySpatial(e.StringPayload == "metal" ? _clips.MetalImpacts : _clips.HardSurfaceImpacts,
-                        e.Position, Volume(0.82f, e.StringPayload == "metal"
-                            ? Audio.MetalImpact : Audio.HardSurfaceImpact), 38f);
+                    // DamageSystem also emits ProjectileHit. Preserve its original sound and gain.
+                    if (IsCharacterImpact(e.StringPayload))
+                        PlaySpatial(_clips.HardSurfaceImpacts, e.Position, Volume(0.82f, Audio.HardSurfaceImpact), 38f);
+                    else
+                        PlayWorldImpact(e);
                     break;
                 case RaidEventType.EntityHit:
                     PlayEntityHit(e);
@@ -198,6 +260,21 @@ namespace View.Audio
                     });
                     break;
             }
+        }
+
+        public static bool IsCharacterImpact(string id) =>
+            id == "body" || id == "head" || (id != null &&
+                (id.StartsWith("body:", System.StringComparison.Ordinal) ||
+                 id.StartsWith("head:", System.StringComparison.Ordinal)));
+
+        void PlayWorldImpact(RaidEvent hit)
+        {
+            string surface = hit.StringPayload2 ?? hit.StringPayload;
+            float weight = _shotgunImpacts.ImpactGain(hit.Id, surface, out bool scatter);
+            if (weight <= 0f) return;
+            float gain = surface == "metal" ? Audio.MetalImpact : Audio.HardSurfaceImpact;
+            PlaySpatial(_clips.WorldImpacts(surface, hit.Archetype, scatter), hit.Position,
+                Volume(0.82f * weight * Random.Range(0.95f, 1.05f), gain), 38f, 0.95f, 1.05f);
         }
 
         public static bool RegisterLaserImpact(List<Vector3> positions, Vector3 hit)
@@ -314,7 +391,8 @@ namespace View.Audio
                 float shotGain = rifle ? PlayerRifleShotGain * Random.Range(0.96f, 1.04f) : 1f;
                 float pitch = rifle ? Random.Range(0.97f, 1.03f) : 1f;
                 PlayLocal(clips.Local, Volume(shotGain, gain), pitch);
-                // One ejection per shot, including shots with multiple pellets.
+                // The player's rifle casing rings on its first physical contact.
+                if (rifle) return;
                 float delay = pattern == FiringPattern.Scatter
                     ? Random.Range(0.34f, 0.43f) : Random.Range(0.18f, 0.28f);
                 _delayed.Add(new DelayedSound
@@ -753,6 +831,12 @@ namespace View.Audio
             _inventoryWasOpen = player.IsInventoryOpen;
         }
 
+        public void PlayRifleCasing(Vector3 point)
+        {
+            if (_root == null) return;
+            PlaySpatial(_clips.Weapon(FiringPattern.Auto).Casings, point, Volume(0.8f, Audio.RifleCasing), 30f);
+        }
+
         void TickDelayed()
         {
             float now = Time.unscaledTime;
@@ -923,6 +1007,7 @@ namespace View.Audio
 
         public void Dispose()
         {
+            _shotgunImpacts.Clear();
             _delayed.Clear();
             _voices.Clear();
             _botVoiceMemories.Clear();

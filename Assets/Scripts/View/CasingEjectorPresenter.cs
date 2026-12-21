@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using Adapters;
 using Dev;
 using Session;
+using State;
 using UnityEngine;
 
 namespace View
@@ -29,9 +30,15 @@ namespace View
         }
 
         readonly Queue<ActiveCasing> _active = new();
+        readonly System.Action<Vector3> _onRifleContact;
         Transform _root;
         GameObject _prefab;
         bool _prefabLoaded;
+
+        public CasingEjectorPresenter(System.Action<Vector3> onRifleContact)
+        {
+            _onRifleContact = onRifleContact;
+        }
 
         public void LateTick(RaidSession session)
         {
@@ -49,13 +56,15 @@ namespace View
                 // Laser / Foam / Rocket / etc. don't have brass shells; future per-archetype
                 // ejection effects (energy crackle, capsule drop, тощо) — окремі presenters.
                 if (e.StringPayload != "Ballistic") continue;
-                SpawnCasing(e.Position, e.Direction, cfg);
+                bool localRifle = e.DeliveryPattern == FiringPattern.Auto &&
+                    session.RaidState?.PlayerEntity?.Id == e.Id;
+                SpawnCasing(e.Position, e.Direction, cfg, localRifle);
             }
 
             TickActive();
         }
 
-        void SpawnCasing(Vector3 firePosition, Vector3 fireDirection, ViewCheatsCasingsSection cfg)
+        void SpawnCasing(Vector3 firePosition, Vector3 fireDirection, ViewCheatsCasingsSection cfg, bool localRifle)
         {
             if (_prefab == null) return;
             if (fireDirection.sqrMagnitude < 0.0001f) return;
@@ -92,6 +101,7 @@ namespace View
             var rb = go.GetComponent<Rigidbody>();
             if (rb != null)
             {
+                if (localRifle) go.AddComponent<RifleCasingContact>().OnFirstContact = _onRifleContact;
                 // Override prefab values з config — runtime tunable from ViewCheats.
                 rb.mass           = cfg.Mass;
                 rb.linearDamping  = cfg.LinearDamping;

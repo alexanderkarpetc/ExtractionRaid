@@ -96,7 +96,8 @@ namespace ApplicationCore
             _cameraShakePresenter = new CameraShakePresenter();
             _bloodDecalPresenter = new BloodDecalPresenter();
             _bulletHoleDecalPresenter = new BulletHoleDecalPresenter();
-            _casingEjectorPresenter = new CasingEjectorPresenter();
+            _gameAudioPresenter = new GameAudioPresenter();
+            _casingEjectorPresenter = new CasingEjectorPresenter(_gameAudioPresenter.PlayRifleCasing);
             _magazineDropPresenter = new MagazineDropPresenter();
             _ragdollPresenter = new RagdollPresenter();
             _flinchPresenter = new FlinchPresenter();
@@ -104,7 +105,6 @@ namespace ApplicationCore
             _damageNumberPresenter = new DamageNumberPresenter();
             _crosshairPresenter = new CrosshairPresenter();
             _hudDamagePresenter = new HudDamagePresenter();
-            _gameAudioPresenter = new GameAudioPresenter();
             Player = new Player();
 
             QuestDatabase = Resources.Load<QuestDatabase>("Quests/QuestGraph");

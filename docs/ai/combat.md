@@ -68,10 +68,16 @@ FX consumes the resolved event; it must not infer penetration or damage from par
 
 Keep effects readable from the top-down camera, pool-safe, and driven by supplied direction/normal.
 For world surfaces, add `ImpactSurface` on the collider object or a parent; the nearest component
-overrides material-name detection, including an explicit generic `Default`. Without the component,
-the existing metal-name classifier remains the fallback. Assign surface VFX in
+overrides material detection. Props with `Default` keep generic visuals but use their name for audio.
+Vehicle bodies use metal unless a specific surface is authored. Without a marker, VFX retain
+the legacy metal fallback. Terrain impact audio uses pavement geometry and painted layers.
+Other impact sounds use physics materials,
+collider names, renderer materials and parent names. Mark ambiguous or shared-atlas props explicitly.
+Assign surface VFX in
 `Assets/Resources/Configs/ViewCheats/ImpactVfx.asset`; missing prefabs or disabled impact config use
 `BulletImpact`. Surface IDs travel through the existing collision/event path without Unity references.
-Wood and concrete currently retain the generic hard-surface audio.
+World hit audio selects a material and weapon bank under `Audio/Impacts/World`. Ballistic
+scatter groups the pellets emitted before each `WeaponFired` event, even across impact frames. Character
+body and head hits keep their original hard-surface transient and separate damage audio.
 Do not encode gameplay values or formulas in VFX graphs. Validate pooled replay, ragdoll transition,
 simultaneous hits and the active post-processing profile.

@@ -14,6 +14,8 @@ namespace View.Audio
         readonly int _mask = LayerMask.GetMask("Ground", "Default", "PropsStatic", "NonXRay", "NavigationObstacle");
         TerrainData _terrain;
         FootstepSurface[] _layers;
+        ImpactSurfaceType[] _impactLayers;
+        MeshRenderer _stationFloor;
 
         const float HeightTolerance = 0.45f;
         Scene _scene;
@@ -43,6 +45,7 @@ namespace View.Audio
             _pavement.Clear();
             _junctions.Clear();
             var floor = GameObject.Find("CampInterior/10 | Station floor");
+            _stationFloor = floor != null ? floor.GetComponent<MeshRenderer>() : null;
             if (floor != null) CacheMesh(floor.transform);
 
             foreach (var road in UnityEngine.Object.FindObjectsByType<SplatRoad>(FindObjectsSortMode.None))
@@ -61,7 +64,7 @@ namespace View.Audio
             }
         }
 
-        bool OnPavement(Vector3 position)
+        string PavementAt(Vector3 position)
         {
             var scene = SceneManager.GetActiveScene();
             if (_scene != scene) CachePavement(scene);
@@ -69,7 +72,8 @@ namespace View.Audio
             {
                 if (renderer == null || !renderer.enabled || !renderer.gameObject.activeInHierarchy) continue;
                 if (renderer.bounds.SqrDistance(position) > HeightTolerance * HeightTolerance) continue;
-                if (ContainsXZ(position, vertices, triangles)) return true;
+                if (ContainsXZ(position, vertices, triangles))
+                    return renderer == _stationFloor ? "concrete" : "asphalt";
             }
 
             foreach (var junction in _junctions)
@@ -77,14 +81,14 @@ namespace View.Audio
                 if (junction == null || !junction.isActiveAndEnabled) continue;
                 var offset = junction.transform.InverseTransformPoint(position);
                 if (Mathf.Abs(offset.y) <= HeightTolerance && Mathf.Abs(offset.x) <= junction.Radius &&
-                    Mathf.Abs(offset.z) <= junction.Radius) return true;
+                    Mathf.Abs(offset.z) <= junction.Radius) return "asphalt";
             }
-            return false;
+            return null;
         }
 
         public FootstepSurface Sample(Vector3 position)
         {
-            if (OnPavement(position)) return FootstepSurface.Concrete;
+            if (PavementAt(position) != null) return FootstepSurface.Concrete;
             if (!Physics.Raycast(position + Vector3.up * 0.45f, Vector3.down, out var hit,
                     1.5f, _mask, QueryTriggerInteraction.Ignore))
                 return FootstepSurface.Dirt;
@@ -93,7 +97,10 @@ namespace View.Audio
             var marker = collider.GetComponentInParent<ImpactSurface>();
             if (marker != null) return Classify(marker.SurfaceId);
             if (collider is TerrainCollider terrain && terrain.terrainData != null)
-                return SampleTerrain(terrain, hit.point);
+            {
+                var weights = TerrainWeights(terrain, hit.point);
+                return weights == null ? FootstepSurface.Dirt : Dominant(_layers, weights);
+            }
 
             var physics = collider.sharedMaterial;
             var renderer = collider.GetComponentInParent<Renderer>();
@@ -135,21 +142,42 @@ namespace View.Audio
             return false;
         }
 
-        FootstepSurface SampleTerrain(TerrainCollider terrain, Vector3 point)
+        public string TerrainImpact(TerrainCollider terrain, Vector3 point)
+        {
+            var pavement = PavementAt(point);
+            if (pavement != null) return pavement;
+            var weights = TerrainWeights(terrain, point);
+            if (weights == null) return "dirt";
+            Span<float> totals = stackalloc float[SurfaceAudioClassifier.Count];
+            totals.Clear();
+            int best = (int)ImpactSurfaceType.Dirt;
+            for (int i = 0; i < _impactLayers.Length; i++)
+            {
+                int index = (int)_impactLayers[i];
+                totals[index] += weights[0, 0, i];
+                if (totals[index] > totals[best]) best = index;
+            }
+            return SurfaceAudioClassifier.Id((ImpactSurfaceType)best);
+        }
+
+        float[,,] TerrainWeights(TerrainCollider terrain, Vector3 point)
         {
             var data = terrain.terrainData;
-            if (data.alphamapLayers == 0) return FootstepSurface.Dirt;
+            if (data == null || data.alphamapLayers == 0) return null;
             if (_terrain != data || _layers.Length != data.alphamapLayers)
             {
                 _terrain = data;
-                _layers = Array.ConvertAll(data.terrainLayers,
+                var layers = data.terrainLayers;
+                _layers = Array.ConvertAll(layers,
                     layer => Classify(layer != null ? layer.name : null));
+                _impactLayers = Array.ConvertAll(layers, layer =>
+                    SurfaceAudioClassifier.Identify(layer != null ? layer.name : null) ?? ImpactSurfaceType.Dirt);
             }
 
             var local = terrain.transform.InverseTransformPoint(point);
             int x = Mathf.Clamp((int)(local.x / data.size.x * data.alphamapWidth), 0, data.alphamapWidth - 1);
             int z = Mathf.Clamp((int)(local.z / data.size.z * data.alphamapHeight), 0, data.alphamapHeight - 1);
-            return Dominant(_layers, data.GetAlphamaps(x, z, 1, 1));
+            return data.GetAlphamaps(x, z, 1, 1);
         }
 
         public static FootstepSurface Dominant(FootstepSurface[] layers, float[,,] weights)

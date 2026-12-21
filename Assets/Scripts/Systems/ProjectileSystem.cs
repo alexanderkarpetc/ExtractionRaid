@@ -44,7 +44,7 @@ namespace Systems
                     ? projectile.Direction.normalized * magnitude
                     : UnityEngine.Vector3.zero;
                 context.Events.ProjectileHit(projectile.Id, collision.Position, collision.Normal,
-                    collision.SurfaceType ?? "surface", projectile.Archetype, impulse);
+                    collision.SurfaceType ?? "surface", projectile.Archetype, impulse, collision.AudioSurface);
                 context.Events.ProjectileDespawned(projectile.Id);
                 state.Projectiles.RemoveAt(i);
                 return;

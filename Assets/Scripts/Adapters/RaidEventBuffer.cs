@@ -110,7 +110,8 @@ namespace Adapters
         }
 
         public void ProjectileHit(EId id, Vector3 position, Vector3 normal, string hitType = "surface",
-            PayloadArchetypeKey archetype = PayloadArchetypeKey.Ballistic, Vector3 impactImpulse = default)
+            PayloadArchetypeKey archetype = PayloadArchetypeKey.Ballistic, Vector3 impactImpulse = default,
+            string audioSurface = null)
         {
             _events.Add(new RaidEvent
             {
@@ -120,6 +121,7 @@ namespace Adapters
                 Direction = normal,
                 ImpactImpulse = impactImpulse,
                 StringPayload = hitType,
+                StringPayload2 = audioSurface,
                 Archetype = archetype,
             });
         }

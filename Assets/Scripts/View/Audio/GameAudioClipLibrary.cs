@@ -89,7 +89,38 @@ namespace View.Audio
         };
 
         public readonly AudioClip[] HardSurfaceImpacts = Load("Audio/Impacts/HardSurface");
-        public readonly AudioClip[] MetalImpacts = Load("Audio/Impacts/Metal");
+        readonly Dictionary<(string, string), AudioClip[]> _worldImpacts = LoadWorldImpacts();
+
+        static Dictionary<(string, string), AudioClip[]> LoadWorldImpacts()
+        {
+            var result = new Dictionary<(string, string), AudioClip[]>();
+            var clips = Load("Audio/Impacts/World");
+            string[] banks = { "ballistic", "scatter", "laser" };
+            foreach (ImpactSurfaceType type in Enum.GetValues(typeof(ImpactSurfaceType)))
+            {
+                string id = SurfaceAudioClassifier.Id(type);
+                foreach (var bank in banks)
+                {
+                    string prefix = $"{id}_{bank}_";
+                    var group = Array.FindAll(clips, clip => clip != null && clip.name.StartsWith(prefix, StringComparison.Ordinal));
+                    if (group.Length > 0) result.Add((id, bank), group);
+                }
+            }
+            return result;
+        }
+
+        public AudioClip[] WorldImpacts(string surface, PayloadArchetypeKey payload, bool scatter = false)
+        {
+            string bank = payload == PayloadArchetypeKey.Laser ? "laser" : scatter ? "scatter" : "ballistic";
+            if (!_worldImpacts.TryGetValue((surface, bank), out var group) || group.Length == 0)
+                return HardSurfaceImpacts;
+            // A broken variant must not randomly drop one hit out of a burst.
+            foreach (var clip in group)
+                if (clip == null || clip.samples <= 0 || clip.loadState == AudioDataLoadState.Failed)
+                    return HardSurfaceImpacts;
+            return group;
+        }
+
         public readonly AudioClip[] FleshImpacts = Load("Audio/Impacts/Flesh");
         public readonly AudioClip[] ArmorImpacts = Load("Audio/Impacts/Armor");
         public readonly AudioClip[] Ricochets = Load("Audio/Impacts/Ricochet");
