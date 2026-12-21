@@ -1,0 +1,391 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 3c8ac773859cc004dac3d55673e3fec9, type: 3}
+  m_Name: RandomAmbienceConfig
+  m_EditorClassIdentifier: Game::View.Audio.Ambience.RandomAmbienceConfig
+  Master: 1
+  MixerGroup: Environment/RandomEvents
+  MaxVoices: 4
+  GustFollowDelay: {x: 0.4, y: 2.5}
+  StartDelaySeconds: 6
+  RecollectSeconds: 0
+  Anchors:
+  - Category: Tree
+    NamePrefixes:
+    - ER_TreeMaple
+    - ER_TreePine
+    - SM_Env_Tree_Dead
+    - ER_Rad_Tree
+    - SM_Env_Tree_Cluster
+    - SM_Env_Tree_03
+    - SM_Env_Tree_Large
+    - TreeMaple
+    - Normal_Tree
+    - Rad_Tree
+    - OakPine
+    ComponentTypeNames: []
+    LayerNames: []
+    ExcludeNameContains: []
+    Enabled: 1
+  - Category: Metal
+    NamePrefixes:
+    - ER_ShippingContainer
+    - PF_ShippingContainer
+    - SeaContainer
+    - ER_SecureCargoContainer
+    - ER_Fence_Section
+    - SM_Prop_Car_Wrecked
+    - ER_MetalDrum
+    - SM_Bld_Pylon
+    - SM_Bld_WaterTower
+    - SM_Bld_RadioTower
+    - SM_Bld_IndustrialWalkway
+    - SM_Prop_Billboard_Roof
+    - ER_FuelStationCanopyRoof
+    - ER_MetalTrussFrame
+    - ER_MetalWallPanel
+    ComponentTypeNames: []
+    LayerNames: []
+    ExcludeNameContains:
+    - _Wheel_
+    - _Broken_Base_
+    Enabled: 1
+  - Category: Electric
+    NamePrefixes:
+    - ER_PowerTransformer
+    - PowerTransformer
+    - ER_PowerPole
+    - ER_ElectricalCabinet
+    - SM_Prop_Powerpole
+    - ER_PowerControlPanel
+    - SM_Prop_Light_Industrial_Wall
+    - SM_Prop_Wire
+    - ER_WarningWallLight
+    ComponentTypeNames: []
+    LayerNames: []
+    ExcludeNameContains:
+    - _Line_
+    - _Lines_
+    Enabled: 1
+  - Category: Tent
+    NamePrefixes:
+    - ER_MilitaryTent
+    - ER_CampingTent
+    - SM_Bld_Quarantine_Tent
+    - SM_Bld_Quarantine_DomeTent
+    - SM_Prop_Tent_Long
+    - SM_Bld_Tarp
+    - SM_Bld_Junk_Shelter_03_Tarp
+    - SM_Bld_Sunshade
+    ComponentTypeNames: []
+    LayerNames: []
+    ExcludeNameContains: []
+    Enabled: 1
+  - Category: House
+    NamePrefixes:
+    - SM_Bld_House
+    - SM_Bld_Motel
+    - SM_Bld_Diner_0
+    - SM_Bld_Shop
+    - SM_Bld_Trailer
+    - SM_Bld_Commercial
+    - SM_Bld_Market
+    - SM_Bld_Warehouse_Brick
+    - SM_Bld_AutoRepair
+    - SM_Bld_Industrial_Small
+    ComponentTypeNames: []
+    LayerNames: []
+    ExcludeNameContains: []
+    Enabled: 1
+  - Category: Bunker
+    NamePrefixes:
+    - ER_Wall_Bunker
+    - ER_Wall_Half_Bunker
+    - SM_Bld_Bunker_Wall
+    - SM_Bld_Bunker_PillarBlock
+    - ER_PipeBundle
+    - PipeBundle
+    - SM_Prop_Pipes
+    ComponentTypeNames: []
+    LayerNames: []
+    ExcludeNameContains: []
+    Enabled: 1
+  Events:
+  - Id: WindGust
+    Clips:
+    - {fileID: 8300000, guid: 24177ffa113a7f743ac8b8fcd2df49e1, type: 3}
+    - {fileID: 8300000, guid: bca094beb51b20d44b5f3b396dbe47df, type: 3}
+    - {fileID: 8300000, guid: d6c7172e1ad1af04d8f90eadae4d308d, type: 3}
+    - {fileID: 8300000, guid: bf9a530eac55a204b8f3209622b5c7fa, type: 3}
+    ClipPaths:
+    - Audio/Environment/Wind/Gusts
+    AnchorCategories: []
+    AllowedTypes: 00000000
+    MinDistance: 0
+    MaxDistance: 1
+    IntervalMin: 25
+    IntervalMax: 60
+    VolumeMin: 0.22
+    VolumeMax: 0.38
+    PitchMin: 0.9
+    PitchMax: 1.08
+    AudibleMinDistance: 4
+    AudibleMaxDistance: 55
+    GustChance: 0
+    IsGust: 1
+    Enabled: 1
+  - Id: Songbird
+    Clips:
+    - {fileID: 8300000, guid: aabe53d9bf8d3d04dbbe472e22c02156, type: 3}
+    - {fileID: 8300000, guid: f8d913a4989ef1d43aa958e91557691f, type: 3}
+    - {fileID: 8300000, guid: 480588f473b40e24dab4bd9f9fb7cbe0, type: 3}
+    ClipPaths:
+    - Audio/Environment/Wildlife/Songbird
+    AnchorCategories:
+    - Tree
+    AllowedTypes: 00000000
+    MinDistance: 10
+    MaxDistance: 35
+    IntervalMin: 12
+    IntervalMax: 30
+    VolumeMin: 0.22
+    VolumeMax: 0.36
+    PitchMin: 0.94
+    PitchMax: 1.06
+    AudibleMinDistance: 4
+    AudibleMaxDistance: 55
+    GustChance: 0
+    IsGust: 0
+    Enabled: 1
+  - Id: Crow
+    Clips:
+    - {fileID: 8300000, guid: 6a79565d598984542b5a6119c320da7c, type: 3}
+    - {fileID: 8300000, guid: 18dbbf29de0fb114caac059c56c8f0b8, type: 3}
+    - {fileID: 8300000, guid: e61e1ba38e21569419ff0d2c9cffd41a, type: 3}
+    - {fileID: 8300000, guid: 272729cace8ea7f4ab564a6dfcdebb32, type: 3}
+    ClipPaths:
+    - Audio/Environment/Wildlife/Crow
+    AnchorCategories:
+    - Tree
+    AllowedTypes: 00000000
+    MinDistance: 20
+    MaxDistance: 45
+    IntervalMin: 45
+    IntervalMax: 100
+    VolumeMin: 0.22
+    VolumeMax: 0.32
+    PitchMin: 0.94
+    PitchMax: 1.06
+    AudibleMinDistance: 4
+    AudibleMaxDistance: 55
+    GustChance: 0
+    IsGust: 0
+    Enabled: 1
+  - Id: TreeCreak
+    Clips:
+    - {fileID: 8300000, guid: fc344508dd3c9b040ae17c0d432839ef, type: 3}
+    - {fileID: 8300000, guid: c2c7efdb6ef474342a43106a9fd2b7b7, type: 3}
+    - {fileID: 8300000, guid: 7d035e50219d8e54bb951f1a4974635f, type: 3}
+    ClipPaths:
+    - Audio/Environment/RandomEvents/Wood/TreeCreak
+    AnchorCategories:
+    - Tree
+    AllowedTypes: 00000000
+    MinDistance: 6
+    MaxDistance: 25
+    IntervalMin: 35
+    IntervalMax: 80
+    VolumeMin: 0.2
+    VolumeMax: 0.32
+    PitchMin: 0.94
+    PitchMax: 1.06
+    AudibleMinDistance: 4
+    AudibleMaxDistance: 55
+    GustChance: 0.25
+    IsGust: 0
+    Enabled: 1
+  - Id: MetalCreak
+    Clips:
+    - {fileID: 8300000, guid: 3a333eccf2849ee4692dd55433f85b0d, type: 3}
+    - {fileID: 8300000, guid: 30bd54ccd899b05428918ef5ce0f1fa9, type: 3}
+    - {fileID: 8300000, guid: 12e75795cd9a9df449b9a6ec8390794c, type: 3}
+    ClipPaths:
+    - Audio/Environment/RandomEvents/Metal/MetalCreak
+    AnchorCategories:
+    - Metal
+    AllowedTypes: 00000000
+    MinDistance: 12
+    MaxDistance: 40
+    IntervalMin: 45
+    IntervalMax: 100
+    VolumeMin: 0.2
+    VolumeMax: 0.32
+    PitchMin: 0.94
+    PitchMax: 1.06
+    AudibleMinDistance: 4
+    AudibleMaxDistance: 55
+    GustChance: 0
+    IsGust: 0
+    Enabled: 1
+  - Id: MetalSheetRattle
+    Clips:
+    - {fileID: 8300000, guid: f043244b1008319429b90bb5f3554572, type: 3}
+    - {fileID: 8300000, guid: 11fb89fa31011184692cf083ab6f2a16, type: 3}
+    ClipPaths:
+    - Audio/Environment/RandomEvents/Metal/SheetRattle
+    AnchorCategories:
+    - Metal
+    AllowedTypes: 00000000
+    MinDistance: 8
+    MaxDistance: 30
+    IntervalMin: 70
+    IntervalMax: 150
+    VolumeMin: 0.2
+    VolumeMax: 0.3
+    PitchMin: 0.94
+    PitchMax: 1.06
+    AudibleMinDistance: 4
+    AudibleMaxDistance: 55
+    GustChance: 0.35
+    IsGust: 0
+    Enabled: 1
+  - Id: TarpFlap
+    Clips:
+    - {fileID: 8300000, guid: 2ee6e284e219d0b4fbdf3d2d7b151191, type: 3}
+    - {fileID: 8300000, guid: 7ba74a29990bb4742bfdfdb3424e4a84, type: 3}
+    ClipPaths:
+    - Audio/Environment/RandomEvents/Cloth/TarpFlap
+    AnchorCategories:
+    - Tent
+    AllowedTypes: 00000000
+    MinDistance: 5
+    MaxDistance: 25
+    IntervalMin: 50
+    IntervalMax: 120
+    VolumeMin: 0.2
+    VolumeMax: 0.3
+    PitchMin: 0.94
+    PitchMax: 1.06
+    AudibleMinDistance: 4
+    AudibleMaxDistance: 55
+    GustChance: 0.4
+    IsGust: 0
+    Enabled: 1
+  - Id: WindowRattle
+    Clips:
+    - {fileID: 8300000, guid: 5e20e5a5c15f3cd49b6337247f71837a, type: 3}
+    - {fileID: 8300000, guid: aa67a6739965f90428a07379a26d32e7, type: 3}
+    ClipPaths:
+    - Audio/Environment/RandomEvents/Urban/WindowRattle
+    AnchorCategories:
+    - House
+    AllowedTypes: 00000000010000000200000003000000
+    MinDistance: 5
+    MaxDistance: 20
+    IntervalMin: 70
+    IntervalMax: 150
+    VolumeMin: 0.18
+    VolumeMax: 0.28
+    PitchMin: 0.94
+    PitchMax: 1.06
+    AudibleMinDistance: 4
+    AudibleMaxDistance: 55
+    GustChance: 0.3
+    IsGust: 0
+    Enabled: 1
+  - Id: ElectricCrackle
+    Clips:
+    - {fileID: 8300000, guid: 4f8f55b0ed8c32043b3553ff795cb93d, type: 3}
+    - {fileID: 8300000, guid: 89613ebbc7d6dc742b4cacb29859a14e, type: 3}
+    ClipPaths:
+    - Audio/Environment/RandomEvents/Electric/Crackle
+    AnchorCategories:
+    - Electric
+    AllowedTypes: 000000000100000002000000
+    MinDistance: 4
+    MaxDistance: 18
+    IntervalMin: 35
+    IntervalMax: 90
+    VolumeMin: 0.18
+    VolumeMax: 0.28
+    PitchMin: 0.94
+    PitchMax: 1.06
+    AudibleMinDistance: 4
+    AudibleMaxDistance: 55
+    GustChance: 0
+    IsGust: 0
+    Enabled: 1
+  - Id: HouseSettle
+    Clips:
+    - {fileID: 8300000, guid: 5559d3a42ba935e4a94edeb8c300ed8d, type: 3}
+    - {fileID: 8300000, guid: a877b6e3d55d1924dbd778b00d35b6a2, type: 3}
+    ClipPaths:
+    - Audio/Environment/RandomEvents/Wood/HouseSettle
+    AnchorCategories:
+    - House
+    AllowedTypes: 0100000002000000
+    MinDistance: 3
+    MaxDistance: 15
+    IntervalMin: 45
+    IntervalMax: 110
+    VolumeMin: 0.2
+    VolumeMax: 0.3
+    PitchMin: 0.94
+    PitchMax: 1.06
+    AudibleMinDistance: 4
+    AudibleMaxDistance: 55
+    GustChance: 0
+    IsGust: 0
+    Enabled: 1
+  - Id: DripIndoor
+    Clips:
+    - {fileID: 8300000, guid: b84a2e902f4f98d48a29a897263fbb33, type: 3}
+    ClipPaths:
+    - Audio/Environment/RandomEvents/Water/DripIndoor
+    AnchorCategories:
+    - House
+    AllowedTypes: 0100000002000000
+    MinDistance: 3
+    MaxDistance: 10
+    IntervalMin: 40
+    IntervalMax: 90
+    VolumeMin: 0.18
+    VolumeMax: 0.26
+    PitchMin: 0.94
+    PitchMax: 1.06
+    AudibleMinDistance: 4
+    AudibleMaxDistance: 55
+    GustChance: 0
+    IsGust: 0
+    Enabled: 1
+  - Id: DripConcrete
+    Clips:
+    - {fileID: 8300000, guid: 4e19981fc0c89aa4f81bc7291bd0827a, type: 3}
+    - {fileID: 8300000, guid: 8796ca500ea07144fafd5518589a8f81, type: 3}
+    ClipPaths:
+    - Audio/Environment/RandomEvents/Water/DripConcrete
+    AnchorCategories:
+    - Bunker
+    AllowedTypes: 03000000
+    MinDistance: 3
+    MaxDistance: 14
+    IntervalMin: 12
+    IntervalMax: 35
+    VolumeMin: 0.16
+    VolumeMax: 0.26
+    PitchMin: 0.94
+    PitchMax: 1.06
+    AudibleMinDistance: 4
+    AudibleMaxDistance: 55
+    GustChance: 0
+    IsGust: 0
+    Enabled: 1
