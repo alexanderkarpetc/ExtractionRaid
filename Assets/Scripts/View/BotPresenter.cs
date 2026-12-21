@@ -83,6 +83,7 @@ namespace View
                         maxHp = health.MaxHp;
                     }
                     view.SyncFromState(bot, hp, maxHp);
+                    if (bot.IsRemote) SyncRemoteLook(view, bot, hp, maxHp, session.RaidState);
 
                     // Sync armor bar
                     if (session.RaidState.ArmorMap.TryGetValue(bot.Id, out var armorSlots))
@@ -93,6 +94,25 @@ namespace View
                     }
                 }
             }
+        }
+
+        // Arena: remote characters swap guns, heal and change armor without local events.
+        static void SyncRemoteLook(BotView view, BotEntityState bot, float hp, float maxHp, RaidState state)
+        {
+            view.SyncWeapon(bot.Weapon);
+            view.OnDamaged(hp, maxHp);
+            if (!bot.Remote.IsPlayer) return;
+
+            state.ArmorMap.TryGetValue(bot.Id, out var armor);
+            view.SwapHelmetModel(ArmorPrefab(armor?.HelmetDefinitionId, armor?.Helmet));
+            view.SwapArmorModel(ArmorPrefab(armor?.BodyArmorDefinitionId, armor?.BodyArmor));
+            if (armor == null) view.UpdateArmor(0f, 0f);
+        }
+
+        static string ArmorPrefab(string definitionId, ArmorState armor)
+        {
+            if (armor == null || armor.IsBroken || string.IsNullOrEmpty(definitionId)) return null;
+            return ItemDefinition.Get(definitionId)?.ArmorPrefabId;
         }
 
         void SpawnView(EId id, Vector3 position, string typeId, RaidSession session)

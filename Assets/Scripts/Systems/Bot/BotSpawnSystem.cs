@@ -10,7 +10,8 @@ namespace Systems.Bot
     {
         public static void SpawnBot(RaidState state, string typeId, Vector3 position,
             Vector3[] patrolWaypoints, IRaidEvents events,
-            ICoreDefinitionRegistry coreDefinitions = null)
+            ICoreDefinitionRegistry coreDefinitions = null,
+            WeaponConfiguration? weaponOverride = null)
         {
             var config = BotConstants.GetConfig(typeId);
             var id = state.AllocateEId();
@@ -29,9 +30,10 @@ namespace Systems.Bot
             // A pool entry carries an authored rarity — respect it. The fixed WeaponConfig is
             // Common/Common by construction, so roll each module there instead of shipping every
             // bot with the same grey gun.
-            var weaponConfig = TryPickWeighted(config.WeaponPool, w => w.Weight, out var rolledWeapon)
-                ? rolledWeapon.Config
-                : RollModuleRarities(config.WeaponConfig);
+            var weaponConfig = weaponOverride
+                ?? (TryPickWeighted(config.WeaponPool, w => w.Weight, out var rolledWeapon)
+                    ? rolledWeapon.Config
+                    : RollModuleRarities(config.WeaponConfig));
             var weaponId   = state.AllocateEId();
             var weaponItem = ItemState.CreateWeapon(weaponId, "Weapon", weaponConfig);
             var registry   = coreDefinitions ?? (App.IsInitialized ? App.Instance.CoreDefinitions : null);

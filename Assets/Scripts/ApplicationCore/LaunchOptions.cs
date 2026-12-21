@@ -6,6 +6,7 @@ namespace ApplicationCore
         Raid,
         TestScenario,
         Hideout,
+        Arena,
     }
 
     public struct LaunchOptions
@@ -28,6 +29,15 @@ namespace ApplicationCore
             {
                 Mode = LaunchMode.Menu,
                 LevelId = null,
+            };
+        }
+
+        public static LaunchOptions Arena()
+        {
+            return new LaunchOptions
+            {
+                Mode = LaunchMode.Arena,
+                LevelId = Constants.ArenaConstants.LevelId,
             };
         }
 

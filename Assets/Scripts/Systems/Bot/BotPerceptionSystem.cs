@@ -9,11 +9,10 @@ namespace Systems.Bot
     {
         public static void Tick(RaidState state, in RaidContext ctx)
         {
-            var player = state.PlayerEntity;
-
             for (int i = 0; i < state.Bots.Count; i++)
             {
                 var bot = state.Bots[i];
+                if (bot.IsRemote) continue;
                 var bb = bot.Blackboard;
 
                 bb.PerceptionTimer -= ctx.DeltaTime;
@@ -24,7 +23,8 @@ namespace Systems.Bot
                 if (!BotConstants.TryGetConfig(bot.TypeId, out var config))
                     continue;
 
-                if (player == null || !state.HealthMap.TryGetValue(bot.Id, out var botHp) || !botHp.IsAlive)
+                bool hasCandidate = TryPickCandidate(state, bot, in config, in ctx, out var player);
+                if (!hasCandidate || !state.HealthMap.TryGetValue(bot.Id, out var botHp) || !botHp.IsAlive)
                 {
                     bb.CanSeeTarget = false;
                     if (bb.HasTarget)
@@ -37,13 +37,15 @@ namespace Systems.Bot
 
                 bool alerted = bb.WasDamaged;
                 bb.WasDamaged = false;
+                bool arena = state.Arena != null;
+                float visionRange = VisionRange(state, in config);
 
                 var toPlayer = player.Position - bot.Position;
                 toPlayer.y = 0f;
                 var dist = toPlayer.magnitude;
 
                 // ── Vision geometry ──────────────────────────────────────────
-                bool inVisionRange = dist <= config.VisionRange;
+                bool inVisionRange = dist <= visionRange;
                 bool inVisionAngle = false;
                 float angleToPlayer = 180f;
 
@@ -55,7 +57,7 @@ namespace Systems.Bot
 
                 // 360° close-presence sense — someone standing right next to you is
                 // noticed regardless of facing (still requires line of sight).
-                bool closeSense = config.VisionRange > 0f && dist <= BotConstants.CloseSenseRadius;
+                bool closeSense = visionRange > 0f && dist <= BotConstants.CloseSenseRadius;
                 bool inCone = (inVisionRange && inVisionAngle) || closeSense;
 
                 bool hasLineOfSight = false;
@@ -76,14 +78,14 @@ namespace Systems.Bot
                 // instant. Awareness decays when sight breaks instead of vanishing.
                 if (visible)
                 {
-                    float instantRadius = config.VisionRange * BotConstants.VisionInstantFraction;
+                    float instantRadius = visionRange * BotConstants.VisionInstantFraction;
                     if (dist <= instantRadius || closeSense)
                     {
                         bb.VisionAwareness01 = 1f;
                     }
                     else
                     {
-                        float distT = Mathf.InverseLerp(instantRadius, config.VisionRange, dist);
+                        float distT = Mathf.InverseLerp(instantRadius, visionRange, dist);
                         float detectTime = Mathf.Lerp(
                             BotConstants.VisionDetectTimeMin, BotConstants.VisionDetectTimeMax, distT);
                         if (angleToPlayer > config.VisionAngle * 0.5f * BotConstants.PeripheralAngleFraction)
@@ -106,12 +108,12 @@ namespace Systems.Bot
                 float noiseRadius = MovementNoiseRadius(player, config.HearingRange);
 
                 bool gunshot = false;
-                var playerWeapon = player.EquippedWeapon;
-                if (config.HearingRange > 0f && playerWeapon != null && playerWeapon.LastFireTime > 0f
-                    && state.ElapsedTime - playerWeapon.LastFireTime <= BotConstants.GunshotRecencyWindow)
+                if (config.HearingRange > 0f && player.LastFireTime > 0f
+                    && state.ElapsedTime - player.LastFireTime <= BotConstants.GunshotRecencyWindow)
                 {
                     gunshot = true;
-                    noiseRadius = Mathf.Max(noiseRadius, BotConstants.GunshotHearingRange);
+                    noiseRadius = Mathf.Max(noiseRadius, arena
+                        ? ArenaConstants.BotGunshotHearingRange : BotConstants.GunshotHearingRange);
                 }
 
                 bool heard = noiseRadius > 0f && dist <= noiseRadius;
@@ -141,7 +143,8 @@ namespace Systems.Bot
                         // Heard/damage contact = fuzzy localization, not a GPS pin.
                         float err = alerted
                             ? BotConstants.DamagePosError
-                            : dist * (gunshot ? BotConstants.GunshotPosErrorFraction
+                            : dist * (gunshot ? (arena ? ArenaConstants.BotGunshotPosErrorFraction
+                                                      : BotConstants.GunshotPosErrorFraction)
                                               : BotConstants.HeardPosErrorFraction);
                         var offset2 = Random.insideUnitCircle * err;
                         var fuzzed = player.Position + new Vector3(offset2.x, 0f, offset2.y);
@@ -175,7 +178,10 @@ namespace Systems.Bot
             }
         }
 
-        public static float MovementNoiseRadius(PlayerEntityState player, float hearingRange)
+        public static float MovementNoiseRadius(PlayerEntityState player, float hearingRange) =>
+            MovementNoiseRadius(new Candidate(player), hearingRange);
+
+        static float MovementNoiseRadius(in Candidate player, float hearingRange)
         {
             float speed = player.Velocity.magnitude;
             if (speed <= 0.3f) return 0f;
@@ -185,6 +191,97 @@ namespace Systems.Bot
             return player.IsADS || speed < BotConstants.SneakSpeedThreshold
                 ? hearingRange * BotConstants.SneakNoiseMult
                 : hearingRange;
+        }
+
+        readonly struct Candidate
+        {
+            public readonly EId Id;
+            public readonly Vector3 Position;
+            public readonly Vector3 Velocity;
+            public readonly bool IsSprinting;
+            public readonly bool IsADS;
+            public readonly float LastFireTime;
+
+            public Candidate(PlayerEntityState player)
+            {
+                Id = player.Id;
+                Position = player.Position;
+                Velocity = player.Velocity;
+                IsSprinting = player.IsSprinting;
+                IsADS = player.IsADS;
+                LastFireTime = player.EquippedWeapon?.LastFireTime ?? 0f;
+            }
+
+            public Candidate(BotEntityState remotePlayer)
+            {
+                Id = remotePlayer.Id;
+                Position = remotePlayer.Position;
+                Velocity = remotePlayer.Velocity;
+                IsSprinting = remotePlayer.Remote.IsSprinting;
+                IsADS = false; // aim state is not replicated
+                LastFireTime = remotePlayer.Weapon?.LastFireTime ?? 0f;
+            }
+        }
+
+        /// <summary>
+        /// Outside the arena the only candidate is the local player. With remote players the
+        /// nearest one in plain sight wins, then simply the nearest.
+        /// </summary>
+        static bool TryPickCandidate(RaidState state, BotEntityState bot, in BotTypeConfig config,
+            in RaidContext ctx, out Candidate best)
+        {
+            best = default;
+            bool found = state.PlayerEntity != null;
+            if (found) best = new Candidate(state.PlayerEntity);
+            if (state.Arena == null) return found;
+
+            float bestDistance = float.MaxValue;
+            bool bestInSight = false;
+            if (found)
+            {
+                bestDistance = (best.Position - bot.Position).sqrMagnitude;
+                bestInSight = IsInPlainSight(state, bot, best.Position, in config, in ctx);
+            }
+
+            for (int i = 0; i < state.Bots.Count; i++)
+            {
+                var other = state.Bots[i];
+                if (!other.IsRemote || !other.Remote.IsPlayer) continue;
+                if (!state.HealthMap.TryGetValue(other.Id, out var hp) || !hp.IsAlive) continue;
+
+                float distance = (other.Position - bot.Position).sqrMagnitude;
+                bool inSight = IsInPlainSight(state, bot, other.Position, in config, in ctx);
+                bool better = inSight != bestInSight ? inSight : distance < bestDistance;
+                if (found && !better) continue;
+
+                best = new Candidate(other);
+                bestDistance = distance;
+                bestInSight = inSight;
+                found = true;
+            }
+
+            return found;
+        }
+
+        /// <summary>The arena caps bot sight so bots cannot engage from beyond a player's screen.</summary>
+        static float VisionRange(RaidState state, in BotTypeConfig config) =>
+            state.Arena == null
+                ? config.VisionRange
+                : Mathf.Min(config.VisionRange, ArenaConstants.BotVisionRange);
+
+        static bool IsInPlainSight(RaidState state, BotEntityState bot, Vector3 target,
+            in BotTypeConfig config, in RaidContext ctx)
+        {
+            var offset = target - bot.Position;
+            offset.y = 0f;
+            float distance = offset.magnitude;
+            if (distance > VisionRange(state, in config)) return false;
+            if (distance > BotConstants.CloseSenseRadius
+                && Vector3.Angle(bot.FacingDirection, offset) > config.VisionAngle * 0.5f)
+                return false;
+
+            return ctx.Physics == null || !ctx.Physics.IsLineOfSightBlocked(
+                bot.Position + Vector3.up * 1.5f, target + Vector3.up, BotConstants.VisionBlockingMask);
         }
 
         static void ExpireTargetMemory(BotEntityState bot, BotBlackboard bb,

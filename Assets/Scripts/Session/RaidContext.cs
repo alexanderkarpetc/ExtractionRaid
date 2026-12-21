@@ -232,6 +232,14 @@ namespace Session
         public float SingleActionChargeMult; // Pistol — fast (default 0.6)
         public float AutoChargeMult;         // Rifle — baseline (default 1.0)
         public float ScatterChargeMult;      // Shotgun — slow (default 1.5)
+        // Laser pistol: a tap is a usable shot, a full charge is an overdrive that pierces.
+        public float PistolTapDamageMult;
+        public float PistolChargedDamageMult;
+        public float PistolOverdriveDamageMult;
+        public int   PistolOverdrivePierce;
+
+        /// <summary>Charge ratio at or above this counts as a full (overdrive) charge.</summary>
+        public const float FullChargeRatio = 0.999f;
 
         public static LaserConfig Default => new LaserConfig
         {
@@ -246,7 +254,24 @@ namespace Session
             SingleActionChargeMult = 0.6f,
             AutoChargeMult         = 1.0f,
             ScatterChargeMult      = 1.5f,
+            PistolTapDamageMult       = 0.6f,
+            PistolChargedDamageMult   = 1f,
+            PistolOverdriveDamageMult = 2f,
+            PistolOverdrivePierce     = 1,
         };
+
+        /// <summary>Laser pistol damage multiplier: tap → charged ramp, then a jump at full charge.</summary>
+        public float PistolDamageMultiplier(float chargeRatio)
+        {
+            float r = Mathf.Clamp01(chargeRatio);
+            return r >= FullChargeRatio
+                ? PistolOverdriveDamageMult
+                : Mathf.Lerp(PistolTapDamageMult, PistolChargedDamageMult, r);
+        }
+
+        /// <summary>Characters a laser pistol shot passes through at this charge.</summary>
+        public int PistolPierceCount(float chargeRatio) =>
+            chargeRatio >= FullChargeRatio ? Mathf.Max(0, PistolOverdrivePierce) : 0;
 
         /// <summary>
         /// Map linear charge time t (elapsed / chargeTime, clamped to [0,1]) to curved chargeRatio

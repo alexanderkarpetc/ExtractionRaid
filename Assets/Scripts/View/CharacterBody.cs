@@ -60,6 +60,22 @@ namespace View
         bool _wasRollingLastFrame;
         bool _wasMovingLastFrame;
 
+        static readonly int RollTriggerHash = Animator.StringToHash("Roll");
+        int _hasRollParam = -1; // -1 unknown, 0 no, 1 yes — controllers without "Roll" skip it silently
+
+        bool HasRollParam()
+        {
+            // parameterCount is 0 until the controller is bound/initialized — don't cache that.
+            if (_hasRollParam < 0 && _animator.parameterCount > 0)
+            {
+                _hasRollParam = 0;
+                foreach (var p in _animator.parameters)
+                    if (p.nameHash == RollTriggerHash && p.type == AnimatorControllerParameterType.Trigger)
+                    { _hasRollParam = 1; break; }
+            }
+            return _hasRollParam == 1;
+        }
+
         // Solution 3a: WeaponPivot pullback
         Vector3 _weaponPivotRestLocalPos;
         bool _weaponPivotRestCached;
@@ -133,24 +149,15 @@ namespace View
             _animator.SetFloat("SpeedX", Mathf.Clamp(localVel.x * invMax, -1f, 1f), damp, Time.deltaTime);
             _animator.SetFloat("SpeedY", Mathf.Clamp(localVel.z * invMax, -1f, 1f), damp, Time.deltaTime);
 
-/*            _animator.SetBool("Run", !isRolling && isMoving);
-
-            if (isRolling && !_wasRollingLastFrame)
+            // Roll: one-shot state entered from Any State (see Editor/Character01RollAnimSetup).
+            if (HasRollParam())
             {
-                _animator.ResetTrigger("Roll");
-                _animator.SetTrigger("Roll");
-            }
-            else if (!isRolling && _wasRollingLastFrame)
-            {
-                _animator.ResetTrigger("Roll");
+                if (isRolling && !_wasRollingLastFrame)
+                    _animator.SetTrigger(RollTriggerHash);
+                else if (!isRolling && _wasRollingLastFrame)
+                    _animator.ResetTrigger(RollTriggerHash);
             }
 
-            if (!isRolling && !isMoving && (_wasRollingLastFrame || _wasMovingLastFrame))
-            {
-                _animator.ResetTrigger("Idle");
-                _animator.SetTrigger("Idle");
-            }
-*/
             _wasRollingLastFrame = isRolling;
             _wasMovingLastFrame = isMoving;
         }

@@ -207,6 +207,38 @@ namespace Tests.EditMode
         }
 
         [Test]
+        public void Tick_Arena_GunshotBeyondArenaHearingRange_IsIgnored()
+        {
+            var state = CreateStateWithPlayerAndBot(Vector3.zero, new Vector3(0, 0, 20f));
+            state.Arena = new ArenaState();
+            state.Bots[0].FacingDirection = Vector3.forward;
+            state.ElapsedTime = 5f;
+            state.PlayerEntity.EquippedWeapon = new WeaponEntityState { LastFireTime = 4.9f };
+            var ctx = TestContextFactory.Create();
+
+            BotPerceptionSystem.Tick(state, in ctx);
+
+            Assert.Greater(20f, ArenaConstants.BotGunshotHearingRange);
+            Assert.IsFalse(state.Bots[0].Blackboard.HasTarget);
+        }
+
+        [Test]
+        public void Tick_Arena_PlayerBeyondArenaVisionRange_IsNotSeen()
+        {
+            // 20 m is inside the Scav's raid vision range but beyond the arena cap.
+            var state = CreateStateWithPlayerAndBot(Vector3.zero, new Vector3(0, 0, 20f));
+            state.Arena = new ArenaState();
+            state.Bots[0].FacingDirection = -Vector3.forward;
+            var ctx = TestContextFactory.Create();
+
+            TickPerception(state, in ctx, 20);
+
+            Assert.Greater(20f, ArenaConstants.BotVisionRange);
+            Assert.Less(20f, BotConstants.Scav.VisionRange);
+            Assert.IsFalse(state.Bots[0].Blackboard.CanSeeTarget);
+        }
+
+        [Test]
         public void Tick_SprintingPlayer_HeardFartherThanWalking()
         {
             // 10 m: outside base HearingRange (6) but inside sprint radius (6 * 2.2).

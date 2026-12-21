@@ -5,7 +5,8 @@
         "Game",
         "Unity.GraphToolkit.Editor",
         "Unity.GraphToolkit.Common.Editor",
-        "UniTask"
+        "UniTask",
+        "Unity.AI.Navigation"
     ],
     "includePlatforms": [
         "Editor"

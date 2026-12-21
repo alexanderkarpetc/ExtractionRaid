@@ -11,6 +11,7 @@ namespace Systems.Bot
             for (int i = 0; i < state.Bots.Count; i++)
             {
                 var bot = state.Bots[i];
+                if (bot.IsRemote) continue;
 
                 if (!state.HealthMap.TryGetValue(bot.Id, out var hp) || !hp.IsAlive)
                     continue;

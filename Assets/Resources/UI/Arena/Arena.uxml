@@ -1,0 +1,55 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements" editor-extension-mode="False">
+    <Style src="Arena.uss"/>
+    <ui:VisualElement name="root" class="ar-root" picking-mode="Ignore">
+
+        <ui:VisualElement name="hud" class="ar-hud" picking-mode="Ignore">
+            <ui:VisualElement class="ar-score" picking-mode="Ignore">
+                <ui:Label name="blueScore" text="0" class="ar-score-value ar-blue-text" picking-mode="Ignore"/>
+                <ui:Label name="target" text="TO 100" class="ar-score-target" picking-mode="Ignore"/>
+                <ui:Label name="redScore" text="0" class="ar-score-value ar-red-text" picking-mode="Ignore"/>
+            </ui:VisualElement>
+            <ui:VisualElement name="feed" class="ar-feed" picking-mode="Ignore"/>
+            <ui:VisualElement name="center" class="ar-center" picking-mode="Ignore">
+                <ui:Label name="centerTitle" class="ar-center-title" picking-mode="Ignore"/>
+                <ui:Label name="centerText" class="ar-center-text" picking-mode="Ignore"/>
+                <ui:Label name="results" class="ar-results" picking-mode="Ignore"/>
+            </ui:VisualElement>
+        </ui:VisualElement>
+
+        <ui:VisualElement name="connect" class="ar-screen">
+            <ui:VisualElement class="ar-panel">
+                <ui:Label text="TEAM ARENA" class="ar-title"/>
+                <ui:Button name="steamBtn" text="HOST THROUGH STEAM" class="ar-btn"/>
+                <ui:Label text="To join a friend, stay here and accept the Steam invite." class="ar-status"/>
+                <ui:Button name="hostBtn" text="HOST BY IP" class="ar-btn"/>
+                <ui:TextField name="address" label="Host address" value="127.0.0.1" class="ar-field"/>
+                <ui:Button name="joinBtn" text="JOIN BY IP" class="ar-btn"/>
+                <ui:Label name="status" class="ar-status"/>
+                <ui:Button name="menuBtn" text="MAIN MENU" class="ar-btn ar-btn--quiet"/>
+            </ui:VisualElement>
+        </ui:VisualElement>
+
+        <ui:VisualElement name="teams" class="ar-screen">
+            <ui:VisualElement class="ar-panel ar-panel--wide">
+                <ui:Label text="PICK YOUR SIDE" class="ar-title"/>
+                <ui:VisualElement class="ar-team-row">
+                    <ui:Button name="blueBtn" class="ar-team ar-team--blue">
+                        <ui:Label text="BLUE" class="ar-team-name" picking-mode="Ignore"/>
+                        <ui:Label name="blueRoster" class="ar-team-roster" picking-mode="Ignore"/>
+                    </ui:Button>
+                    <ui:Button name="redBtn" class="ar-team ar-team--red">
+                        <ui:Label text="RED" class="ar-team-name" picking-mode="Ignore"/>
+                        <ui:Label name="redRoster" class="ar-team-roster" picking-mode="Ignore"/>
+                    </ui:Button>
+                </ui:VisualElement>
+                <ui:Label text="Enemy player: 10 points. Bot: 1 point." class="ar-status"/>
+                <ui:VisualElement name="invites">
+                    <ui:Label text="INVITE STEAM FRIENDS" class="ar-friends-title"/>
+                    <ui:ScrollView name="friends" class="ar-friends"/>
+                </ui:VisualElement>
+                <ui:Button name="leaveBtn" text="LEAVE" class="ar-btn ar-btn--quiet"/>
+            </ui:VisualElement>
+        </ui:VisualElement>
+
+    </ui:VisualElement>
+</ui:UXML>

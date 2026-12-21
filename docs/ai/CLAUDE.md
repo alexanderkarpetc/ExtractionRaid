@@ -93,6 +93,7 @@ passed unless they actually ran.
 | Weapons / builder / attachments / crosshair | `weapons.md` |
 | Armor / penetration / bleeding | `combat.md` |
 | Bot behavior | `bot-ai.md` |
+| Network team arena | `arena.md` |
 | Inventory / loot / craft / quests | `inventory-and-items.md` |
 | Progression | `progression.md` |
 | Fog of War | `fog-of-war.md` |
@@ -102,3 +103,4 @@ passed unless they actually ran.
 | Meshy downloads / Incoming / Blender to Unity prefab import | [Meshy import workflow](ArtPipeline.md#meshy-import-workflow) |
 | Art generation / concepts / textures / 3D optimization | [ArtPipeline.md](ArtPipeline.md) |
 | Impact/armor FX authoring | `combat.md` |
+| Blender / character animation authoring | `blender.md` |

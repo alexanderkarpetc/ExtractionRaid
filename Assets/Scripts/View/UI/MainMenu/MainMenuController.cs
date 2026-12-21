@@ -18,6 +18,8 @@ namespace View.UI.MainMenu
     [RequireComponent(typeof(UIDocument))]
     public partial class MainMenuController : MonoBehaviour
     {
+        const string ArenaSceneName = "FactoryArena";
+
         [SerializeField, Tooltip("Optional full-screen texture. Leave empty for the original background. Use Non Power of 2 = None on import.")]
         Texture2D background;
 
@@ -339,6 +341,8 @@ namespace View.UI.MainMenu
             _continueBtn.clicked += OnContinueClicked;
             _newGameBtn.clicked += OnNewGameClicked;
             _quitBtn.clicked += OnQuitClicked;
+            _root.Q<Button>("arenaBtn").clicked += () =>
+                StartCoroutine(LeaveMenu(() => SceneManager.LoadScene(ArenaSceneName)));
             _confirmYes.clicked += OnConfirmYes;
             _confirmNo.clicked += HideConfirm;
 

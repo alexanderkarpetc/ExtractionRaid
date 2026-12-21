@@ -7,6 +7,13 @@ namespace State
         public EId Id;
         public string TypeId;
 
+        // Arena only: set on characters another peer simulates. AI systems skip these;
+        // position and health arrive over the network.
+        public RemoteCharacterState Remote;
+        public bool IsRemote => Remote != null;
+        public ArenaTeam Team;
+        public string DisplayName;
+
         // Spatial
         public Vector3 Position;
         public Vector3 Velocity;

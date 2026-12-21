@@ -51,6 +51,9 @@ namespace View
                         _trackedId = e.Id;
                         SpawnView(session.RaidState.PlayerEntity, session);
                         break;
+                    case RaidEventType.PlayerDespawned when e.Id == _trackedId:
+                        Dispose();
+                        break;
                     case RaidEventType.WeaponFired when e.Id == _trackedId:
                     {
                         var weapon = session.RaidState.PlayerEntity?.EquippedWeapon;

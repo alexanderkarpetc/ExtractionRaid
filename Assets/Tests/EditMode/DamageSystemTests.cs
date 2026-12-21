@@ -462,5 +462,57 @@ namespace Tests.EditMode
             Assert.IsFalse(StatusEffectSystem.HasEffect(s.State, s.TargetId, StatusEffectType.Bleeding),
                 "Zero bleedChance should never cause bleeding");
         }
+
+        // ── Piercing (laser pistol overdrive) ─────────────────
+
+        [Test]
+        public void Tick_PiercingProjectile_SurvivesHitAndIgnoresSameTarget()
+        {
+            var s = Setup(damage: 10f, pen: 0f, armorDmg: 0f);
+            var projectile = s.State.Projectiles[0];
+            projectile.PierceRemaining = 1;
+
+            s.Fire();
+
+            Assert.AreEqual(90f, s.Hp, 0.001f);
+            Assert.AreEqual(1, s.State.Projectiles.Count, "A piercing shot keeps flying");
+            Assert.AreEqual(0, projectile.PierceRemaining);
+            Assert.AreEqual(s.TargetId, projectile.LastPiercedId);
+
+            // The same body reported again (the shot is still inside it) deals no second hit.
+            s.Fire();
+            Assert.AreEqual(90f, s.Hp, 0.001f);
+            Assert.AreEqual(1, s.State.Projectiles.Count);
+        }
+
+        [Test]
+        public void Tick_PiercingProjectile_StopsOnTheNextTarget()
+        {
+            var s = Setup(damage: 10f, pen: 0f, armorDmg: 0f);
+            s.State.Projectiles[0].PierceRemaining = 1;
+            s.Fire();
+
+            var second = s.State.AllocateEId();
+            s.State.HealthMap[second] = HealthState.Create(100f);
+            var hit = s.Hits[0];
+            hit.TargetId = second;
+            s.Hits[0] = hit;
+            s.Fire();
+
+            Assert.AreEqual(90f, s.State.HealthMap[second].CurrentHp, 0.001f);
+            Assert.AreEqual(0, s.State.Projectiles.Count, "Out of pierces — the shot stops");
+        }
+
+        [Test]
+        public void LaserPistol_TapIsUsable_FullChargeIsOverdriveWithPierce()
+        {
+            var laser = LaserConfig.Default;
+
+            Assert.AreEqual(laser.PistolTapDamageMult, laser.PistolDamageMultiplier(0f), 0.001f);
+            Assert.Less(laser.PistolDamageMultiplier(0.9f), laser.PistolOverdriveDamageMult);
+            Assert.AreEqual(laser.PistolOverdriveDamageMult, laser.PistolDamageMultiplier(1f), 0.001f);
+            Assert.AreEqual(0, laser.PistolPierceCount(0.9f));
+            Assert.AreEqual(laser.PistolOverdrivePierce, laser.PistolPierceCount(1f));
+        }
     }
 }

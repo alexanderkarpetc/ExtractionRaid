@@ -50,7 +50,7 @@ namespace Systems
             for (int i = 0; i < state.Bots.Count; i++)
             {
                 var bot = state.Bots[i];
-                if (!bot.IsRolling) continue;
+                if (!bot.IsRolling || bot.IsRemote) continue;
 
                 if (elapsed - bot.RollStartTime >= DodgeConstants.Duration)
                 {

@@ -324,7 +324,6 @@ namespace View
             }
 
             _fill = newFill;
-            _canvasGroup.alpha = 1f;
 
             if (_playerStyle) return; // Keep the same green at all fill levels as AtomicVitals.
 
@@ -472,8 +471,9 @@ namespace View
 
         void OnDestroy()
         {
-            if (_material != null)
-                Destroy(_material);
+            if (_material == null) return;
+            if (Application.isPlaying) Destroy(_material);
+            else DestroyImmediate(_material);
         }
     }
 }

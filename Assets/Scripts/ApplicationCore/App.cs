@@ -28,6 +28,7 @@ namespace ApplicationCore
         public Player Player { get; private set; }
         public RaidSession RaidSession { get; private set; }
         public bool IsInHideout { get; private set; }
+        public ArenaSession Arena { get; private set; }
         public QuestDatabase QuestDatabase { get; private set; }
         public CoreDefinitionDatabase CoreDefinitionDatabase { get; private set; }
         public ICoreDefinitionRegistry CoreDefinitions { get; private set; }
@@ -173,6 +174,7 @@ namespace ApplicationCore
             RaidSession = new RaidSession(levelId, AllocateEId, _timeAdapter, _inputAdapter,
                 _navMeshAdapter, _physicsAdapter, _grenadePositionAdapter, CoreDefinitions,
                 _combatViewportAdapter);
+            if (Arena != null) RaidSession.AttachArena(Arena);
             RaidSession.Start();
 
             var cam = Camera.main;
@@ -183,6 +185,31 @@ namespace ApplicationCore
             }
 
             Debug.Log($"[App] Raid started on level '{levelId}'.");
+        }
+
+        /// <summary>
+        /// Network team fight. Runs on a throwaway Player, and <see cref="SavePlayer"/> is off
+        /// until the app shuts down: both test windows share one save file.
+        /// </summary>
+        public void EnterArena()
+        {
+            Player = new Player();
+            Arena = new ArenaSession(new NgoArenaLink(), CoreDefinitions, UseEIdRangeOfPeer);
+            StartRaid(Constants.ArenaConstants.LevelId);
+        }
+
+        void ResetArena()
+        {
+            DisposePresenters();
+            Player.Inventory.ClearAll();
+            _nextEIdValue = 0; // leave the old peer's range, the next one may differ
+            StartRaid(Constants.ArenaConstants.LevelId);
+        }
+
+        // Every peer allocates ids from its own range, so entities never clash on the wire.
+        void UseEIdRangeOfPeer(int peer)
+        {
+            _nextEIdValue = Systems.ArenaIds.FirstOf(peer);
         }
 
         public void EnterHideout()
@@ -310,6 +337,7 @@ namespace ApplicationCore
 
         public void Tick()
         {
+            if (Arena != null && Arena.NeedsReset) ResetArena();
             RaidSession?.Tick();
         }
 
@@ -354,7 +382,7 @@ namespace ApplicationCore
             using (MkGrenade.Auto()) _grenadePresenter.LateTick(RaidSession);
             using (MkGroundItem.Auto()) _groundItemPresenter.LateTick(RaidSession);
             using (MkLootable.Auto()) _lootablePresenter.LateTick(RaidSession);
-            using (MkHitPause.Auto()) _hitPausePresenter.LateTick(RaidSession);
+            using (MkHitPause.Auto()) _hitPausePresenter.LateTick(Arena == null ? RaidSession : null);
             using (MkCameraShake.Auto()) _cameraShakePresenter.LateTick(RaidSession);
             using (MkBloodDecal.Auto()) _bloodDecalPresenter.LateTick(RaidSession);
             using (MkBulletHoleDecal.Auto()) _bulletHoleDecalPresenter.LateTick(RaidSession);
@@ -370,11 +398,13 @@ namespace ApplicationCore
                 _audioListenerPresenter.LateTick(RaidSession);
                 _ambiencePresenter.LateTick(RaidSession);
             }
+            Arena?.FlushEvents();
             RaidSession?.ClearEvents();
         }
 
         void SavePlayer()
         {
+            if (Arena != null) return;
             SaveManager.Save(Player.ToSaveData());
         }
 
@@ -384,6 +414,7 @@ namespace ApplicationCore
 
             _instance.DisposePresenters();
             _instance.EndRaid();
+            _instance.Arena?.Dispose();
             _instance._inputAdapter?.Dispose();
             _instance = null;
             Debug.Log("[App] Shutdown.");

@@ -429,7 +429,7 @@ namespace Systems
             }
         }
 
-        static bool HasAnyItem(InventoryState inventory)
+        public static bool HasAnyItem(InventoryState inventory)
         {
             if (inventory == null) return false;
             if (inventory.HelmetSlot != null || inventory.BodyArmorSlot != null) return true;

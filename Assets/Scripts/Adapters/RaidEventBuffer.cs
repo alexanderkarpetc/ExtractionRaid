@@ -43,6 +43,7 @@ namespace Adapters
         WeaponChargeCompleted,
         WeaponChargeCancelled,
         EntityHit,
+        PlayerDespawned,
     }
 
     public struct RaidEvent
@@ -66,6 +67,9 @@ namespace Adapters
         // Payload archetype (A2) для ProjectileHit + EntityHit events — drives per-payload
         // impact VFX swap, blood-decal suppression, rim-flash tint.
         public PayloadArchetypeKey Archetype;
+        // Arena: came from another peer. Views react to it as usual, but it is neither
+        // sent back nor allowed to create authoritative results such as loot.
+        public bool IsReplicated;
     }
 
     public class RaidEventBuffer : IRaidEvents
@@ -87,6 +91,16 @@ namespace Adapters
         public void PlayerSpawned(EId id)
         {
             _events.Add(new RaidEvent { Type = RaidEventType.PlayerSpawned, Id = id });
+        }
+
+        public void PlayerDespawned(EId id)
+        {
+            _events.Add(new RaidEvent { Type = RaidEventType.PlayerDespawned, Id = id });
+        }
+
+        public void Append(in RaidEvent raidEvent)
+        {
+            _events.Add(raidEvent);
         }
 
         public void ProjectileSpawned(EId id, Vector3 position, Vector3 direction, float damage,

@@ -26,6 +26,10 @@ namespace Systems
 
                 if (projectile != null && projectile.OwnerId == hit.TargetId)
                     continue;
+                // A piercing shot is still inside the body it just passed through.
+                if (projectile != null && projectile.LastPiercedId.Value != 0
+                    && projectile.LastPiercedId == hit.TargetId)
+                    continue;
 
                 if (!state.HealthMap.TryGetValue(hit.TargetId, out var health))
                     continue;
@@ -222,6 +226,12 @@ namespace Systems
                         // still filters out body/head hits via StringPayload, тому передача
                         // non-zero direction here безпечна для wall decal logic.
                         context.Events.ProjectileHit(hit.ProjectileId, hit.HitPoint, proj.Direction, hitType, proj.Archetype);
+                        if (proj.PierceRemaining > 0)
+                        {
+                            proj.PierceRemaining--;
+                            proj.LastPiercedId = hit.TargetId;
+                            break;
+                        }
                         context.Events.ProjectileDespawned(hit.ProjectileId);
                         state.Projectiles.RemoveAt(i);
                         break;

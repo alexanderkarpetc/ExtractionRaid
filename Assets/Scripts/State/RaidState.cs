@@ -49,6 +49,9 @@ namespace State
         public Dictionary<EId, List<StatusEffectInstance>> StatusEffects;
         public Dictionary<EId, ArmorSlotState> ArmorMap;
 
+        // Team-fight arena. Null in every other mode. See docs/ai/arena.md.
+        public ArenaState Arena;
+
         // Horde test scene scheduling — populated only when LevelId == "horde_range".
         // 0 = uninitialised; HordeSpawnSystem seeds it on the first post-grace tick.
         public float HordeNextSpawnTime;
