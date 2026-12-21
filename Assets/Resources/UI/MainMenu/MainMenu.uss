@@ -1,132 +1,43 @@
-.root {
-    flex-grow: 1;
-    background-color: rgb(14, 17, 23);
-    align-items: center;
-    justify-content: center;
+.menu-root {
+    flex-grow: 1; overflow: hidden; justify-content: center;
+    background-color: var(--color-window-bg);
 }
-
-.backdrop {
-    position: absolute;
-    left: 0; right: 0; top: 0; bottom: 0;
-    background-color: rgb(10, 12, 17);
+.fill { position: absolute; left: 0; top: 0; right: 0; bottom: 0; }
+#backdrop {
+    position: absolute; left: 0; top: 0; right: 0; bottom: 0;
+    background-image: url("../../../Art/2D/BackGround_MainMenu.png");
+    background-size: cover;
+    background-position: left center;
+    background-repeat: no-repeat;
 }
-
-.panel {
-    width: 480px;
-    padding: 36px;
-    background-color: rgba(22, 27, 38, 0.95);
-    border-left-width: 1px;
-    border-right-width: 1px;
-    border-top-width: 1px;
-    border-bottom-width: 1px;
-    border-color: rgb(45, 55, 75);
-    border-radius: 6px;
-    align-items: stretch;
+#buttons { margin-left: 5.5%; width: 23%; min-width: 300px; max-width: 480px; }
+.action {
+    height: 82px; margin: 4px 0; padding: 0; border-width: 0;
+    background-image: none; background-color: transparent;
+    align-items: flex-start; justify-content: center;
+    transition-property: translate; transition-duration: 120ms;
 }
-
-.title {
-    color: rgb(220, 230, 245);
-    font-size: 28px;
-    -unity-font-style: bold;
-    -unity-text-align: middle-center;
-    margin-bottom: 4px;
-    letter-spacing: 4px;
+.action > Label {
+    -unity-font-definition: url("../../Fonts/Atomic/BarlowCondensed-BoldItalic.ttf");
+    -unity-font-style: normal; font-size: 56px; letter-spacing: 2px;
+    color: var(--atomic-cream); margin: 0 0 0 24px; padding: 0;
 }
-
-.subtitle {
-    color: rgb(140, 150, 170);
-    font-size: 12px;
-    -unity-text-align: middle-center;
-    letter-spacing: 6px;
-    margin-bottom: 28px;
+.action:disabled { opacity: 0.43; }
+.banner { color: var(--atomic-gold); opacity: 0; }
+.action.selected .banner { opacity: 1; }
+.action.selected > Label { color: var(--color-window-bg); }
+.action.selected { translate: 8px 0; }
+.action:active { translate: 12px 0; }
+.action:active .banner { color: var(--atomic-mint); }
+.overlay {
+    display: none; justify-content: center; align-items: center;
+    background-color: var(--color-modal-backdrop);
 }
-
-.buttons {
-    flex-direction: column;
-}
-
-.menu-btn {
-    height: 44px;
-    margin-top: 8px;
-    background-color: rgb(34, 42, 58);
-    color: rgb(220, 230, 245);
-    border-color: rgb(60, 72, 96);
-    border-left-width: 1px;
-    border-right-width: 1px;
-    border-top-width: 1px;
-    border-bottom-width: 1px;
-    border-radius: 3px;
-    font-size: 14px;
-    -unity-font-style: bold;
-    letter-spacing: 2px;
-}
-
-.menu-btn:hover {
-    background-color: rgb(48, 60, 82);
-    border-color: rgb(95, 130, 180);
-}
-
-.menu-btn:active {
-    background-color: rgb(28, 36, 50);
-}
-
-.menu-btn:disabled {
-    color: rgb(90, 100, 115);
-    background-color: rgb(24, 30, 42);
-}
-
-.confirm-overlay {
-    position: absolute;
-    left: 0; right: 0; top: 0; bottom: 0;
-    background-color: rgba(0, 0, 0, 0.7);
-    align-items: center;
-    justify-content: center;
-}
-
-.confirm-dialog {
-    width: 420px;
-    padding: 24px;
-    background-color: rgb(28, 34, 48);
-    border-color: rgb(70, 85, 115);
-    border-left-width: 1px;
-    border-right-width: 1px;
-    border-top-width: 1px;
-    border-bottom-width: 1px;
-    border-radius: 6px;
-}
-
-.confirm-title {
-    color: rgb(220, 230, 245);
-    font-size: 16px;
-    -unity-font-style: bold;
-    margin-bottom: 8px;
-    letter-spacing: 2px;
-}
-
-.confirm-message {
-    color: rgb(190, 200, 215);
-    font-size: 13px;
-    white-space: normal;
-    margin-bottom: 20px;
-}
-
-.confirm-buttons {
-    flex-direction: row;
-    justify-content: flex-end;
-}
-
-.confirm-btn {
-    width: 130px;
-    margin-left: 8px;
-    margin-top: 0;
-}
-
-.confirm-btn--danger {
-    background-color: rgb(120, 40, 50);
-    border-color: rgb(170, 70, 80);
-}
-
-.confirm-btn--danger:hover {
-    background-color: rgb(150, 55, 65);
-    border-color: rgb(210, 100, 110);
-}
+#confirmOverlay .pm-panel { width: 540px; max-width: 92%; padding: 36px; }
+#confirmOverlay .pm-title { -unity-text-align: middle-center; color: var(--atomic-gold); margin-bottom: 16px; }
+#confirmMessage { white-space: normal; -unity-text-align: middle-center; margin-bottom: 20px; }
+.row { flex-direction: row; }
+#confirmOverlay .pm-btn { height: 58px; margin: 6px; }
+.row .pm-btn { flex-grow: 1; flex-basis: 0; }
+#confirmOverlay .pm-btn:focus { -unity-background-image-tint-color: var(--atomic-mint); }
+#confirmYes { color: var(--atomic-gold); }

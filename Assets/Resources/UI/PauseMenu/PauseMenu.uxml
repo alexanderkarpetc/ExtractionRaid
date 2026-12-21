@@ -1,4 +1,5 @@
 <ui:UXML xmlns:ui="UnityEngine.UIElements" editor-extension-mode="False">
+    <ui:Template name="SettingsPanel" src="SettingsPanel.uxml"/>
     <Style src="../Atomic/Windows.uss"/>
     <Style src="PauseMenu.uss"/>
     <ui:VisualElement name="root" class="pm-root" picking-mode="Position">
@@ -15,35 +16,7 @@
                 <ui:Button name="settingsBtn" text="Settings" class="pm-btn"/>
                 <ui:Button name="exitBtn" text="Exit to menu" class="pm-btn pm-btn--danger"/>
             </ui:VisualElement>
-            <ui:VisualElement name="settings" class="pm-buttons" style="display: none;">
-                <ui:VisualElement class="pm-pair">
-                    <ui:Button name="audioTab" text="Audio" class="pm-btn"/>
-                    <ui:Button name="graphicsTab" text="Graphics" class="pm-btn"/>
-                    <ui:Button name="controlsTab" text="Controls" class="pm-btn"/>
-                </ui:VisualElement>
-                <ui:VisualElement name="audio">
-                <ui:VisualElement class="pm-row">
-                    <ui:Label text="Music"/>
-                    <ui:Label name="musicPercent" class="pm-percent"/>
-                </ui:VisualElement>
-                <ui:SliderInt name="music" low-value="0" high-value="100" class="pm-slider"/>
-                <ui:VisualElement class="pm-row">
-                    <ui:Label text="Sound effects"/>
-                    <ui:Label name="effectsPercent" class="pm-percent"/>
-                </ui:VisualElement>
-                <ui:SliderInt name="effects" low-value="0" high-value="100" class="pm-slider"/>
-                </ui:VisualElement>
-                <ui:VisualElement name="graphics"/>
-                <ui:VisualElement name="controls">
-                    <ui:Label name="bindingHint" class="pm-binding-hint"/>
-                    <ui:ScrollView name="bindings" class="pm-bindings" horizontal-scroller-visibility="Hidden"/>
-                </ui:VisualElement>
-                <ui:VisualElement class="pm-pair">
-                    <ui:Button name="backBtn" text="Back" class="pm-btn"/>
-                    <ui:Button name="resetBtn" text="Reset defaults" class="pm-btn"/>
-                    <ui:Button name="applyBtn" text="Apply" class="pm-btn"/>
-                </ui:VisualElement>
-            </ui:VisualElement>
+            <ui:Instance template="SettingsPanel" name="settings" class="pm-buttons" style="display: none;"/>
         </ui:VisualElement>
 
     </ui:VisualElement>

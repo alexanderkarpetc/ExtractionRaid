@@ -147,6 +147,8 @@ namespace View.Audio
             return result;
         }
         public readonly AudioClip[] BackpackOpen = Load("Audio/UI/Backpack");
+        public readonly AudioClip MapWind = Resources.Load<AudioClip>("Audio/Station/Wind");
+        public readonly AudioClip[] MapBirds = LoadNamed("Audio/Station", "Birds0", "Birds1", "Birds2");
         public readonly AudioClip[] HideoutMusic = Load("Audio/Music/Hideout");
 
         public readonly AudioClip[] PmcAreaSecure = LoadNamed("Audio/Voices/PMC", "PMC_Area_Secure_01");

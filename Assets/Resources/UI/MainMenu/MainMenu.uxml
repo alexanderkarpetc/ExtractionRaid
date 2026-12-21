@@ -1,30 +1,44 @@
 <ui:UXML xmlns:ui="UnityEngine.UIElements" editor-extension-mode="False">
+    <ui:Template name="SettingsPanel" src="../PauseMenu/SettingsPanel.uxml"/>
+    <Style src="../Atomic/Windows.uss"/>
+    <Style src="../PauseMenu/PauseMenu.uss"/>
     <Style src="MainMenu.uss"/>
-    <ui:VisualElement name="root" class="root" picking-mode="Position">
-
-        <ui:VisualElement name="backdrop" class="backdrop" picking-mode="Ignore"/>
-
-        <ui:VisualElement name="panel" class="panel">
-            <ui:Label text="EXTRACTION RAID" class="title"/>
-            <ui:Label text="MAIN MENU" class="subtitle"/>
-
-            <ui:VisualElement name="buttons" class="buttons">
-                <ui:Button name="continueBtn" text="CONTINUE" class="menu-btn"/>
-                <ui:Button name="newGameBtn" text="NEW GAME" class="menu-btn"/>
-                <ui:Button name="quitBtn" text="QUIT" class="menu-btn"/>
+    <ui:VisualElement name="root" class="menu-root">
+        <ui:VisualElement name="backdrop" picking-mode="Ignore"/>
+        <ui:VisualElement name="buttons">
+            <ui:Button name="continueBtn" class="action">
+                <ui:VisualElement class="banner fill" picking-mode="Ignore"/>
+                <ui:Label text="CONTINUE" picking-mode="Ignore"/>
+            </ui:Button>
+            <ui:Button name="newGameBtn" class="action">
+                <ui:VisualElement class="banner fill" picking-mode="Ignore"/>
+                <ui:Label text="NEW GAME" picking-mode="Ignore"/>
+            </ui:Button>
+            <ui:Button name="settingsBtn" class="action">
+                <ui:VisualElement class="banner fill" picking-mode="Ignore"/>
+                <ui:Label text="SETTINGS" picking-mode="Ignore"/>
+            </ui:Button>
+            <ui:Button name="quitBtn" class="action">
+                <ui:VisualElement class="banner fill" picking-mode="Ignore"/>
+                <ui:Label text="QUIT" picking-mode="Ignore"/>
+            </ui:Button>
+        </ui:VisualElement>
+        <ui:VisualElement name="settings" class="fill overlay">
+            <ui:VisualElement class="pm-panel pm-settings">
+                <ui:VisualElement class="pm-atom" picking-mode="Ignore"/>
+                <ui:Label text="Settings" class="pm-title"/>
+                <ui:Instance template="SettingsPanel" name="settingsContent" class="pm-buttons"/>
             </ui:VisualElement>
         </ui:VisualElement>
-
-        <ui:VisualElement name="confirmOverlay" class="confirm-overlay" picking-mode="Position">
-            <ui:VisualElement name="confirmDialog" class="confirm-dialog">
-                <ui:Label text="Confirm" class="confirm-title"/>
-                <ui:Label name="confirmMessage" text="Are you sure?" class="confirm-message"/>
-                <ui:VisualElement name="confirmButtons" class="confirm-buttons">
-                    <ui:Button name="confirmNo" text="CANCEL" class="menu-btn confirm-btn"/>
-                    <ui:Button name="confirmYes" text="CONFIRM" class="menu-btn confirm-btn confirm-btn--danger"/>
+        <ui:VisualElement name="confirmOverlay" class="fill overlay">
+            <ui:VisualElement class="pm-panel">
+                <ui:Label text="CONFIRM" class="pm-title"/>
+                <ui:Label name="confirmMessage"/>
+                <ui:VisualElement class="row">
+                    <ui:Button name="confirmNo" text="CANCEL" class="pm-btn"/>
+                    <ui:Button name="confirmYes" text="CONFIRM" class="pm-btn"/>
                 </ui:VisualElement>
             </ui:VisualElement>
         </ui:VisualElement>
-
     </ui:VisualElement>
 </ui:UXML>

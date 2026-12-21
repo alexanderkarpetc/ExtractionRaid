@@ -6,17 +6,23 @@ namespace View.Audio
     {
         const string MusicKey = "Audio.MusicPercent";
         const string EffectsKey = "Audio.EffectsPercent";
+        const string AmbienceKey = "Audio.AmbiencePercent";
 
         public static int Music { get; private set; }
         public static int Effects { get; private set; }
+        public static int Ambience { get; private set; }
         public static float MusicGain => Music / 100f;
         public static float EffectsGain => Effects / 100f;
+        public static float AmbienceGain => Ambience / 100f;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         static void Load()
         {
             Music = Mathf.Clamp(PlayerPrefs.GetInt(MusicKey, 100), 0, 100);
             Effects = Mathf.Clamp(PlayerPrefs.GetInt(EffectsKey, 100), 0, 100);
+            // Preserve the old mix once, before the two sliders start changing independently.
+            if (!PlayerPrefs.HasKey(AmbienceKey)) SetAmbience(Effects);
+            else Ambience = Mathf.Clamp(PlayerPrefs.GetInt(AmbienceKey), 0, 100);
         }
 
         public static void SetMusic(int value)
@@ -29,6 +35,12 @@ namespace View.Audio
         {
             Effects = Mathf.Clamp(value, 0, 100);
             PlayerPrefs.SetInt(EffectsKey, Effects);
+        }
+
+        public static void SetAmbience(int value)
+        {
+            Ambience = Mathf.Clamp(value, 0, 100);
+            PlayerPrefs.SetInt(AmbienceKey, Ambience);
         }
     }
 }

@@ -4,7 +4,7 @@ using UnityEngine.UIElements;
 
 namespace View.UI.PauseMenu
 {
-    public partial class PauseMenuWindow
+    internal sealed partial class SettingsPanel
     {
         ScrollView _bindings;
         Label _bindingHint;
@@ -30,6 +30,7 @@ namespace View.UI.PauseMenu
                 row.Add(title);
                 var button = new Button { name = action.Id, text = ControlBindings.Label(action.Id) };
                 button.AddToClassList("pm-btn");
+                _bindSound?.Invoke(button);
                 button.clicked += () =>
                 {
                     CancelCapture();

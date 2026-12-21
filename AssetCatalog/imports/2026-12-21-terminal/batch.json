@@ -1,0 +1,5 @@
+{
+ "title":"Підлоговий термінал",
+ "notes":"Meshy. Перевірено у Unity Editor без Play Mode. Збережено геометрію і UV, згладжено нормалі зі збереженням різких кутів. Точка опори внизу. Перевірено масштаб, PropsStatic, EnvironmentPropDither, залежності та колайдери. Вид згори 55°.",
+ "items":[{"action":"Додано","source":"Meshy_AI_Rustbound_Terminal_20261221_texture_fbx.zip","prefab":"Assets/Resources/Environment/Prefabs/Props/Electronics/ER_ComputerTerminal_B.prefab","size":"0.906 × 1.600 × 0.990 м","before":1102,"after":1102,"materials":1,"texture":"Base Color · 4096 → 2048 · sRGB · DXT1","colliders":"BoxCollider × 2","note":"Статична модель. Залишено чотири відкриті ребра біля екрана та перетини деталей вихідної сітки."}]
+}

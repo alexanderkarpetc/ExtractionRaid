@@ -155,6 +155,13 @@ namespace View.Audio
         AudioSource _chargeSource;
         Voice _reloadVoice;
         float _musicFade;
+        readonly System.Random _ambienceRandom = new();
+        AudioSource _wind, _birds;
+        float _ambienceFade, _nextBirdTime;
+        AudioLowPassFilter _windFilter, _birdFilter;
+        float _indoorBlend, _nextEnclosureCheck;
+        bool _indoors;
+        int _lastBird = -1;
         float _lastEffectsGain;
         float _stepProgress = 1f;
         bool _rollSoundPlayed;
@@ -169,6 +176,8 @@ namespace View.Audio
         {
             EnsurePool();
             TickMusic(session);
+            TickMapAmbience(session?.LevelState?.LevelId == MapIds.TestMapLevelId,
+                session?.RaidState?.PlayerEntity);
             if (_lastEffectsGain != AudioPreferences.EffectsGain)
             {
                 _lastEffectsGain = AudioPreferences.EffectsGain;
@@ -849,6 +858,119 @@ namespace View.Audio
             }
         }
 
+        // Filters affect every source on their GameObject. Keep them off the music host.
+        AudioSource CreateAmbienceSource(string name, out AudioLowPassFilter filter)
+        {
+            var host = new GameObject(name);
+            host.transform.SetParent(_root, false);
+            var source = host.AddComponent<AudioSource>();
+            source.playOnAwake = false;
+            source.spatialBlend = 0f;
+            filter = host.AddComponent<AudioLowPassFilter>();
+            filter.cutoffFrequency = 22000f;
+            return source;
+        }
+
+        static bool ProbeEnclosure(Vector3 feet, bool wasInside)
+        {
+            var origin = feet + Vector3.up * 1.75f;
+            int mask = BotConstants.VisionBlockingMask;
+            const QueryTriggerInteraction ignore = QueryTriggerInteraction.Ignore;
+            bool covered = Physics.Raycast(origin, Vector3.up, out var roof, 10f, mask, ignore)
+                && roof.normal.y < -.5f && roof.collider.bounds.size.x >= 2f
+                && roof.collider.bounds.size.z >= 2f;
+
+            // Top-down buildings may have no physical roof. Sample above low cover.
+            // Require walls on different axes so a narrow street doesn't count as a room.
+            const int rays = 16;
+            int walls = 0;
+            Vector3 firstNormal = default;
+            bool corner = false;
+            for (int i = 0; i < rays; i++)
+            {
+                float angle = i * (2f * Mathf.PI / rays);
+                var dir = new Vector3(Mathf.Cos(angle), 0f, Mathf.Sin(angle));
+                if (!Physics.Raycast(origin, dir, out var hit, 13f, mask, ignore)
+                    || Mathf.Abs(hit.normal.y) > .35f) continue;
+                var size = hit.collider.bounds.size;
+                if (Mathf.Max(size.x, size.z) < 1.2f || size.y < 1.4f) continue;
+                if (walls == 0) firstNormal = hit.normal;
+                else if (Mathf.Abs(Vector3.Dot(firstNormal, hit.normal)) < .65f) corner = true;
+                walls++;
+            }
+
+            if (covered && walls >= 4) return true;
+            return corner && walls >= (wasInside ? 10 : 12);
+        }
+
+        void UpdateEnclosure(PlayerEntityState player)
+        {
+            if (player == null) _indoors = false;
+            else if (Time.unscaledTime >= _nextEnclosureCheck)
+            {
+                _indoors = ProbeEnclosure(player.Position, _indoors);
+                _nextEnclosureCheck = Time.unscaledTime + .1f;
+            }
+
+            float target = _indoors ? 1f : 0f;
+            if (_indoorBlend == target) return;
+            _indoorBlend = Mathf.MoveTowards(_indoorBlend, target,
+                Time.unscaledDeltaTime / (_indoors ? .65f : 1.2f));
+            float blend = Mathf.SmoothStep(0f, 1f, _indoorBlend);
+            _windFilter.cutoffFrequency = _birdFilter.cutoffFrequency =
+                22000f * Mathf.Pow(1600f / 22000f, blend);
+        }
+
+        // Dedicated 2D sources keep background sounds out of the combat voice pool.
+        void TickMapAmbience(bool onMainMap, PlayerEntityState player)
+        {
+            if (!onMainMap && _ambienceFade <= 0f) return;
+            if (_wind == null)
+            {
+                _wind = CreateAmbienceSource("Map wind", out _windFilter);
+                _birds = CreateAmbienceSource("Map birds", out _birdFilter);
+                _wind.loop = true;
+                _wind.clip = _clips.MapWind;
+            }
+
+            if (onMainMap && _ambienceFade <= 0f)
+            {
+                _wind.volume = 0f;
+                if (_wind.clip != null) _wind.Play();
+                _nextBirdTime = Time.unscaledTime + _ambienceRandom.Next(3, 7);
+            }
+
+            _ambienceFade = Mathf.MoveTowards(_ambienceFade, onMainMap ? 1f : 0f,
+                Time.unscaledDeltaTime * (onMainMap ? .5f : 2f));
+            if (onMainMap) UpdateEnclosure(player);
+            float gain = _ambienceFade * AudioPreferences.AmbienceGain
+                * Mathf.SmoothStep(1f, .25f, _indoorBlend);
+            _wind.volume = .12f * gain;
+            _birds.volume = .035f * gain;
+            if (!onMainMap)
+            {
+                if (_ambienceFade <= 0f)
+                {
+                    _wind.Stop();
+                    _birds.Stop();
+                }
+                return;
+            }
+
+            if (Time.unscaledTime < _nextBirdTime) return;
+            _nextBirdTime = Time.unscaledTime + _ambienceRandom.Next(9, 21);
+            var calls = _clips.MapBirds;
+            if (gain <= 0f || calls.Length == 0) return;
+            int index = _ambienceRandom.Next(calls.Length);
+            if (index == _lastBird && calls.Length > 1)
+                index = (index + _ambienceRandom.Next(1, calls.Length)) % calls.Length;
+            _lastBird = index;
+            if (calls[index] == null) return;
+            _birds.panStereo = _ambienceRandom.Next(-65, 66) * .01f;
+            _birds.pitch = _ambienceRandom.Next(92, 109) * .01f;
+            _birds.PlayOneShot(calls[index], _ambienceRandom.Next(70, 101) * .01f);
+        }
+
         void TickMusic(RaidSession session)
         {
             bool inHideout = session?.LevelState?.LevelId == MapIds.HideoutLevelId;
@@ -1017,6 +1139,12 @@ namespace View.Audio
             _musicSource = null;
             _chargeSource = null;
             _reloadVoice = null;
+            _wind = _birds = null;
+            _windFilter = _birdFilter = null;
+            _indoorBlend = _nextEnclosureCheck = 0f;
+            _indoors = false;
+            _ambienceFade = 0f;
+            _lastBird = -1;
             _inventoryWasOpen = false;
             _botVoicePlayingUntil = 0f;
             _nextBotVoiceTime = 0f;
