@@ -26,6 +26,8 @@ cooldown timing.
 - Auto may fire while held subject to cadence.
 - Charge payloads capture charge on release; burst delivery owns its remaining-shot state until done.
 - Empty magazines dry-fire and require reload; switching weapons preserves the source item state.
+- Manual and automatic reloads publish the effective duration, including progression modifiers.
+  The audio presenter uses that duration and stops playback when the reload ends or is interrupted.
 
 ## Ammo and composition
 

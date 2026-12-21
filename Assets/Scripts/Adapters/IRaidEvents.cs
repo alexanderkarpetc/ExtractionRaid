@@ -27,7 +27,7 @@ namespace Adapters
         void WeaponEquipStarted(string prefabId);
         void WeaponUnequipStarted(string prefabId);
         void WeaponEquipFinished(string prefabId);
-        void WeaponReloadStarted(string prefabId);
+        void WeaponReloadStarted(string prefabId, float duration);
         void WeaponReloadFinished(string prefabId);
         void WeaponDryFired(string prefabId);
         void WeaponChargeStarted(string prefabId);

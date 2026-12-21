@@ -61,9 +61,7 @@ namespace Systems
                     context.Events.WeaponDryFired(weapon.PrefabId);
                 if (AmmoSystem.CanReload(weapon, App.Instance.Player.Inventory))
                 {
-                    weapon.Phase = WeaponPhase.Reloading;
-                    weapon.PhaseStartTime = state.ElapsedTime;
-                    context.Events.WeaponReloadStarted(weapon.PrefabId);
+                    WeaponStateMachineSystem.StartReload(weapon, state.ElapsedTime, in context);
                 }
                 return;
             }

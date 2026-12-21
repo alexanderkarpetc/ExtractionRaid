@@ -25,9 +25,17 @@ namespace Dev
         [Range(0f, 1f)] public float RifleShot = 0.3f;
         [Range(0f, 1f)] public float RifleDryFire = 1f;
         [Range(0f, 1f)] public float RifleReload = 1f;
+        [Range(0f, 1f)] public float RifleCasing = 0.55f;
+        [Range(0f, 1f)] public float RifleHolster = 0.24f;
+        [Range(0f, 1f)] public float RifleUnholster = 0.24f;
 
         [Header("Shotgun")]
         [Range(0f, 1f)] public float ShotgunShot = 0.3f;
+        [Range(0f, 1f)] public float ShotgunDryFire = 0.55f;
+        [Range(0f, 1f)] public float ShotgunReload = 0.55f;
+        [Range(0f, 1f)] public float ShotgunCasing = 0.46f;
+        [Range(0f, 1f)] public float ShotgunHolster = 0.24f;
+        [Range(0f, 1f)] public float ShotgunUnholster = 0.24f;
 
         [Header("Impacts")]
         [Range(0f, 1f)] public float HardSurfaceImpact = 1f;

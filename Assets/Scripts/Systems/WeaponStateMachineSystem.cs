@@ -30,9 +30,7 @@ namespace Systems
                     if (context.Input != null && context.Input.ReloadPressed
                         && AmmoSystem.CanReload(weapon, App.Instance.Player.Inventory))
                     {
-                        weapon.Phase = WeaponPhase.Reloading;
-                        weapon.PhaseStartTime = elapsed;
-                        context.Events.WeaponReloadStarted(weapon.PrefabId);
+                        StartReload(weapon, state.ElapsedTime, in context);
                     }
                     else
                     {
@@ -89,9 +87,7 @@ namespace Systems
                         && context.Input.ReloadPressed
                         && AmmoSystem.CanReload(weapon, App.Instance.Player.Inventory))
                     {
-                        weapon.Phase = WeaponPhase.Reloading;
-                        weapon.PhaseStartTime = elapsed;
-                        context.Events.WeaponReloadStarted(weapon.PrefabId);
+                        StartReload(weapon, state.ElapsedTime, in context);
                     }
                     else
                     {
@@ -122,8 +118,7 @@ namespace Systems
                     break;
 
                 case WeaponPhase.Reloading:
-                    if (phaseDuration >= weapon.Stats.ReloadTime
-                        * context.PlayerProgressionConfig.ReloadTimeMultiplier)
+                    if (phaseDuration >= ReloadDuration(weapon, in context))
                     {
                         AmmoSystem.CompleteReload(weapon, App.Instance.Player.Inventory);
                         weapon.Phase = WeaponPhase.Ready;
@@ -136,6 +131,16 @@ namespace Systems
                     }
                     break;
             }
+        }
+
+        static float ReloadDuration(WeaponEntityState weapon, in RaidContext context) =>
+            weapon.Stats.ReloadTime * context.PlayerProgressionConfig.ReloadTimeMultiplier;
+
+        internal static void StartReload(WeaponEntityState weapon, float elapsed, in RaidContext context)
+        {
+            weapon.Phase = WeaponPhase.Reloading;
+            weapon.PhaseStartTime = elapsed;
+            context.Events.WeaponReloadStarted(weapon.PrefabId, ReloadDuration(weapon, in context));
         }
 
         static void ProcessSwapIntent(PlayerEntityState player, WeaponEntityState weapon,

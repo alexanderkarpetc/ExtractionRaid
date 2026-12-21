@@ -54,6 +54,7 @@ namespace Adapters
         public Vector3 Direction;
         public Vector3 Velocity;
         public Vector3 ImpactImpulse;
+        public float ReloadDuration;
         public float CurrentHp;
         public float MaxHp;
         public float Damage;
@@ -225,11 +226,12 @@ namespace Adapters
             });
         }
 
-        public void WeaponReloadStarted(string prefabId)
+        public void WeaponReloadStarted(string prefabId, float duration)
         {
             _events.Add(new RaidEvent
             {
                 Type = RaidEventType.WeaponReloadStarted,
+                ReloadDuration = duration,
                 StringPayload = prefabId,
             });
         }

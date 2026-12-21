@@ -89,12 +89,15 @@ namespace View.Audio
         readonly FootstepSurfaceProbe _stepSurface = new();
         readonly List<Voice> _voices = new(PoolSize);
         readonly List<DelayedSound> _delayed = new();
+        readonly List<Vector3> _laserImpactsThisFrame = new();
         readonly Dictionary<AudioClip[], int> _lastClipIndices = new();
         readonly Dictionary<EId, BotVoiceMemory> _botVoiceMemories = new();
         readonly List<EId> _staleBotVoiceIds = new();
 
         Transform _root;
         AudioSource _musicSource;
+        AudioSource _chargeSource;
+        Voice _reloadVoice;
         float _musicFade;
         float _lastEffectsGain;
         float _stepProgress = 1f;
@@ -116,9 +119,11 @@ namespace View.Audio
                 foreach (var voice in _voices)
                     voice.Source.volume = voice.BaseVolume * _lastEffectsGain;
             }
-            TickDelayed();
             if (session == null || session.RaidState == null)
             {
+                if (_chargeSource.isPlaying) _chargeSource.Stop();
+                StopReload();
+                _delayed.Clear();
                 _inventoryWasOpen = false;
                 _stepProgress = 1f;
                 _botVoiceMemories.Clear();
@@ -129,7 +134,18 @@ namespace View.Audio
             var player = state.PlayerEntity;
             var listenerPosition = player != null ? player.Position : Vector3.zero;
 
+            TickDelayed();
+            TickLaserCharge(player?.EquippedWeapon, state.ElapsedTime);
+            if (_reloadVoice != null)
+            {
+                if (player?.EquippedWeapon?.Phase != WeaponPhase.Reloading)
+                    StopReload();
+                else
+                    _reloadVoice.GameObject.transform.position = ListenerPlanePosition(player.Position);
+            }
+
             var events = session.ConsumeEvents().All;
+            _laserImpactsThisFrame.Clear();
             foreach (var e in events)
                 HandleEvent(e, state, player, listenerPosition);
 
@@ -144,52 +160,23 @@ namespace View.Audio
             {
                 case RaidEventType.WeaponFired:
                     if (e.StringPayload == "Ballistic")
-                    {
-                        bool isPlayerShot = player != null && e.Id == player.Id;
-                        if (isPlayerShot && e.DeliveryPattern == FiringPattern.Single)
-                        {
-                            PlayLocal(_clips.PistolClose, Volume(1f, Audio.CloseShot));
-                            QueuePistolCasing(e.Position);
-                        }
-                        else if (isPlayerShot && e.DeliveryPattern == FiringPattern.Auto)
-                            PlayLocal(_clips.PlayerRifleFire, Volume(PlayerRifleShotGain, Audio.RifleShot));
-                        else if (isPlayerShot && e.DeliveryPattern == FiringPattern.Scatter)
-                            PlayLocal(_clips.ShotgunFire, Volume(1f, Audio.ShotgunShot));
-                        else if (e.DeliveryPattern == FiringPattern.Single)
-                            PlayPistolShot(e.Position, listenerPosition);
-                        else if (e.DeliveryPattern == FiringPattern.Auto)
-                            PlayWeaponShot(_clips.RifleFire, e.Position, listenerPosition,
-                                RifleMaxDistance, Audio.RifleShot);
-                        else if (e.DeliveryPattern == FiringPattern.Scatter)
-                            PlayWeaponShot(_clips.ShotgunFire, e.Position, listenerPosition,
-                                ShotgunMaxDistance, Audio.ShotgunShot);
-                    }
+                        PlayBallisticShot(e, player != null && e.Id == player.Id, listenerPosition);
+                    else if (e.StringPayload == "Laser")
+                        PlayLaserShot(e, player != null && e.Id == player.Id, listenerPosition);
                     break;
                 case RaidEventType.WeaponDryFired:
-                    if (IsPlayerPistol(player))
-                        PlaySpatial(_clips.PistolDryFire, player.Position,
-                            Volume(0.72f, Audio.DryFire), 18f);
-                    else if (IsPlayerRifle(player))
-                        PlaySpatial(_clips.RifleDryFire, player.Position,
-                            Volume(0.75f, Audio.RifleDryFire), 18f);
-                    break;
                 case RaidEventType.WeaponReloadStarted:
-                    if (IsPlayerPistol(player))
-                        PlaySpatial(_clips.PistolReload, player.Position,
-                            Volume(0.85f, Audio.Reload), 22f);
-                    else if (IsPlayerRifle(player))
-                        PlaySpatial(_clips.RifleReload, player.Position,
-                            Volume(0.85f, Audio.RifleReload), 22f, 1f, 1f);
-                    break;
                 case RaidEventType.WeaponEquipStarted:
-                    if (IsPendingOrEquippedPistol(player)) PlaySpatial(_clips.PistolUnholster, player.Position,
-                        Volume(0.65f, Audio.Unholster), 18f);
-                    break;
                 case RaidEventType.WeaponUnequipStarted:
-                    if (IsPlayerPistol(player)) PlaySpatial(_clips.PistolHolster, player.Position,
-                        Volume(0.65f, Audio.Holster), 18f);
+                    PlayHandling(e, player);
+                    break;
+                case RaidEventType.WeaponReloadFinished:
+                    StopReload();
                     break;
                 case RaidEventType.ProjectileHit:
+                    // Nearby scatter pellets can otherwise stack seven identical impact sounds.
+                    if (e.Archetype == PayloadArchetypeKey.Laser &&
+                        !RegisterLaserImpact(_laserImpactsThisFrame, e.Position)) break;
                     PlaySpatial(e.StringPayload == "metal" ? _clips.MetalImpacts : _clips.HardSurfaceImpacts,
                         e.Position, Volume(0.82f, e.StringPayload == "metal"
                             ? Audio.MetalImpact : Audio.HardSurfaceImpact), 38f);
@@ -213,43 +200,196 @@ namespace View.Audio
             }
         }
 
-        void PlayPistolShot(Vector3 position, Vector3 listenerPosition)
+        public static bool RegisterLaserImpact(List<Vector3> positions, Vector3 hit)
         {
-            float distance = HorizontalDistance(position, listenerPosition);
-            if (distance > PistolMaxDistance) return;
-
-            float blend = Mathf.InverseLerp(DistantBlendStart, DistantBlendEnd, distance);
-            ResolveShotOcclusion(position, listenerPosition, distance, out float volume, out float cutoff);
-
-            PlaySpatial(_clips.PistolClose, position,
-                Volume((1f - blend) * volume, Audio.CloseShot),
-                PistolMaxDistance, 0.98f, 1.02f, cutoff);
-            PlaySpatial(_clips.PistolDistant, position,
-                Volume(blend * 0.9f * volume, Audio.DistantShot),
-                PistolMaxDistance, 0.97f, 1.01f, cutoff);
+            const float radius = 3f;
+            foreach (var previous in positions)
+                if ((previous - hit).sqrMagnitude <= radius * radius) return false;
+            positions.Add(hit);
+            return true;
         }
 
-        void QueuePistolCasing(Vector3 position)
+        static float ShotLevel(FiringPattern pattern) => pattern switch
         {
-            _delayed.Add(new DelayedSound
+            FiringPattern.Single => Audio.CloseShot,
+            FiringPattern.Auto => Audio.RifleShot,
+            _ => Audio.ShotgunShot
+        };
+
+        void TickLaserCharge(WeaponEntityState weapon, float elapsed)
+        {
+            if (weapon?.Phase != WeaponPhase.Charging || weapon.PayloadDefinition?.Archetype != "Laser")
             {
-                PlayAt = Time.unscaledTime + Random.Range(0.18f, 0.28f),
-                Position = position,
-                Clips = _clips.PistolCasings,
-                Volume = Volume(1f, Audio.PistolCasing),
-            });
+                if (_chargeSource.isPlaying) _chargeSource.Stop();
+                return;
+            }
+
+            var pattern = weapon.DeliveryDefinition?.Pattern ?? FiringPattern.Single;
+            var chargeClip = _clips.LaserCharge(pattern);
+            if (_chargeSource.clip != chargeClip)
+            {
+                _chargeSource.Stop();
+                _chargeSource.clip = chargeClip;
+            }
+            if (chargeClip == null) return;
+            var config = DevCheats.Config?.Laser;
+            float duration = Systems.WeaponChargeResolver.GetChargeTime(weapon,
+                config?.ChargeTimeMultiplierFor(pattern) ?? 1f, config?.ChargeTimeOverrideSeconds ?? 0f);
+            float age = elapsed - weapon.ChargeStartTime;
+            float progress = duration > 0f ? Mathf.Clamp01(age / duration) : 1f;
+            float ratio = config != null ? config.EvaluateChargeRatio(progress) : progress;
+            _chargeSource.pitch = Mathf.Lerp(0.8f, 2.1f, ratio);
+            float gain = LaserChargeGain(ratio, age - duration) * Mathf.Clamp01(age / 0.045f);
+            _chargeSource.volume = Volume(gain, ShotLevel(pattern)) * AudioPreferences.EffectsGain;
+            if (!_chargeSource.isPlaying) _chargeSource.Play();
         }
 
-        void PlayWeaponShot(AudioClip[] clips, Vector3 position, Vector3 listenerPosition,
-            float maxDistance, float volumeMultiplier)
+        public static float LaserChargeGain(float ratio, float heldAtFull)
         {
-            float distance = HorizontalDistance(position, listenerPosition);
-            if (distance > maxDistance) return;
-
-            ResolveShotOcclusion(position, listenerPosition, distance, out float volume, out float cutoff);
-            PlaySpatial(clips, position, Volume(volume, volumeMultiplier), maxDistance,
-                0.98f, 1.02f, cutoff);
+            float gain = Mathf.Lerp(0.16f, 0.38f, ratio) + 0.14f * Mathf.InverseLerp(0.8f, 1f, ratio);
+            return gain * Mathf.Lerp(1f, 0.62f, heldAtFull / 0.32f);
         }
+
+        public static (float Gain, float Pitch, float Power, bool FullCharge) LaserShotMix(
+            FiringPattern pattern, float chargeRatio)
+        {
+            float power = Mathf.InverseLerp(0.7f, 1f, chargeRatio);
+            bool fullCharge = chargeRatio >= 1f;
+            // Full-charge layers replace the partial-charge impact on each captured pulse.
+            var (boost, impact) = pattern switch
+            {
+                FiringPattern.Single => (0.8f, fullCharge ? 1.64f : 1.08f),
+                // Leave room for the pitched sweep during a six-pulse burst.
+                FiringPattern.Auto => fullCharge ? (0.20f, 1.45f) : (0.54f, 0.74f),
+                FiringPattern.Scatter => (1.08f, 1.54f),
+                _ => (0f, 0f)
+            };
+            return (Mathf.Lerp(0.68f, 1.18f, chargeRatio) + boost * power,
+                Mathf.Lerp(1.12f, 0.94f, chargeRatio), impact * power, fullCharge);
+        }
+
+        void PlayLaserShot(RaidEvent shot, bool local, Vector3 listener)
+        {
+            var pattern = shot.DeliveryPattern;
+            var clips = _clips.LaserShot(pattern);
+            // WeaponFired carries the captured charge in Damage, including each burst pulse.
+            var (gain, pitch, power, fullCharge) = LaserShotMix(pattern, shot.Damage);
+            var impact = _clips.LaserPower(pattern, fullCharge);
+            float level = ShotLevel(pattern);
+            float volume = Volume(gain, level);
+            if (local)
+            {
+                PlayLocal(clips, volume, pitch * Random.Range(0.98f, 1.02f));
+                if (power > 0f) PlayLocal(impact, Volume(power, level), pitch);
+                return;
+            }
+
+            float range = pattern == FiringPattern.Single ? PistolMaxDistance :
+                pattern == FiringPattern.Auto ? RifleMaxDistance : ShotgunMaxDistance;
+            float distance = HorizontalDistance(shot.Position, listener);
+            if (distance > range) return;
+            ResolveShotOcclusion(shot.Position, listener, distance, out float attenuation, out float cutoff);
+            PlaySpatial(clips, shot.Position, volume * attenuation, range, pitch * 0.98f, pitch * 1.02f, cutoff);
+            if (power > 0f)
+                PlaySpatial(impact, shot.Position, Volume(power, level) * attenuation,
+                    range, pitch, pitch, cutoff);
+        }
+
+        void PlayBallisticShot(RaidEvent shot, bool local, Vector3 listener)
+        {
+            var pattern = shot.DeliveryPattern;
+            var clips = _clips.Weapon(pattern);
+            if (clips == null) return;
+
+            var mix = Audio;
+            var (gain, range, casing) = pattern switch
+            {
+                FiringPattern.Single => (mix.CloseShot, PistolMaxDistance, mix.PistolCasing),
+                FiringPattern.Auto => (mix.RifleShot, RifleMaxDistance, mix.RifleCasing),
+                _ => (mix.ShotgunShot, ShotgunMaxDistance, mix.ShotgunCasing)
+            };
+            if (local)
+            {
+                bool rifle = pattern == FiringPattern.Auto;
+                float shotGain = rifle ? PlayerRifleShotGain * Random.Range(0.96f, 1.04f) : 1f;
+                float pitch = rifle ? Random.Range(0.97f, 1.03f) : 1f;
+                PlayLocal(clips.Local, Volume(shotGain, gain), pitch);
+                // One ejection per shot, including shots with multiple pellets.
+                float delay = pattern == FiringPattern.Scatter
+                    ? Random.Range(0.34f, 0.43f) : Random.Range(0.18f, 0.28f);
+                _delayed.Add(new DelayedSound
+                {
+                    PlayAt = Time.unscaledTime + delay,
+                    Position = shot.Position,
+                    Clips = clips.Casings,
+                    Volume = Volume(1f, casing),
+                });
+                return;
+            }
+
+            float distance = HorizontalDistance(shot.Position, listener);
+            if (distance > range) return;
+            float blend = DistantShotBlend(distance);
+            float distantGain = pattern == FiringPattern.Single ? mix.DistantShot : gain;
+            ResolveShotOcclusion(shot.Position, listener, distance, out float volume, out float cutoff);
+            PlaySpatial(clips.Close, shot.Position, Volume((1f - blend) * volume, gain),
+                range, 0.98f, 1.02f, cutoff);
+            PlaySpatial(clips.Distant, shot.Position, Volume(blend * 0.9f * volume, distantGain),
+                range, 0.97f, 1.01f, cutoff);
+        }
+
+        public static float DistantShotBlend(float distance) =>
+            Mathf.InverseLerp(DistantBlendStart, DistantBlendEnd, distance);
+
+        void PlayHandling(RaidEvent action, PlayerEntityState player)
+        {
+            var weapon = player?.EquippedWeapon;
+            var archetype = weapon?.PayloadDefinition?.Archetype;
+            bool laser = archetype == "Laser";
+            if ((!laser && archetype != "Ballistic") || weapon.DeliveryDefinition == null)
+                return;
+            var pattern = weapon.DeliveryDefinition.Pattern;
+            var clips = _clips.Weapon(pattern);
+            if (clips == null) return;
+
+            var mix = Audio;
+            var (dry, reload, holster, draw) = pattern switch
+            {
+                FiringPattern.Single => (mix.DryFire, mix.Reload, mix.Holster, mix.Unholster),
+                FiringPattern.Auto => (mix.RifleDryFire, mix.RifleReload, mix.RifleHolster, mix.RifleUnholster),
+                _ => (mix.ShotgunDryFire, mix.ShotgunReload, mix.ShotgunHolster, mix.ShotgunUnholster)
+            };
+            switch (action.Type)
+            {
+                case RaidEventType.WeaponDryFired:
+                    PlaySpatial(laser ? _clips.LaserEmpty : clips.DryFire, player.Position,
+                        Volume(pattern == FiringPattern.Single ? 0.72f : 0.75f, dry), 18f);
+                    break;
+                case RaidEventType.WeaponReloadStarted:
+                    StopReload();
+                    _reloadVoice = PlaySpatial(laser ? _clips.LaserReload(pattern) : clips.Reload,
+                        player.Position, Volume(0.85f, reload),
+                        22f, 1f, 1f, duration: action.ReloadDuration);
+                    break;
+                case RaidEventType.WeaponUnequipStarted:
+                    StopReload();
+                    PlaySpatial(clips.Holster, player.Position, Volume(0.65f, holster), 18f);
+                    break;
+                case RaidEventType.WeaponEquipStarted:
+                    PlaySpatial(clips.Unholster, player.Position, Volume(0.65f, draw), 18f);
+                    break;
+            }
+        }
+
+        void StopReload()
+        {
+            if (_reloadVoice == null) return;
+            _reloadVoice.Source.Stop();
+            _reloadVoice = null;
+        }
+
+        public static float ReloadPitch(float length, float duration) =>
+            duration > 0f ? Mathf.Clamp(length / duration, 0.8f, 1.5f) : 1f;
 
         static void ResolveShotOcclusion(Vector3 position, Vector3 listenerPosition, float distance,
             out float volume, out float cutoff)
@@ -647,18 +787,19 @@ namespace View.Audio
             }
         }
 
-        void PlaySpatial(AudioClip[] clips, Vector3 position, float volume, float maxDistance,
-            float minPitch = 0.97f, float maxPitch = 1.03f, float lowPassCutoff = 22000f)
+        Voice PlaySpatial(AudioClip[] clips, Vector3 position, float volume, float maxDistance,
+            float minPitch = 0.97f, float maxPitch = 1.03f, float lowPassCutoff = 22000f,
+            float duration = 0f)
         {
-            if (clips == null || clips.Length == 0 || volume <= 0.001f) return;
+            if (clips == null || clips.Length == 0 || volume <= 0.001f) return null;
             var clip = PickClip(clips);
-            if (clip == null) return;
+            if (clip == null) return null;
 
             var voice = AcquireVoice();
             voice.GameObject.transform.position = ListenerPlanePosition(position);
             voice.Source.clip = clip;
             voice.SetVolume(volume);
-            voice.Source.pitch = Random.Range(minPitch, maxPitch);
+            voice.Source.pitch = duration > 0f ? ReloadPitch(clip.length, duration) : Random.Range(minPitch, maxPitch);
             voice.Source.spatialBlend = 1f;
             voice.Source.maxDistance = maxDistance;
             voice.Source.minDistance = 2f;
@@ -666,9 +807,10 @@ namespace View.Audio
             voice.LowPass.cutoffFrequency = lowPassCutoff;
             voice.Source.Play();
             voice.StartedAt = Time.unscaledTime;
+            return voice;
         }
 
-        void PlayLocal(AudioClip[] clips, float volume)
+        void PlayLocal(AudioClip[] clips, float volume, float pitch)
         {
             if (clips == null || clips.Length == 0 || volume <= 0.001f) return;
             var clip = PickClip(clips);
@@ -677,7 +819,7 @@ namespace View.Audio
             var voice = AcquireVoice();
             voice.Source.clip = clip;
             voice.SetVolume(volume);
-            voice.Source.pitch = 1f;
+            voice.Source.pitch = pitch;
             voice.Source.spatialBlend = 0f;
             voice.LowPass.enabled = false;
             voice.Source.Play();
@@ -696,11 +838,13 @@ namespace View.Audio
 
         Voice AcquireVoice()
         {
-            Voice oldest = _voices[0];
-            for (int i = 0; i < _voices.Count; i++)
+            Voice oldest = null;
+            foreach (var voice in _voices)
             {
-                if (!_voices[i].Source.isPlaying) return _voices[i];
-                if (_voices[i].StartedAt < oldest.StartedAt) oldest = _voices[i];
+                // A later reload cancellation must never stop a reassigned sound.
+                if (voice == _reloadVoice) continue;
+                if (!voice.Source.isPlaying) return voice;
+                if (oldest == null || voice.StartedAt < oldest.StartedAt) oldest = voice;
             }
             oldest.Source.Stop();
             return oldest;
@@ -717,6 +861,10 @@ namespace View.Audio
             _musicSource.playOnAwake = false;
             _musicSource.loop = true;
             _musicSource.spatialBlend = 0f;
+            _chargeSource = root.AddComponent<AudioSource>();
+            _chargeSource.playOnAwake = false;
+            _chargeSource.loop = true;
+            _chargeSource.spatialBlend = 0f;
             for (int i = 0; i < PoolSize; i++)
             {
                 var go = new GameObject($"Voice_{i:00}");
@@ -731,26 +879,6 @@ namespace View.Audio
                 _voices.Add(new Voice { GameObject = go, Source = source, LowPass = lowPass });
             }
         }
-
-        static bool IsPlayerPistol(PlayerEntityState player) => IsPistol(player?.EquippedWeapon);
-
-        static bool IsPlayerRifle(PlayerEntityState player) => IsRifle(player?.EquippedWeapon);
-
-        static bool IsPendingOrEquippedPistol(PlayerEntityState player)
-        {
-            if (player == null) return false;
-            if (player.PendingHotbarSlot >= 0 && player.PendingHotbarSlot < player.Hotbar.Length)
-                return IsPistol(player.Hotbar[player.PendingHotbarSlot]);
-            return IsPistol(player.EquippedWeapon);
-        }
-
-        static bool IsPistol(WeaponEntityState weapon) =>
-            weapon != null && weapon.PayloadDefinition?.Archetype == "Ballistic"
-            && weapon.DeliveryDefinition?.Pattern == FiringPattern.Single;
-
-        static bool IsRifle(WeaponEntityState weapon) =>
-            weapon != null && weapon.PayloadDefinition?.Archetype == "Ballistic"
-            && weapon.DeliveryDefinition?.Pattern == FiringPattern.Auto;
 
         static bool TryGetEntityPosition(RaidState state, EId id, out Vector3 position)
         {
@@ -802,6 +930,8 @@ namespace View.Audio
             if (_root != null) Object.Destroy(_root.gameObject);
             _root = null;
             _musicSource = null;
+            _chargeSource = null;
+            _reloadVoice = null;
             _inventoryWasOpen = false;
             _botVoicePlayingUntil = 0f;
             _nextBotVoiceTime = 0f;

@@ -113,11 +113,13 @@ namespace Tests.EditMode.Fakes
             WeaponEquipFinishedPrefabId = prefabId;
         }
 
+        public float ReloadDuration;
         public bool WeaponReloadStartedCalled;
         public string WeaponReloadStartedPrefabId;
-        public void WeaponReloadStarted(string prefabId)
+        public void WeaponReloadStarted(string prefabId, float duration)
         {
             WeaponReloadStartedCalled = true;
+            ReloadDuration = duration;
             WeaponReloadStartedPrefabId = prefabId;
         }
 

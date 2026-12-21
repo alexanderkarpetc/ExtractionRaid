@@ -367,10 +367,12 @@ namespace Tests.EditMode
         [Test]
         public void Tick_ReadyWithReloadPressed_StartsReloading()
         {
-            var (state, weapon) = Setup(phase: WeaponPhase.Ready, ammoInMag: 10); // not full
+            var (state, weapon) = Setup(phase: WeaponPhase.Ready, reloadTime: 3f, ammoInMag: 10); // not full
             var input = new FakeInputAdapter { ReloadPressed = true };
             var eventBuffer = new RaidEventBuffer();
-            var context = TestContextFactory.Create(input, events: eventBuffer);
+            var progression = PlayerProgressionConfig.Default;
+            progression.ReloadTimeMultiplier = 0.85f;
+            var context = TestContextFactory.Create(input, events: eventBuffer, playerProgressionConfig: progression);
 
             WeaponStateMachineSystem.Tick(state, in context);
 
@@ -378,6 +380,7 @@ namespace Tests.EditMode
             var started = eventBuffer.All
                 .Where(e => e.Type == RaidEventType.WeaponReloadStarted).ToList();
             Assert.AreEqual(1, started.Count);
+            Assert.AreEqual(2.55f, started[0].ReloadDuration, 0.0001f);
         }
 
         [Test]

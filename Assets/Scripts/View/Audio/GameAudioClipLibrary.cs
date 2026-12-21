@@ -1,25 +1,92 @@
 using System;
 using System.Collections.Generic;
+using State;
 using UnityEngine;
 
 namespace View.Audio
 {
     public sealed class GameAudioClipLibrary
     {
-        public readonly AudioClip[] PistolClose = LoadNamed("Audio/Weapons/Pistol/TestClose",
-            "pistol_close_duckov_01");
-        public readonly AudioClip[] PistolDistant = Load("Audio/Weapons/Pistol/TestDistant");
-        public readonly AudioClip[] PistolDryFire = Load("Audio/Weapons/Pistol/DryFire");
-        public readonly AudioClip[] PistolReload = Load("Audio/Weapons/Pistol/Reload");
-        public readonly AudioClip[] PistolHolster = Load("Audio/Weapons/Pistol/Holster");
-        public readonly AudioClip[] PistolUnholster = Load("Audio/Weapons/Pistol/Unholster");
-        public readonly AudioClip[] PistolCasings = Load("Audio/Weapons/Pistol/Casing");
-        public readonly AudioClip[] PlayerRifleFire = LoadNamed("Audio/Weapons/Rifle/Selected",
-            "rifle_close_01", "rifle_close_02");
-        public readonly AudioClip[] RifleFire = Load("Audio/Weapons/Rifle/Fire");
-        public readonly AudioClip[] RifleDryFire = Load("Audio/Weapons/Rifle/DryFire");
-        public readonly AudioClip[] RifleReload = Load("Audio/Weapons/Rifle/Reload");
-        public readonly AudioClip[] ShotgunFire = Load("Audio/Weapons/Shotgun/Fire");
+        public sealed class WeaponClips
+        {
+            public readonly AudioClip[] Local, Close, Distant, DryFire, Reload, Holster, Unholster, Casings;
+
+            public WeaponClips(string name, AudioClip[] local = null, string distantFolder = "Distant")
+            {
+                string root = $"Audio/Weapons/{name}/";
+                Close = name == "Pistol" ? local : Load(root + "Fire");
+                Local = local ?? Close;
+                Distant = Load(root + distantFolder);
+                DryFire = Load(root + "DryFire");
+                Reload = Load(root + "Reload");
+                Holster = Load(root + (name == "Pistol" ? "HolsterTrimmed" : "Holster"));
+                Unholster = Load(root + "Unholster");
+                Casings = Load(root + "Casing");
+            }
+        }
+
+        readonly WeaponClips _pistol = new("Pistol",
+            LoadNamed("Audio/Weapons/Pistol/TestClose", "pistol_close_duckov_01"), "TestDistant");
+        readonly WeaponClips _rifle = new("Rifle",
+            LoadNamed("Audio/Weapons/Rifle/Selected", "rifle_close_scar_eleven_01"));
+        readonly WeaponClips _shotgun = new("Shotgun");
+
+        const string LaserRoot = "Audio/Weapons/Laser";
+        readonly AudioClip _pistolCharge = Resources.Load<AudioClip>(LaserRoot + "/pistol_charge");
+        readonly AudioClip _rifleCharge = Resources.Load<AudioClip>(LaserRoot + "/charge");
+        readonly AudioClip _shotgunCharge = Resources.Load<AudioClip>(LaserRoot + "/shotgun_charge");
+        readonly AudioClip[] _pistolPower = LoadNamed(LaserRoot, "pistol_power");
+        readonly AudioClip[] _riflePower = LoadNamed(LaserRoot, "power");
+        readonly AudioClip[] _pistolFull = LoadNamed(LaserRoot, "pistol_full");
+        readonly AudioClip[] _rifleFull = LoadNamed(LaserRoot, "rifle_full");
+        readonly AudioClip[] _shotgunPower = LoadNamed(LaserRoot, "shotgun_power");
+        public readonly AudioClip[] LaserEmpty = LoadNamed(LaserRoot, "empty");
+        readonly AudioClip[] _laserPistol = LoadNamed(LaserRoot, "pistol");
+        readonly AudioClip[] _laserRifle = LoadNamed(LaserRoot, "rifle");
+        readonly AudioClip[] _laserShotgun = LoadNamed(LaserRoot, "shotgun");
+        readonly AudioClip[] _laserPistolReload = LoadNamed(LaserRoot, "pistol_reload");
+        readonly AudioClip[] _laserRifleReload = LoadNamed(LaserRoot, "rifle_reload");
+        readonly AudioClip[] _laserShotgunReload = LoadNamed(LaserRoot, "shotgun_reload");
+
+        public AudioClip LaserCharge(FiringPattern pattern) => pattern switch
+        {
+            FiringPattern.Single => _pistolCharge,
+            FiringPattern.Auto => _rifleCharge,
+            FiringPattern.Scatter => _shotgunCharge,
+            _ => null
+        };
+
+        public AudioClip[] LaserPower(FiringPattern pattern, bool fullCharge) => pattern switch
+        {
+            FiringPattern.Single => fullCharge ? _pistolFull : _pistolPower,
+            FiringPattern.Auto => fullCharge ? _rifleFull : _riflePower,
+            FiringPattern.Scatter => _shotgunPower,
+            _ => null
+        };
+
+        public AudioClip[] LaserShot(FiringPattern pattern) => pattern switch
+        {
+            FiringPattern.Single => _laserPistol,
+            FiringPattern.Auto => _laserRifle,
+            FiringPattern.Scatter => _laserShotgun,
+            _ => null
+        };
+
+        public AudioClip[] LaserReload(FiringPattern pattern) => pattern switch
+        {
+            FiringPattern.Single => _laserPistolReload,
+            FiringPattern.Auto => _laserRifleReload,
+            FiringPattern.Scatter => _laserShotgunReload,
+            _ => null
+        };
+
+        public WeaponClips Weapon(FiringPattern pattern) => pattern switch
+        {
+            FiringPattern.Single => _pistol,
+            FiringPattern.Auto => _rifle,
+            FiringPattern.Scatter => _shotgun,
+            _ => null
+        };
 
         public readonly AudioClip[] HardSurfaceImpacts = Load("Audio/Impacts/HardSurface");
         public readonly AudioClip[] MetalImpacts = Load("Audio/Impacts/Metal");
