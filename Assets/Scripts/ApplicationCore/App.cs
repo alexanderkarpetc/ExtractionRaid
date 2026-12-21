@@ -9,6 +9,7 @@ using UnityEngine;
 using UnityEngine.SceneManagement;
 using View;
 using View.Audio;
+using View.Audio.Ambience;
 
 namespace ApplicationCore
 {
@@ -76,6 +77,8 @@ namespace ApplicationCore
         readonly CrosshairPresenter _crosshairPresenter;
         readonly HudDamagePresenter _hudDamagePresenter;
         readonly GameAudioPresenter _gameAudioPresenter;
+        readonly AmbiencePresenter _ambiencePresenter;
+        readonly AudioListenerPresenter _audioListenerPresenter;
 
         App()
         {
@@ -97,6 +100,9 @@ namespace ApplicationCore
             _bloodDecalPresenter = new BloodDecalPresenter();
             _bulletHoleDecalPresenter = new BulletHoleDecalPresenter();
             _gameAudioPresenter = new GameAudioPresenter();
+            var ambienceConfig = AmbienceConfig.LoadOrDefault();
+            _ambiencePresenter = new AmbiencePresenter(ambienceConfig);
+            _audioListenerPresenter = new AudioListenerPresenter(ambienceConfig);
             _casingEjectorPresenter = new CasingEjectorPresenter(_gameAudioPresenter.PlayRifleCasing);
             _magazineDropPresenter = new MagazineDropPresenter();
             _ragdollPresenter = new RagdollPresenter();
@@ -263,6 +269,8 @@ namespace ApplicationCore
             _crosshairPresenter.Dispose();
             _hudDamagePresenter.Dispose();
             _gameAudioPresenter.Dispose();
+            _ambiencePresenter.Dispose();
+            _audioListenerPresenter.Dispose();
         }
 
         public void EndRaid()
@@ -329,6 +337,7 @@ namespace ApplicationCore
         static readonly ProfilerMarker MkCrosshair        = new("App.LateTick.Crosshair");
         static readonly ProfilerMarker MkHudDamage        = new("App.LateTick.HudDamage");
         static readonly ProfilerMarker MkGameAudio        = new("App.LateTick.GameAudio");
+        static readonly ProfilerMarker MkAmbience         = new("App.LateTick.Ambience");
 
         public void LateTick()
         {
@@ -356,6 +365,11 @@ namespace ApplicationCore
             using (MkCrosshair.Auto()) _crosshairPresenter.LateTick(RaidSession);
             using (MkHudDamage.Auto()) _hudDamagePresenter.LateTick(RaidSession);
             using (MkGameAudio.Auto()) _gameAudioPresenter.LateTick(RaidSession);
+            using (MkAmbience.Auto())
+            {
+                _audioListenerPresenter.LateTick(RaidSession);
+                _ambiencePresenter.LateTick(RaidSession);
+            }
             RaidSession?.ClearEvents();
         }
 

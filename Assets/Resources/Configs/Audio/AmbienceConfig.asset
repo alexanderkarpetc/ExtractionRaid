@@ -1,0 +1,143 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 84f1a96c85bda2a4ca4df0f9a963d948, type: 3}
+  m_Name: AmbienceConfig
+  m_EditorClassIdentifier: Game::View.Audio.Ambience.AmbienceConfig
+  Master: 0.2
+  ZoneCrossfadeSeconds: 2.5
+  SceneFadeSeconds: 2
+  TakeSwitchMinSeconds: 45
+  TakeSwitchMaxSeconds: 90
+  TakeCrossfadeSeconds: 6
+  RaidDefault: 0
+  HideoutDefault: 3
+  RoofLayers:
+  - Roof
+  - Bunker_Ceiling
+  RoofType: 1
+  RoofRayLength: 12
+  SwitchHoldSeconds: 0.5
+  ProbeIntervalSeconds: 0.1
+  ZoneRescanSeconds: 3
+  ListenerFollowsPlayer: 1
+  Types:
+  - Type: 0
+    MuffleCutoffHz: 22000
+    Snapshot: Outdoor
+  - Type: 1
+    MuffleCutoffHz: 1400
+    Snapshot: IndoorSmall
+  - Type: 2
+    MuffleCutoffHz: 2200
+    Snapshot: IndoorLarge
+  - Type: 3
+    MuffleCutoffHz: 500
+    Snapshot: Underground
+  Layers:
+  - Id: Wind
+    Clips:
+    - {fileID: 8300000, guid: 1cadb907cf00e1e4d92710aa46cb8ab4, type: 3}
+    - {fileID: 8300000, guid: 4b90cd3d55725c14f8bbc0b1b62761c8, type: 3}
+    ClipPaths:
+    - Audio/Environment/Wind/wind_light_loop_a
+    - Audio/Environment/Wind/wind_light_loop_b
+    MixerGroup: Environment/Ambience/Wind
+    Muffled: 1
+    Outdoor: 0.32
+    IndoorSmall: 0.1
+    IndoorLarge: 0.1
+    Underground: 0
+  - Id: Canopy
+    Clips:
+    - {fileID: 8300000, guid: 056c9a8132e31744bbbcbdca5c3061f5, type: 3}
+    - {fileID: 8300000, guid: cf0df2fdfb7e3784fae6324d6085cef1, type: 3}
+    ClipPaths:
+    - Audio/Environment/Foliage/canopy_rustle_loop_a
+    - Audio/Environment/Foliage/canopy_rustle_loop_b
+    MixerGroup: Environment/Ambience/Outdoor
+    Muffled: 1
+    Outdoor: 0.26
+    IndoorSmall: 0.04
+    IndoorLarge: 0.03
+    Underground: 0
+  - Id: Birds
+    Clips:
+    - {fileID: 8300000, guid: 853ec3bea5203214c80e564b3fa1ee34, type: 3}
+    - {fileID: 8300000, guid: acc7d4d2948c24c43a95623c21ccce44, type: 3}
+    ClipPaths:
+    - Audio/Environment/Wildlife/birds_sparse_loop_a
+    - Audio/Environment/Wildlife/birds_sparse_loop_b
+    MixerGroup: Environment/Ambience/Wildlife
+    Muffled: 1
+    Outdoor: 0.24
+    IndoorSmall: 0.06
+    IndoorLarge: 0.04
+    Underground: 0
+  - Id: Insects
+    Clips:
+    - {fileID: 8300000, guid: 8f689b9231454504a9786f4f784508d4, type: 3}
+    - {fileID: 8300000, guid: 14a99101283afe94ea3731b629b92c91, type: 3}
+    ClipPaths:
+    - Audio/Environment/Ambience/Forest/insects_day_loop_a
+    - Audio/Environment/Ambience/Forest/insects_day_loop_b
+    MixerGroup: Environment/Ambience/Wildlife
+    Muffled: 1
+    Outdoor: 0.16
+    IndoorSmall: 0.03
+    IndoorLarge: 0
+    Underground: 0
+  - Id: IndustrialHum
+    Clips:
+    - {fileID: 8300000, guid: ac1f45ca04b8e4b45be7a03daeca8844, type: 3}
+    - {fileID: 8300000, guid: ce317942e0e5269488b6882c4653df4a, type: 3}
+    ClipPaths:
+    - Audio/Environment/Ambience/Industrial/industrial_hum_loop_a
+    - Audio/Environment/Ambience/Industrial/industrial_hum_loop_b
+    MixerGroup: Environment/Ambience/Outdoor
+    Muffled: 1
+    Outdoor: 0.06
+    IndoorSmall: 0.04
+    IndoorLarge: 0.18
+    Underground: 0
+  - Id: HouseTone
+    Clips:
+    - {fileID: 8300000, guid: 68ecb8cc6cb3c1946940ba632a15855b, type: 3}
+    ClipPaths:
+    - Audio/Environment/Ambience/Urban/house_roomtone_loop
+    MixerGroup: Environment/Ambience/Indoor
+    Muffled: 0
+    Outdoor: 0
+    IndoorSmall: 0.3
+    IndoorLarge: 0
+    Underground: 0
+  - Id: WarehouseTone
+    Clips:
+    - {fileID: 8300000, guid: 4e738c32e3c14c245a6d96f4a1a89acc, type: 3}
+    ClipPaths:
+    - Audio/Environment/Ambience/Industrial/warehouse_roomtone_loop
+    MixerGroup: Environment/Ambience/Indoor
+    Muffled: 0
+    Outdoor: 0
+    IndoorSmall: 0
+    IndoorLarge: 0.3
+    Underground: 0
+  - Id: BunkerTone
+    Clips:
+    - {fileID: 8300000, guid: 147030c151e933f4e88c6c7630a5446d, type: 3}
+    ClipPaths:
+    - Audio/Environment/Ambience/Underground/bunker_roomtone_loop
+    MixerGroup: Environment/Ambience/Indoor
+    Muffled: 0
+    Outdoor: 0
+    IndoorSmall: 0
+    IndoorLarge: 0
+    Underground: 0.4

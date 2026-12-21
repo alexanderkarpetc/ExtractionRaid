@@ -176,8 +176,8 @@ namespace View.Audio
         {
             EnsurePool();
             TickMusic(session);
-            TickMapAmbience(session?.LevelState?.LevelId == MapIds.TestMapLevelId,
-                session?.RaidState?.PlayerEntity);
+            // AmbiencePresenter plays the raid background; the built-in map wind/birds would double it.
+            TickMapAmbience(false, session?.RaidState?.PlayerEntity);
             if (_lastEffectsGain != AudioPreferences.EffectsGain)
             {
                 _lastEffectsGain = AudioPreferences.EffectsGain;
@@ -1067,10 +1067,13 @@ namespace View.Audio
             _musicSource.playOnAwake = false;
             _musicSource.loop = true;
             _musicSource.spatialBlend = 0f;
+            _musicSource.outputAudioMixerGroup = GameAudioMixer.FindGroup("Music");
             _chargeSource = root.AddComponent<AudioSource>();
             _chargeSource.playOnAwake = false;
             _chargeSource.loop = true;
             _chargeSource.spatialBlend = 0f;
+            var sfxGroup = GameAudioMixer.FindGroup("SFX");
+            _chargeSource.outputAudioMixerGroup = sfxGroup;
             for (int i = 0; i < PoolSize; i++)
             {
                 var go = new GameObject($"Voice_{i:00}");
@@ -1080,6 +1083,7 @@ namespace View.Audio
                 source.spatialBlend = 1f;
                 source.rolloffMode = AudioRolloffMode.Linear;
                 source.dopplerLevel = 0f;
+                source.outputAudioMixerGroup = sfxGroup;
                 var lowPass = go.AddComponent<AudioLowPassFilter>();
                 lowPass.cutoffFrequency = 22000f;
                 _voices.Add(new Voice { GameObject = go, Source = source, LowPass = lowPass });
