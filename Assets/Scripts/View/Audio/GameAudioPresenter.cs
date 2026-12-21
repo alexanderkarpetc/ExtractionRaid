@@ -282,6 +282,10 @@ namespace View.Audio
             float weight = _shotgunImpacts.ImpactGain(hit.Id, surface, out bool scatter);
             if (weight <= 0f) return;
             float gain = surface == "metal" ? Audio.MetalImpact : Audio.HardSurfaceImpact;
+            // The short masonry transients have less sustained energy than the other banks.
+            if (hit.Archetype == PayloadArchetypeKey.Ballistic &&
+                surface is "concrete" or "brick" or "stone" or "surface")
+                gain *= 1.22f;
             PlaySpatial(_clips.WorldImpacts(surface, hit.Archetype, scatter), hit.Position,
                 Volume(0.82f * weight * Random.Range(0.95f, 1.05f), gain), 38f, 0.95f, 1.05f);
         }
@@ -326,6 +330,7 @@ namespace View.Audio
             float ratio = config != null ? config.EvaluateChargeRatio(progress) : progress;
             _chargeSource.pitch = Mathf.Lerp(0.8f, 2.1f, ratio);
             float gain = LaserChargeGain(ratio, age - duration) * Mathf.Clamp01(age / 0.045f);
+            if (pattern == FiringPattern.Scatter) gain *= 1.25f;
             _chargeSource.volume = Volume(gain, ShotLevel(pattern)) * AudioPreferences.EffectsGain;
             if (!_chargeSource.isPlaying) _chargeSource.Play();
         }
@@ -354,6 +359,19 @@ namespace View.Audio
                 Mathf.Lerp(1.12f, 0.94f, chargeRatio), impact * power, fullCharge);
         }
 
+        // Compensate both layers together as the extra discharge fades in above 70%.
+        public static float LocalLaserTrim(FiringPattern pattern, float chargeRatio)
+        {
+            float overlap = pattern switch
+            {
+                FiringPattern.Single => 0.66f,
+                FiringPattern.Auto => 0.52f,
+                FiringPattern.Scatter => 0.35f,
+                _ => 0f
+            };
+            return 1.08f / (1f + overlap * Mathf.InverseLerp(0.7f, 1f, chargeRatio));
+        }
+
         void PlayLaserShot(RaidEvent shot, bool local, Vector3 listener)
         {
             var pattern = shot.DeliveryPattern;
@@ -362,6 +380,7 @@ namespace View.Audio
             var (gain, pitch, power, fullCharge) = LaserShotMix(pattern, shot.Damage);
             var impact = _clips.LaserPower(pattern, fullCharge);
             float level = ShotLevel(pattern);
+            if (local) level *= LocalLaserTrim(pattern, shot.Damage);
             float volume = Volume(gain, level);
             if (local)
             {
@@ -428,6 +447,14 @@ namespace View.Audio
         public static float DistantShotBlend(float distance) =>
             Mathf.InverseLerp(DistantBlendStart, DistantBlendEnd, distance);
 
+        public static float ReloadTrim(FiringPattern pattern, bool laser) => pattern switch
+        {
+            FiringPattern.Single => laser ? 1.58f : 0.88f,
+            FiringPattern.Auto => laser ? 1.12f : 0.8f,
+            FiringPattern.Scatter => laser ? 1f : 1.44f,
+            _ => 1f
+        };
+
         void PlayHandling(RaidEvent action, PlayerEntityState player)
         {
             var weapon = player?.EquippedWeapon;
@@ -449,21 +476,24 @@ namespace View.Audio
             switch (action.Type)
             {
                 case RaidEventType.WeaponDryFired:
+                    // Laser weapons share the same empty-cell clip across three mixer levels.
+                    float dryGain = laser ? (pattern == FiringPattern.Auto ? 0.82f : 1.42f)
+                        : (pattern == FiringPattern.Auto ? 0.64f : 0.75f);
                     PlaySpatial(laser ? _clips.LaserEmpty : clips.DryFire, player.Position,
-                        Volume(pattern == FiringPattern.Single ? 0.72f : 0.75f, dry), 18f);
+                        Volume(dryGain, dry), 18f);
                     break;
                 case RaidEventType.WeaponReloadStarted:
                     StopReload();
                     _reloadVoice = PlaySpatial(laser ? _clips.LaserReload(pattern) : clips.Reload,
-                        player.Position, Volume(0.85f, reload),
+                        player.Position, Volume(0.85f * ReloadTrim(pattern, laser), reload),
                         22f, 1f, 1f, duration: action.ReloadDuration);
                     break;
                 case RaidEventType.WeaponUnequipStarted:
                     StopReload();
-                    PlaySpatial(clips.Holster, player.Position, Volume(0.65f, holster), 18f);
+                    PlaySpatial(clips.Holster, player.Position, Volume(0.75f, holster), 18f);
                     break;
                 case RaidEventType.WeaponEquipStarted:
-                    PlaySpatial(clips.Unholster, player.Position, Volume(0.65f, draw), 18f);
+                    PlaySpatial(clips.Unholster, player.Position, Volume(0.75f, draw), 18f);
                     break;
             }
         }

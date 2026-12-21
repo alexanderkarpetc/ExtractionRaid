@@ -120,6 +120,31 @@ namespace Tests.EditMode
             Assert.AreEqual(duration, clipLength / pitch, 0.001f);
         }
 
+        [TestCase(State.FiringPattern.Single)]
+        [TestCase(State.FiringPattern.Auto)]
+        [TestCase(State.FiringPattern.Scatter)]
+        public void LaserTrimLeavesChargeAudibleWithoutStackingFullGain(State.FiringPattern pattern)
+        {
+            float light = GameAudioPresenter.LocalLaserTrim(pattern, 0.2f);
+            float full = GameAudioPresenter.LocalLaserTrim(pattern, 1f);
+            Assert.AreEqual(light, GameAudioPresenter.LocalLaserTrim(pattern, 0.7f));
+            Assert.Less(full, GameAudioPresenter.LocalLaserTrim(pattern, 0.85f));
+            Assert.AreEqual(full, GameAudioPresenter.LocalLaserTrim(pattern, 1.1f));
+            var tap = GameAudioPresenter.LaserShotMix(pattern, 0.2f);
+            var charged = GameAudioPresenter.LaserShotMix(pattern, 1f);
+            Assert.Greater(charged.Gain * full, tap.Gain * light);
+            Assert.Less((charged.Gain + charged.Power) * full, 3.1f);
+        }
+
+        [TestCase(State.FiringPattern.Single, 0.88f, 1.58f)]
+        [TestCase(State.FiringPattern.Auto, 0.8f, 1.12f)]
+        [TestCase(State.FiringPattern.Scatter, 1.44f, 1f)]
+        public void ReloadTrimMatchesClipFamily(State.FiringPattern pattern, float ballistic, float laser)
+        {
+            Assert.AreEqual(ballistic, GameAudioPresenter.ReloadTrim(pattern, false));
+            Assert.AreEqual(laser, GameAudioPresenter.ReloadTrim(pattern, true));
+        }
+
         [TestCase(0f, 0.68f, 1.12f, 0f)]
         [TestCase(0.5f, 0.93f, 1.03f, 0f)]
         [TestCase(0.7f, 1.03f, 0.994f, 0f)]

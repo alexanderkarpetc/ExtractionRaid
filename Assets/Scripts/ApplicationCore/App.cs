@@ -79,6 +79,8 @@ namespace ApplicationCore
         readonly HudDamagePresenter _hudDamagePresenter;
         readonly GameAudioPresenter _gameAudioPresenter;
         readonly AmbiencePresenter _ambiencePresenter;
+        readonly AmbientEmitterPresenter _ambientEmitterPresenter;
+        readonly RandomAmbiencePresenter _randomAmbiencePresenter;
         readonly AudioListenerPresenter _audioListenerPresenter;
 
         App()
@@ -103,6 +105,8 @@ namespace ApplicationCore
             _gameAudioPresenter = new GameAudioPresenter();
             var ambienceConfig = AmbienceConfig.LoadOrDefault();
             _ambiencePresenter = new AmbiencePresenter(ambienceConfig);
+            _ambientEmitterPresenter = new AmbientEmitterPresenter(AmbientEmitterConfig.LoadOrDefault());
+            _randomAmbiencePresenter = new RandomAmbiencePresenter(RandomAmbienceConfig.LoadOrDefault(), () => _ambiencePresenter.CurrentType);
             _audioListenerPresenter = new AudioListenerPresenter(ambienceConfig);
             _casingEjectorPresenter = new CasingEjectorPresenter(_gameAudioPresenter.PlayRifleCasing);
             _magazineDropPresenter = new MagazineDropPresenter();
@@ -297,6 +301,8 @@ namespace ApplicationCore
             _hudDamagePresenter.Dispose();
             _gameAudioPresenter.Dispose();
             _ambiencePresenter.Dispose();
+            _ambientEmitterPresenter.Dispose();
+            _randomAmbiencePresenter.Dispose();
             _audioListenerPresenter.Dispose();
         }
 
@@ -397,6 +403,8 @@ namespace ApplicationCore
             {
                 _audioListenerPresenter.LateTick(RaidSession);
                 _ambiencePresenter.LateTick(RaidSession);
+                _ambientEmitterPresenter.LateTick(RaidSession);
+                _randomAmbiencePresenter.LateTick(RaidSession);
             }
             Arena?.FlushEvents();
             RaidSession?.ClearEvents();

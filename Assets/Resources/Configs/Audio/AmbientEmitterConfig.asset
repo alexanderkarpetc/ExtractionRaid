@@ -1,0 +1,113 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 985ebed7ae006bd4884672083f0f14a6, type: 3}
+  m_Name: AmbientEmitterConfig
+  m_EditorClassIdentifier: Game::View.Audio.Ambience.AmbientEmitterConfig
+  Master: 1
+  MixerGroup: Environment/Emitters
+  MaxVoices: 8
+  SelectIntervalSeconds: 0.2
+  FadeSeconds: 0.6
+  KeepDistanceFactor: 1.1
+  RescanSeconds: 0
+  Rolloff: 1
+  Rules:
+  - Id: Campfire
+    Clips:
+    - {fileID: 8300000, guid: 9077d9919fc56f74f97ad64055a310fd, type: 3}
+    ClipPaths:
+    - Audio/Environment/Emitters/campfire_loop
+    NamePrefixes:
+    - FX_Fire_01
+    ExcludeNameContains: []
+    ComponentTypeNames: []
+    Volume: 0.55
+    MinDistance: 1.5
+    MaxDistance: 14
+    PitchMin: 0.97
+    PitchMax: 1.03
+    Enabled: 1
+  - Id: Radio
+    Clips:
+    - {fileID: 8300000, guid: 3e46e029eb032f341bce0b145c478552, type: 3}
+    ClipPaths:
+    - Audio/Environment/Emitters/radio_static_loop
+    NamePrefixes:
+    - ER_PortableRadio_A
+    ExcludeNameContains: []
+    ComponentTypeNames: []
+    Volume: 0.2
+    MinDistance: 1
+    MaxDistance: 5
+    PitchMin: 0.97
+    PitchMax: 1.03
+    Enabled: 1
+  - Id: AirConditioner
+    Clips:
+    - {fileID: 8300000, guid: 87aa065ffd8c1684285998d6caadac3e, type: 3}
+    ClipPaths:
+    - Audio/Environment/Emitters/ac_compressor_loop
+    NamePrefixes:
+    - ER_AirConditioner_Outdoor_A
+    ExcludeNameContains: []
+    ComponentTypeNames: []
+    Volume: 0.45
+    MinDistance: 1.5
+    MaxDistance: 13
+    PitchMin: 0.97
+    PitchMax: 1.03
+    Enabled: 1
+  - Id: Vending
+    Clips:
+    - {fileID: 8300000, guid: b4ff864f4238d5448a954ac5a45a3609, type: 3}
+    ClipPaths:
+    - Audio/Environment/Emitters/vending_hum_loop
+    NamePrefixes:
+    - ER_VendingMachine_A
+    - ER_DrinkVendingMachine_A
+    ExcludeNameContains:
+    - Broken
+    ComponentTypeNames: []
+    Volume: 0.35
+    MinDistance: 1
+    MaxDistance: 8
+    PitchMin: 0.97
+    PitchMax: 1.03
+    Enabled: 1
+  - Id: Fluorescent
+    Clips:
+    - {fileID: 8300000, guid: 7fa21706aec180e4a94b61d37aa27da0, type: 3}
+    ClipPaths:
+    - Audio/Environment/Emitters/fluorescent_hum_loop
+    NamePrefixes: []
+    ExcludeNameContains: []
+    ComponentTypeNames: []
+    Volume: 0.25
+    MinDistance: 0.8
+    MaxDistance: 6
+    PitchMin: 0.97
+    PitchMax: 1.03
+    Enabled: 1
+  - Id: PipeWater
+    Clips:
+    - {fileID: 8300000, guid: 639217235571f5944bd1f9d521f104f6, type: 3}
+    ClipPaths:
+    - Audio/Environment/Emitters/pipe_water_loop
+    NamePrefixes: []
+    ExcludeNameContains: []
+    ComponentTypeNames: []
+    Volume: 0.3
+    MinDistance: 1
+    MaxDistance: 8
+    PitchMin: 0.97
+    PitchMax: 1.03
+    Enabled: 1
