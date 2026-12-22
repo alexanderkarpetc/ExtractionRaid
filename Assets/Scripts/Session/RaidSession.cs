@@ -766,6 +766,15 @@ namespace Session
 
             Arena?.BeginTick();
 
+            // Armor may have been changed in the inventory since the last tick.
+            // Stowing here, not on the breaking hit, keeps the armor in place for the break effects.
+            if (RaidState.PlayerEntity != null)
+            {
+                EquipmentSystem.StowBrokenArmor(App.Instance.Player.Inventory);
+                EquipmentSystem.SyncArmorFromInventory(
+                    RaidState, RaidState.PlayerEntity.Id, App.Instance.Player.Inventory);
+            }
+
             // ADS state + blend (before Movement so speed is affected this frame)
             {
                 var player = RaidState.PlayerEntity;
@@ -837,6 +846,9 @@ namespace Session
             DamageSystem.Tick(RaidState, _hitInbox, in context);
             _hitInbox.Clear();
             Arena?.ApplyInboundHits(in context);
+            if (RaidState.PlayerEntity != null)
+                EquipmentSystem.WriteBackDurability(
+                    RaidState, RaidState.PlayerEntity.Id, App.Instance.Player.Inventory);
             ProcessCollisions(in context);
             _collisionInbox.Clear();
             ProcessDamageAlerts();

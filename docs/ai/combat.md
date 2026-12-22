@@ -14,8 +14,9 @@ code/config and are intentionally not mirrored here.
 - Protection and durability are continuous values, not discrete armor classes.
 - Body armor may absorb part of a hit; it does not create a separate “blocked” state.
 - A helmet may ricochet a hit, producing no HP damage while still consuming durability.
-- At zero durability armor becomes ineffective and its equipped visual is hidden/detached; the item
-  remains in state/inventory at zero durability. Helmets receive a physical fly-off effect.
+- At zero durability armor becomes ineffective and its equipped visual is hidden/detached; the
+  player's item then moves to the backpack, or stays equipped while there is no room. Helmets receive
+  a physical fly-off effect.
 - Looted armor preserves current/max durability through inventory and save flows.
 - Armor weight affects movement through the resolved gameplay configuration.
 - The resolved hit records the values and flags presenters need, so feedback never recomputes combat.
@@ -51,8 +52,9 @@ Extraction snapshots the totals before teardown. Death retains the stopped raid.
 - Damage events carry values needed by presenters; view code does not recompute gameplay outcomes.
 - Weapon-fire events identify the shooter; player-only recoil, camera and crosshair feedback must
   filter by that ID, while spatial audio and world effects may consume every shot.
-- Inventory durability is written back when equipment changes or the raid persists.
-- Equipment sync rebuilds raid armor from item durability and writes runtime wear back before swap.
+- Each tick the player's raid armor is synced from the equipped items before movement and combat, and
+  wear is written back to those items right after damage resolves. Swaps, extraction and saves then
+  need no extra write-back. Nothing else may change the player's armor wear between ticks.
 
 ## Impact and armor FX
 
