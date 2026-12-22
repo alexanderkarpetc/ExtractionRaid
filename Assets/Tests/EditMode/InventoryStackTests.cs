@@ -48,6 +48,81 @@ namespace Tests.EditMode
         }
     }
 
+    public class InventoryAutoStackTests
+    {
+        readonly InventorySlotRef _first = InventorySlotRef.BackpackSlot(0);
+        InventoryState _bag;
+
+        [SetUp]
+        public void Setup()
+        {
+            _bag = new InventoryState();
+            _bag.Backpack[3] = Make("Bandage", 2);
+        }
+
+        ItemState Make(string id, int count = 1) =>
+            ItemState.Create(EditModeTestsUtils.NewAllocator()(), id, count);
+
+        [Test]
+        public void TakeFillsPartialStackThenUsesPreferredSlot()
+        {
+            var loot = new InventoryState();
+            loot.Backpack[0] = Make("Bandage", 3);
+            Assert.IsTrue(LootSystem.TryTake(loot, _first, _bag, 7));
+            Assert.IsNull(loot.Backpack[0]);
+            Assert.AreEqual(3, _bag.Backpack[3].StackCount);
+            Assert.AreEqual(2, _bag.Backpack[7].StackCount);
+        }
+
+        [Test]
+        public void FullBackpackLeavesRemainderInSource()
+        {
+            for (int i = 0; i < _bag.Backpack.Length; i++) _bag.Backpack[i] ??= Make("Medkit");
+            var loot = new InventoryState();
+            loot.Backpack[0] = Make("Bandage", 3);
+            Assert.IsTrue(LootSystem.TryTake(loot, _first, _bag));
+            Assert.AreEqual(3, _bag.Backpack[3].StackCount);
+            Assert.AreEqual(2, loot.Backpack[0].StackCount);
+            Assert.IsFalse(LootSystem.TryTake(loot, _first, _bag));
+        }
+
+        [Test]
+        public void PartlyUsedMedkitsNeverStack()
+        {
+            _bag.Backpack[0] = Make("Medkit");
+            var used = Make("Medkit");
+            used.Resource = 70;
+            var loot = new InventoryState();
+            loot.Backpack[0] = used;
+            Assert.IsTrue(LootSystem.TryTake(loot, _first, _bag));
+            Assert.AreSame(used, _bag.Backpack[1]);
+            Assert.AreEqual(70, used.Resource);
+            Assert.AreEqual(1, _bag.Backpack[0].StackCount);
+        }
+
+        [Test]
+        public void StashWithdrawalStacks()
+        {
+            var stash = new System.Collections.Generic.List<ItemState> { Make("Bandage") };
+            Assert.IsTrue(StashSystem.TryTake(stash, 0, _bag));
+            Assert.AreEqual(0, stash.Count);
+            Assert.AreEqual(3, _bag.Backpack[3].StackCount);
+        }
+
+        [Test]
+        public void FloorPickupStacksAndLeavesOverflowOnGround()
+        {
+            for (int i = 0; i < _bag.Backpack.Length; i++) _bag.Backpack[i] ??= Make("Medkit");
+            var state = RaidState.Create(EditModeTestsUtils.NewAllocator());
+            var ground = GroundItemState.Create(state.AllocateEId(), "Bandage", UnityEngine.Vector3.zero, 3);
+            state.GroundItems.Add(ground);
+            Assert.IsTrue(InventorySystem.TryPickUp(state, _bag, ground.Id, new Fakes.FakeRaidEvents()));
+            Assert.AreEqual(3, _bag.Backpack[3].StackCount);
+            Assert.AreEqual(2, ground.StackCount);
+            CollectionAssert.Contains(state.GroundItems, ground);
+        }
+    }
+
     public class InventoryCraftRefreshTests
     {
         [Test]

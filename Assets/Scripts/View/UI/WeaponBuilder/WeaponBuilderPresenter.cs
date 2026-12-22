@@ -243,6 +243,7 @@ namespace View.UI.WeaponBuilder
             // 2× MagazineSize is enough for one full reload + a partial. Silent if
             // there's no inventory room — Build itself does not fail.
             GrantAmmoReserve(payloadDef.AmmoType, stats.MagazineSize * 2);
+            _inventory.Version++;
 
             if (ApplicationCore.App.IsInitialized)
             {

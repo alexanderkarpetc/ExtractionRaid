@@ -26,6 +26,21 @@ namespace Systems
             return true;
         }
 
+        /// <summary>Tops up partial stacks of the same item, lowest slot first. The rest stays in source.</summary>
+        internal static bool FillStacks(ItemState source, InventoryState bag)
+        {
+            bool moved = false;
+            for (int i = 0; i < bag.Backpack.Length && source.StackCount > 0; i++)
+                if (SameStackType(source, bag.Backpack[i]) && MergeStacks(source, bag.Backpack[i]))
+                    moved = true;
+            if (moved) bag.Version++;
+            return moved;
+        }
+
+        internal static int FreeSlot(InventoryState bag, int preferred) =>
+            (uint)preferred < bag.Backpack.Length && bag.Backpack[preferred] == null
+                ? preferred : bag.FindFreeBackpackSlot();
+
         internal static bool MergeInventorySlots(InventoryState from, InventorySlotRef src,
             InventoryState to, InventorySlotRef dst)
         {
@@ -150,8 +165,14 @@ namespace Systems
             return TrySplitToBackpack(inventory.Backpack[index], inventory, amount, inventory, -1, allocate);
         }
 
-        public static bool TryPickUp(RaidState state, EId groundItemId, IRaidEvents events)
+        public static bool TryPickUp(RaidState state, EId groundItemId, IRaidEvents events) =>
+            TryPickUp(state, App.Instance.Player.Inventory, groundItemId, events);
+
+        /// <summary>Fills matching stacks first; the rest goes to preferredSlot if empty, else a free slot.</summary>
+        public static bool TryPickUp(RaidState state, InventoryState inventory, EId groundItemId,
+            IRaidEvents events, int preferredSlot = -1)
         {
+            if (state == null || inventory == null) return false;
 
             GroundItemState groundItem = null;
             int groundIndex = -1;
@@ -168,13 +189,17 @@ namespace Systems
 
             var def = ItemDefinition.Get(groundItem.DefinitionId);
             int pickupCount = groundItem.StackCount;
-            var inventory = App.Instance.Player.Inventory;
 
             // Stackable item: merge into existing stacks, then overflow to free slots
             if (def != null && def.IsStackable && pickupCount > 0)
             {
-                int added = AddToBackpack(inventory, groundItem.DefinitionId, pickupCount, state.AllocateEId);
+                int added = AddToBackpack(inventory, groundItem.DefinitionId, pickupCount, state.AllocateEId, preferredSlot);
                 if (added <= 0) return false; // nothing picked up
+                if (added < pickupCount)
+                {
+                    groundItem.StackCount -= added; // backpack full: the rest stays on the ground
+                    return true;
+                }
 
                 state.GroundItems.RemoveAt(groundIndex);
                 events.GroundItemDespawned(groundItemId);
@@ -182,7 +207,7 @@ namespace Systems
             }
 
             // Non-stackable: original behavior
-            int free = inventory.FindFreeBackpackSlot();
+            int free = FreeSlot(inventory, preferredSlot);
             if (free < 0) return false;
 
             // Preserve WeaponConfiguration when picking up a weapon from ground.
@@ -206,7 +231,8 @@ namespace Systems
         /// backpack fills up). Bumps <see cref="InventoryState.Version"/> when
         /// anything changed.
         /// </summary>
-        public static int AddToBackpack(InventoryState inventory, string defId, int count, System.Func<EId> allocateId)
+        public static int AddToBackpack(InventoryState inventory, string defId, int count, System.Func<EId> allocateId,
+            int preferredSlot = -1)
         {
             if (inventory == null || count <= 0) return 0;
             var def = ItemDefinition.Get(defId);
@@ -233,7 +259,7 @@ namespace Systems
             // Phase 2: overflow into free slots, one full stack at a time.
             while (remaining > 0)
             {
-                int freeSlot = inventory.FindFreeBackpackSlot();
+                int freeSlot = FreeSlot(inventory, preferredSlot);
                 if (freeSlot < 0) break;
                 int add = remaining < maxStack ? remaining : maxStack;
                 inventory.Backpack[freeSlot] = ItemState.Create(allocateId(), defId, add);
@@ -392,6 +418,7 @@ namespace Systems
                 if (inventory.Backpack[i]?.DefinitionId == "Grenade")
                 {
                     inventory.Backpack[i] = null;
+                    inventory.Version++;
                     return true;
                 }
             }

@@ -41,6 +41,7 @@ namespace Systems
                 if (item.StackCount <= 0)
                     inventory.Backpack[i] = null;
             }
+            if (remaining < amount) inventory.Version++;
             return amount - remaining;
         }
 

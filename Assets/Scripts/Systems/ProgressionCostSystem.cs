@@ -114,6 +114,7 @@ namespace Systems
                 if (Matches(inv.Backpack[i], entry))
                 {
                     inv.Backpack[i] = null;
+                    inv.Version++;
                     remaining--;
                 }
         }

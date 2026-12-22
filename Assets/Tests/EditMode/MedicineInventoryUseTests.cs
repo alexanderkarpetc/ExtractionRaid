@@ -65,6 +65,31 @@ namespace Tests.EditMode
         }
 
         [Test]
+        public void Medkit_HealingTick_BumpsInventoryVersion()
+        {
+            EditModeTestsUtils.EnsureAppForTests();
+            try
+            {
+                var inventory = ApplicationCore.App.Instance.Player.Inventory;
+                var medkit = ItemState.Create(_state.AllocateEId(), "Medkit");
+                inventory.Backpack[0] = medkit;
+                MedkitSystem.TryStartFromInventory(_state, inventory, 0, _events);
+                _state.PlayerEntity.MedkitHealingActive = true;
+                int charge = medkit.CurrentResource;
+                int before = inventory.Version;
+
+                MedkitSystem.Tick(_state, TestContextFactory.Create(events: _events, deltaTime: 0.2f));
+
+                Assert.Less(medkit.CurrentResource, charge);
+                Assert.Greater(inventory.Version, before);
+            }
+            finally
+            {
+                EditModeTestsUtils.ResetApp();
+            }
+        }
+
+        [Test]
         public void Bandage_TryStartFromInventory_UsesBackpackSlot()
         {
             _inventory.Backpack[2] = ItemState.Create(_state.AllocateEId(), "Bandage", 2);

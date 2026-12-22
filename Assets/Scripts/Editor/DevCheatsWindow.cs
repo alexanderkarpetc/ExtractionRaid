@@ -660,6 +660,7 @@ namespace Editor
             var config = preset.BuildConfiguration();
             var eid = session.RaidState.AllocateEId();
             inventory.Backpack[slot] = State.ItemState.CreateWeapon(eid, preset.WeaponDefinitionId, config);
+            inventory.Version++;
             Debug.Log($"[DevCheats] Gave weapon preset '{preset.PresetName}' → backpack slot {slot}.");
         }
 
@@ -839,6 +840,7 @@ namespace Editor
 
                     var eid = session.RaidState.AllocateEId();
                     inventory.Backpack[slot] = State.ItemState.CreateWeapon(eid, "Weapon", config);
+                    inventory.Version++;
                     spawned++;
                 }
             }
@@ -866,6 +868,7 @@ namespace Editor
 
             var id = session.RaidState.AllocateEId();
             inventory.Backpack[freeSlot] = State.ItemState.Create(id, moduleDefinitionId);
+            inventory.Version++;
             Debug.Log($"[DevCheats] Spawned {moduleDefinitionId} у backpack slot {freeSlot}.");
         }
 

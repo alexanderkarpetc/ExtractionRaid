@@ -443,6 +443,29 @@ namespace Systems
             return false;
         }
 
+        /// <summary>
+        /// Takes an item into the backpack: fills matching stacks first, the rest goes to
+        /// preferredSlot if empty, else a free slot. What does not fit stays in the source.
+        /// </summary>
+        public static bool TryTake(InventoryState from, InventorySlotRef fromSlot,
+            InventoryState bag, int preferredSlot = -1)
+        {
+            var item = from?.GetSlot(fromSlot);
+            if (item == null || bag == null || from == bag) return false;
+
+            bool moved = InventorySystem.FillStacks(item, bag);
+            if (item.StackCount <= 0)
+            {
+                from.SetSlot(fromSlot, null);
+                return true;
+            }
+            if (moved) from.Version++;
+
+            int free = InventorySystem.FreeSlot(bag, preferredSlot);
+            if (free < 0) return moved;
+            return TryTransfer(from, fromSlot, bag, InventorySlotRef.BackpackSlot(free)) || moved;
+        }
+
         public static bool TryTransfer(InventoryState from, InventorySlotRef fromSlot,
             InventoryState to, InventorySlotRef toSlot)
         {

@@ -575,6 +575,7 @@ namespace Systems
                     remaining -= count;
                 }
             }
+            inventory.Version++;
         }
 
         /// <summary>

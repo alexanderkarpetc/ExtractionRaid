@@ -16,10 +16,12 @@ namespace View.Audio.Ambience
         readonly InteriorZoneConfig _config;
         readonly List<GameObject> _roots = new();
         readonly List<Renderer> _renderers = new();
+        readonly Dictionary<(Transform Parent, int Rule), List<Transform>> _groups = new();
         readonly Vector3[] _corners = new Vector3[8];
 
         GameObject _root;
         int _sceneSignature;
+        int _small, _large, _underground;
 
         public InteriorZonePresenter(InteriorZoneConfig config) => _config = config;
 
@@ -40,7 +42,8 @@ namespace View.Audio.Ambience
             _root = new GameObject("[InteriorZones]");
             Object.DontDestroyOnLoad(_root);
             ZoneCount = 0;
-            int small = 0, large = 0;
+            _small = _large = _underground = 0;
+            _groups.Clear();
 
             for (int s = 0; s < SceneManager.sceneCount; s++)
             {
@@ -48,75 +51,128 @@ namespace View.Audio.Ambience
                 if (!scene.isLoaded) continue;
                 _roots.Clear();
                 scene.GetRootGameObjects(_roots);
-                foreach (var go in _roots) Walk(go.transform, ref small, ref large);
+                foreach (var go in _roots) Walk(go.transform);
             }
 
+            foreach (var group in _groups)
+            {
+                var pieces = group.Value;
+                var anchor = group.Key.Parent != null ? group.Key.Parent : pieces[0];
+                TryCreate(anchor, pieces, _config.Rules[group.Key.Rule], $"Interior_{anchor.name}_{_config.Rules[group.Key.Rule].Id}");
+            }
+            _groups.Clear();
+
+            if (_config.UseRoofViewRooms) AddRoofViewRooms();
+
             if (_config.LogSummary)
-                Debug.Log($"[InteriorZones] {ZoneCount} building zones (small {small}, large {large}).");
+                Debug.Log($"[InteriorZones] {ZoneCount} building zones (small {_small}, large {_large}, underground {_underground}).");
         }
 
-        void Walk(Transform t, ref int small, ref int large)
+        void Walk(Transform t)
         {
             if (!t.gameObject.activeInHierarchy) return;
-            int rule = InteriorZoneMath.MatchRule(t.name, _config.Rules, _config.ExcludeNameContains);
-            if (rule >= 0)
+            int ruleIndex = InteriorZoneMath.MatchRule(t.name, _config.Rules, _config.ExcludeNameContains);
+            if (ruleIndex >= 0)
             {
-                // One zone per building: its children (glass, doors, interior props) are not walked.
-                if (TryCreate(t, _config.Rules[rule]))
+                var rule = _config.Rules[ruleIndex];
+                if (rule.GroupByParent)
                 {
-                    if (_config.Rules[rule].Type == AcousticZoneType.IndoorLarge) large++;
-                    else small++;
+                    // Modular pieces (floor tiles) are merged per parent after the walk.
+                    var key = (t.parent, ruleIndex);
+                    if (!_groups.TryGetValue(key, out var list)) _groups[key] = list = new List<Transform>();
+                    list.Add(t);
+                }
+                else
+                {
+                    // One zone per building: its children (glass, doors, interior props) are not walked.
+                    _single[0] = t;
+                    TryCreate(t, _single, rule, $"Interior_{t.name}");
                 }
                 return;
             }
-            for (int i = 0; i < t.childCount; i++) Walk(t.GetChild(i), ref small, ref large);
+            for (int i = 0; i < t.childCount; i++) Walk(t.GetChild(i));
         }
 
-        bool TryCreate(Transform building, InteriorZoneConfig.Rule rule)
+        readonly Transform[] _single = new Transform[1];
+
+        void TryCreate(Transform frameSource, IReadOnlyList<Transform> pieces, InteriorZoneConfig.Rule rule, string name)
         {
-            // Measure in the building's frame without scale, so the zone box is a clean oriented box.
-            var frame = Matrix4x4.TRS(building.position, building.rotation, Vector3.one);
+            // Measure in the frame's space without scale, so the zone box is a clean oriented box.
+            var frame = Matrix4x4.TRS(frameSource.position, frameSource.rotation, Vector3.one);
             var toFrame = frame.inverse;
             bool any = false;
             var bounds = new Bounds();
 
-            _renderers.Clear();
-            building.GetComponentsInChildren(false, _renderers);
-            foreach (var r in _renderers)
+            foreach (var piece in pieces)
             {
-                if (r == null || !r.enabled || r is ParticleSystemRenderer) continue;
-                if (r.transform != building && InteriorZoneMath.ContainsAny(r.name, _config.IgnoreMeshNameContains)) continue;
+                _renderers.Clear();
+                piece.GetComponentsInChildren(false, _renderers);
+                foreach (var r in _renderers)
+                {
+                    if (r == null || !r.enabled || r is ParticleSystemRenderer) continue;
+                    if (r.transform != piece && InteriorZoneMath.ContainsAny(r.name, _config.IgnoreMeshNameContains)) continue;
 
-                // Static batching replaces sharedMesh with a combined mesh; then fall back to world bounds.
-                if (r.TryGetComponent(out MeshFilter mf) && mf.sharedMesh != null &&
-                    !mf.sharedMesh.name.StartsWith("Combined Mesh"))
-                {
-                    var m = toFrame * r.transform.localToWorldMatrix;
-                    FillCorners(mf.sharedMesh.bounds);
-                    for (int i = 0; i < 8; i++) Encapsulate(ref bounds, ref any, m.MultiplyPoint3x4(_corners[i]));
-                }
-                else
-                {
-                    FillCorners(r.bounds);
-                    for (int i = 0; i < 8; i++) Encapsulate(ref bounds, ref any, toFrame.MultiplyPoint3x4(_corners[i]));
+                    // Static batching replaces sharedMesh with a combined mesh; then fall back to world bounds.
+                    if (r.TryGetComponent(out MeshFilter mf) && mf.sharedMesh != null &&
+                        !mf.sharedMesh.name.StartsWith("Combined Mesh"))
+                    {
+                        var m = toFrame * r.transform.localToWorldMatrix;
+                        FillCorners(mf.sharedMesh.bounds);
+                        for (int i = 0; i < 8; i++) Encapsulate(ref bounds, ref any, m.MultiplyPoint3x4(_corners[i]));
+                    }
+                    else
+                    {
+                        FillCorners(r.bounds);
+                        for (int i = 0; i < 8; i++) Encapsulate(ref bounds, ref any, toFrame.MultiplyPoint3x4(_corners[i]));
+                    }
                 }
             }
-            if (!any) return false;
+            if (!any) return;
 
-            if (!InteriorZoneMath.TryMakeZone(bounds, _config.InsetMeters, _config.MinSideMeters, _config.MaxSideMeters,
-                    _config.MaxHeightMeters, _config.FloorPadMeters, out var center, out var size)) return false;
+            float inset = rule.InsetOverride >= 0f ? rule.InsetOverride : _config.InsetMeters;
+            if (!InteriorZoneMath.TryMakeZone(bounds, inset, _config.MinSideMeters, _config.MaxSideMeters,
+                    _config.MaxHeightMeters, _config.FloorPadMeters, out var center, out var size, rule.MinHeightMeters)) return;
 
-            var go = new GameObject($"Interior_{building.name}");
+            var go = new GameObject(name);
             go.transform.SetParent(_root.transform, false);
-            go.transform.SetPositionAndRotation(building.position, building.rotation);
+            go.transform.SetPositionAndRotation(frameSource.position, frameSource.rotation);
+            AddZone(go, rule.Type, rule.Priority, center, size);
+        }
+
+        /// <summary>
+        /// Rooms already authored for roof fading (<see cref="BunkerRoofView"/> local zones) are exact interiors;
+        /// they become zones with the same transform, so containment matches the roof fade.
+        /// </summary>
+        void AddRoofViewRooms()
+        {
+            foreach (var view in Object.FindObjectsByType<BunkerRoofView>(FindObjectsSortMode.None))
+            {
+                var rooms = view.LocalZones;
+                if (rooms == null) continue;
+                var t = view.transform;
+                for (int i = 0; i < rooms.Length; i++)
+                {
+                    var go = new GameObject($"Room_{view.name}_{i}");
+                    go.transform.SetParent(_root.transform, false);
+                    go.transform.SetPositionAndRotation(t.position, t.rotation);
+                    go.transform.localScale = t.lossyScale;
+                    AddZone(go, _config.RoofViewRoomType, _config.RoofViewRoomPriority, rooms[i].center, rooms[i].size);
+                }
+            }
+        }
+
+        void AddZone(GameObject go, AcousticZoneType type, int priority, Vector3 center, Vector3 size)
+        {
             var zone = go.AddComponent<AmbienceZone>();
-            zone.Type = rule.Type;
+            zone.Type = type;
             zone.Origin = AmbienceZoneOrigin.Generated;
-            zone.Priority = rule.Priority;
+            zone.Priority = priority;
             zone.Center = center;
             zone.Size = size;
             ZoneCount++;
-            return true;
+            if (type == AcousticZoneType.IndoorLarge) _large++;
+            else if (type == AcousticZoneType.Underground) _underground++;
+            else _small++;
         }
 
         void FillCorners(Bounds b)

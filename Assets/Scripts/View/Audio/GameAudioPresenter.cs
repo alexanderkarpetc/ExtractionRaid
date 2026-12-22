@@ -289,7 +289,7 @@ namespace View.Audio
                 surface is "concrete" or "brick" or "stone" or "surface")
                 gain *= 1.22f;
             PlaySpatial(_clips.WorldImpacts(surface, hit.Archetype, scatter), hit.Position,
-                Volume(0.82f * weight * Random.Range(0.95f, 1.05f), gain), 38f, 0.95f, 1.05f);
+                Volume(1.0f * weight * Random.Range(0.95f, 1.05f), gain), 38f, 0.95f, 1.05f);
         }
 
         public static bool RegisterLaserImpact(List<Vector3> positions, Vector3 hit)

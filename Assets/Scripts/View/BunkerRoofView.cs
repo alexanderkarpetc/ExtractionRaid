@@ -10,6 +10,9 @@ namespace View
         [SerializeField, Min(0.01f)] float _fadeSeconds = 0.3f;
         [SerializeField, Min(0f)] float _exitMargin = 0.65f;
 
+        /// <summary>Authored room volumes in this transform's local space (read by audio to mark rooms).</summary>
+        public Bounds[] LocalZones => _localZones;
+
         RaidCameraController _camera;
         MaterialPropertyBlock _block;
         bool _inside;

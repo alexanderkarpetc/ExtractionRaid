@@ -47,7 +47,7 @@ namespace View.Audio.Ambience
         [Range(0.5f, 2f)] public float SprintRustleBoost = 1.35f;
         public Sound BushRustle = new()
         {
-            ClipFolder = R + "Foliage/Bush", VolumeMin = 0.4f, VolumeMax = 0.55f, MaxDistance = 18f,
+            ClipFolder = R + "Foliage/Bush", VolumeMin = 0.19f, VolumeMax = 0.26f, MaxDistance = 18f,
         };
 
         [Header("Tall grass rustle (player only, terrain detail grass)")]
@@ -59,7 +59,7 @@ namespace View.Audio.Ambience
         [Min(0.2f)] public float GrassRustleEveryMeters = 1.1f;
         public Sound GrassRustle = new()
         {
-            ClipFolder = R + "Foliage/Grass", VolumeMin = 0.28f, VolumeMax = 0.4f, MaxDistance = 14f,
+            ClipFolder = R + "Foliage/Grass", VolumeMin = 0.18f, VolumeMax = 0.25f, MaxDistance = 14f,
         };
 
         [Header("Branch snap (player sprinting in forest)")]

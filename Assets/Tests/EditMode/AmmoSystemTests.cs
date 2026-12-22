@@ -102,6 +102,19 @@ namespace Tests.EditMode
             Assert.AreEqual(5, inventory.Backpack[5].StackCount, "Second stack partially consumed");
         }
 
+        [TestCase("Ammo_Rifle", true)]
+        [TestCase("Ammo_EnergyCell", false)]
+        public void ConsumeAmmo_BumpsVersionOnlyWhenAmmoTaken(string ammoType, bool changed)
+        {
+            var inventory = new InventoryState();
+            inventory.Backpack[0] = ItemState.Create(new EId(1), "Ammo_Rifle", 30);
+            int before = inventory.Version;
+
+            AmmoSystem.ConsumeAmmo(inventory, ammoType, 10);
+
+            Assert.AreEqual(changed, inventory.Version != before);
+        }
+
         [Test]
         public void ConsumeAmmo_ZeroAmount_ReturnsZero()
         {

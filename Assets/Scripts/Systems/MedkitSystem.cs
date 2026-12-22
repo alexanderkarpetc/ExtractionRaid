@@ -50,13 +50,13 @@ namespace Systems
 
                 health.CurrentHp = Mathf.Min(health.CurrentHp + actualHeal, health.MaxHp);
                 medkit.Resource = medkit.CurrentResource - drain;
+                inventory.Version++;
                 player.MedkitHealFraction -= drain;
                 context.Events.EntityDamaged(player.Id, health.CurrentHp, health.MaxHp);
 
                 if (medkit.Resource <= 0)
                 {
                     inventory.Backpack[player.ActiveMedkitSlot] = null;
-                    inventory.Version++;
                     player.ActiveMedkitSlot = -1;
                     StopMedkit(state, player, context);
                     return;

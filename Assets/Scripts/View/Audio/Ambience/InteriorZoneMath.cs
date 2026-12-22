@@ -33,7 +33,7 @@ namespace View.Audio.Ambience
         /// or too large to be a building.
         /// </summary>
         public static bool TryMakeZone(Bounds local, float inset, float minSide, float maxSide, float maxHeight,
-            float floorPad, out Vector3 center, out Vector3 size)
+            float floorPad, out Vector3 center, out Vector3 size, float minHeight = 0f)
         {
             center = default;
             size = default;
@@ -41,7 +41,7 @@ namespace View.Audio.Ambience
             if (local.size.x > maxSide || local.size.z > maxSide) return false;
             if (sx < minSide || sz < minSide) return false;
             float bottom = local.min.y - floorPad;
-            float top = Mathf.Min(local.max.y, local.min.y + maxHeight);
+            float top = Mathf.Min(Mathf.Max(local.max.y, local.min.y + minHeight), local.min.y + Mathf.Max(maxHeight, minHeight));
             if (top <= bottom) top = bottom + 1f;
             size = new Vector3(sx, top - bottom, sz);
             center = new Vector3(local.center.x, (top + bottom) * 0.5f, local.center.z);

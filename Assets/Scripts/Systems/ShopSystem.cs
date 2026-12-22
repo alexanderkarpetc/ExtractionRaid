@@ -270,6 +270,32 @@ namespace Systems
         }
 
         /// <summary>
+        /// Buys into matching backpack stacks first, then into preferredSlot or a free slot.
+        /// The whole lot must fit, since it is paid for as one.
+        /// </summary>
+        public static bool TryBuyToBackpack(Player player, LootableContainerState shop,
+            InventorySlotRef shopSlot, int preferredSlot = -1)
+        {
+            if (player == null || shop == null || !shop.IsShop) return false;
+            var inv = player.Inventory;
+            var item = shop.Inventory.GetSlot(shopSlot);
+            if (inv == null || item?.Definition == null) return false;
+            if ((item.Definition.AllowedSlots & ItemSlotType.Backpack) == 0) return false;
+
+            if (inv.FindFreeBackpackSlot() < 0)
+            {
+                int room = 0;
+                foreach (var target in inv.Backpack)
+                    if (InventorySystem.SameStackType(item, target))
+                        room += Mathf.Max(0, target.Definition.MaxStackSize - target.StackCount);
+                if (room < item.StackCount) return false;
+            }
+
+            return player.TryDebit(GetBuyPrice(shop, item))
+                && LootSystem.TryTake(shop.Inventory, shopSlot, inv, preferredSlot);
+        }
+
+        /// <summary>
         /// Player sells an item to the shop. The item is removed from the player's
         /// inventory and the credit value paid out — the shop's own inventory isn't
         /// touched (sold goods evaporate). Lets us ignore "shop full" failure paths

@@ -24,6 +24,9 @@ namespace View.UI.Inventory
         ScrollView _actions;
         InventorySlotElement _selection;
         ItemState _selectedItem;
+        int _selectedStack;
+        int _selectedKey;
+        bool _confirming; // Drop/Split prompt replaces the item stats
         EId _target;
 
         void UpdateActionScrollbar(GeometryChangedEvent evt)
@@ -212,7 +215,13 @@ namespace View.UI.Inventory
                 !ReferenceEquals(_selection.CurrentItem, _selectedItem))) ClearSelection();
             if (_pageVersion == inv.Version) return;
             _pageVersion = inv.Version;
-            ClearSelection();
+            // A draining medkit bumps the version many times a second: keep the item card open.
+            if (_selection != null && _selectedItem.StackCount == _selectedStack &&
+                SelectionKey(_selection, inv) == _selectedKey)
+            {
+                if (!_confirming) _detail.Q<Label>("info").text = ItemStats(_selectedItem);
+            }
+            else ClearSelection();
             RefreshGrid();
             if (_page == "craft") RefreshRecipes(inv);
             else if (_page == "quests") RefreshQuests();
@@ -358,8 +367,24 @@ namespace View.UI.Inventory
             _selection?.RemoveFromClassList("selected");
             _selection = null;
             _selectedItem = null;
+            _confirming = false;
             _detail?.RemoveFromClassList("visible");
             _actions?.Clear();
+        }
+
+        static int SelectionKey(InventorySlotElement slot, InventoryState inv) =>
+            inv != null && slot.Source == InventorySlotElement.SlotSource.Player &&
+            slot.SlotRef.Type == SlotType.Backpack ? FindQuickSlotKey(inv, slot.SlotRef.Index) : -1;
+
+        static string ItemStats(ItemState item)
+        {
+            var def = item.Definition;
+            var stats = $"{def?.Category}   × {item.StackCount}\nValue   {def?.Value * item.StackCount:N0} ¢";
+            if (item.IsResourceItem) stats += $"\nCharge   {item.CurrentResource} / {item.MaxResource}";
+            if (item.HasCustomDurability) stats += $"\nCondition   {item.CurrentDurability:0} / {item.MaxDurability:0}";
+            if (def?.ArmorPoints > 0) stats += $"\nArmor   {def.ArmorPoints:0}";
+            if (def?.HealAmount > 0) stats += $"\nHealing   {def.HealAmount:0}";
+            return stats;
         }
 
         void SelectItem(InventorySlotElement slot)
@@ -372,18 +397,14 @@ namespace View.UI.Inventory
             _settings.RemoveFromClassList("visible");
             _selection = slot;
             _selectedItem = item;
+            _selectedStack = item.StackCount;
+            _selectedKey = SelectionKey(slot, App.Instance?.Player?.Inventory);
             slot.AddToClassList("selected");
             _detail.AddToClassList("visible");
             PositionSidePanel();
             _detail.Q<Label>("itemTitle").text = WeaponDisplayName.For(item, App.Instance?.CoreDefinitions);
             SetPicture(_detail.Q("preview"), item.DefinitionId);
-            var def = item.Definition;
-            var stats = $"{def?.Category}   × {item.StackCount}\nValue   {def?.Value * item.StackCount:N0} ¢";
-            if (item.IsResourceItem) stats += $"\nCharge   {item.CurrentResource} / {item.MaxResource}";
-            if (item.HasCustomDurability) stats += $"\nCondition   {item.CurrentDurability:0} / {item.MaxDurability:0}";
-            if (def?.ArmorPoints > 0) stats += $"\nArmor   {def.ArmorPoints:0}";
-            if (def?.HealAmount > 0) stats += $"\nHealing   {def.HealAmount:0}";
-            _detail.Q<Label>("info").text = stats;
+            _detail.Q<Label>("info").text = ItemStats(item);
             var options = new List<ContextMenuElement.Option>();
             BuildContextOptions(slot, options);
             foreach (var option in options)
@@ -443,6 +464,7 @@ namespace View.UI.Inventory
                 return;
             }
             SelectItem(slot);
+            _confirming = true;
             _actions.Clear();
             _detail.Q<Label>("info").text = $"Drop {item.StackCount} × {item.DisplayName}?";
             var confirm = new Button(() =>
@@ -461,6 +483,7 @@ namespace View.UI.Inventory
             if (slot.CurrentItem != item || item.StackCount < 2) return;
             SelectItem(slot);
             if (_selection != slot) return;
+            _confirming = true;
             _actions.Clear();
             var amount = new SliderInt(1, item.StackCount - 1) { value = item.StackCount / 2, showInputField = true };
             _actions.Add(amount);

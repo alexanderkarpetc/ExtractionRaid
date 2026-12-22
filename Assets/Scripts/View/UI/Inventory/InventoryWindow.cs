@@ -1151,17 +1151,14 @@ namespace View.UI.Inventory
 
         // The Ctx* take-actions report success so the double-click path can tell a completed
         // transfer from a no-op (full backpack, out of range) and skip the refresh.
-        bool CtxPickUpFromLoot(InventorySlotElement slot)
+        bool CtxPickUpFromLoot(InventorySlotElement slot, int preferredSlot = -1)
         {
             var playerInv = App.Instance?.Player?.Inventory;
             var lootable  = ResolveLootable(slot.SourceLootableId);
             if (playerInv == null || lootable == null || !IsLootableInRange(slot.SourceLootableId)) return false;
-            int free = playerInv.FindFreeBackpackSlot();
-            if (free < 0) return false;
-            var dst = InventorySlotRef.BackpackSlot(free);
             return lootable.IsShop
-                ? ShopSystem.TryBuy(App.Instance?.Player, lootable, slot.SlotRef, dst)
-                : LootSystem.TryTransfer(lootable.Inventory, slot.SlotRef, playerInv, dst);
+                ? ShopSystem.TryBuyToBackpack(App.Instance?.Player, lootable, slot.SlotRef, preferredSlot)
+                : LootSystem.TryTake(lootable.Inventory, slot.SlotRef, playerInv, preferredSlot);
         }
 
         void CtxDropFromLoot(InventorySlotElement slot)
@@ -1177,23 +1174,18 @@ namespace View.UI.Inventory
                 session.ConsumeEvents());
         }
 
-        bool CtxPickUpFromFloor(InventorySlotElement slot)
+        bool CtxPickUpFromFloor(InventorySlotElement slot, int preferredSlot = -1)
         {
-            var playerInv = App.Instance?.Player?.Inventory;
-            if (playerInv == null) return false;
-            int free = playerInv.FindFreeBackpackSlot();
-            if (free < 0) return false;
-            return PickUpFloorTo(slot.RightIndex, InventorySlotRef.BackpackSlot(free));
+            if ((uint)slot.RightIndex >= _floorItems.Count) return false;
+            var session = App.Instance?.RaidSession;
+            if (session?.RaidState == null) return false;
+            return InventorySystem.TryPickUp(session.RaidState, App.Instance.Player?.Inventory,
+                _floorItems[slot.RightIndex].Id, session.ConsumeEvents(), preferredSlot);
         }
 
-        bool CtxTakeFromStash(InventorySlotElement slot)
-        {
-            var playerInv = App.Instance?.Player?.Inventory;
-            if (playerInv == null) return false;
-            int free = playerInv.FindFreeBackpackSlot();
-            if (free < 0) return false;
-            return PullFromStash(slot.RightIndex, playerInv, InventorySlotRef.BackpackSlot(free));
-        }
+        bool CtxTakeFromStash(InventorySlotElement slot, int preferredSlot = -1) =>
+            StashSystem.TryTake(App.Instance?.Player?.Stash, slot.RightIndex,
+                App.Instance?.Player?.Inventory, preferredSlot);
 
         void OnSlotPointerMove(InventorySlotElement slot, PointerMoveEvent evt)
         {
@@ -1568,6 +1560,18 @@ namespace View.UI.Inventory
             // Right → Player
             if (tgt.Source == InventorySlotElement.SlotSource.Player)
             {
+                // Dropped on an empty backpack cell: fill matching stacks first, the rest lands here.
+                if (tgt.SlotRef.Type == SlotType.Backpack && playerInv.GetSlot(tgt.SlotRef) == null)
+                    switch (src.Source)
+                    {
+                        case InventorySlotElement.SlotSource.Loot:
+                            return CtxPickUpFromLoot(src, tgt.SlotRef.Index);
+                        case InventorySlotElement.SlotSource.Stash:
+                            return CtxTakeFromStash(src, tgt.SlotRef.Index);
+                        case InventorySlotElement.SlotSource.Floor:
+                            return CtxPickUpFromFloor(src, tgt.SlotRef.Index);
+                    }
+
                 switch (src.Source)
                 {
                     case InventorySlotElement.SlotSource.Loot:

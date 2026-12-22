@@ -122,6 +122,26 @@ namespace Systems
             return true;
         }
 
+        /// <summary>Withdraws into matching backpack stacks first, then into preferredSlot or a free slot.</summary>
+        public static bool TryTake(List<ItemState> stash, int stashIndex,
+            InventoryState bag, int preferredSlot = -1)
+        {
+            if (stash == null || bag == null || (uint)stashIndex >= stash.Count) return false;
+            var item = stash[stashIndex];
+            if (item == null) return false;
+
+            bool moved = InventorySystem.FillStacks(item, bag);
+            if (item.StackCount <= 0)
+            {
+                stash[stashIndex] = null;
+                TrimEnd(stash);
+                return true;
+            }
+            int free = InventorySystem.FreeSlot(bag, preferredSlot);
+            if (free < 0) return moved;
+            return TryWithdraw(stash, stashIndex, bag, InventorySlotRef.BackpackSlot(free)) || moved;
+        }
+
         /// <summary>
         /// Move stash[<paramref name="stashIndex"/>] into the player at
         /// <paramref name="targetSlot"/>. Validates the stash item's

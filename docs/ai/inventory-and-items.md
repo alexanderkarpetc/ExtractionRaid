@@ -37,6 +37,8 @@ equipment/inventory. Ammo drops resolve from the weapon payload caliber, prevent
 
 Ctrl-click transfers half a stack (rounded down) to a free slot on the opposite side,
 or splits locally when only the backpack is open. Ctrl-drag selects the destination.
+Items taken into the backpack from the floor, loot, stash or a shop fill matching stacks
+first; the rest uses the target or first free slot, and whatever does not fit stays put.
 Double-click still transfers the whole stack. Shops do not participate in quick transfers.
 The backpack and stash filters dim unmatched slots independently. Sorting is explicit:
 merge compatible stacks up to their limits, compact by category and follow quick-slot bindings.

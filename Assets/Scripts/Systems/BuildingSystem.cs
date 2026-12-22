@@ -176,6 +176,7 @@ namespace Systems
                     remaining = 0;
                 }
             }
+            if (remaining < amount) inv.Version++;
         }
 
         // Leave drained slots empty to preserve the player’s layout.
