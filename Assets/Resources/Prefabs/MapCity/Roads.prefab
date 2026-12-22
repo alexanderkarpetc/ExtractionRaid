@@ -9505,7 +9505,7 @@ MeshRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 0}
+  - {fileID: 2100000, guid: df23f17dab9b38542ae2e424e24a73da, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -15717,7 +15717,7 @@ PrefabInstance:
     m_Modifications:
     - target: {fileID: 2969340648957765648, guid: a45cb6a8fa9fea14a9e0810f9e5357cf, type: 3}
       propertyPath: m_LocalPosition.x
-      value: -193.02911
+      value: -194.79
       objectReference: {fileID: 0}
     - target: {fileID: 2969340648957765648, guid: a45cb6a8fa9fea14a9e0810f9e5357cf, type: 3}
       propertyPath: m_LocalPosition.y
@@ -15725,7 +15725,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 2969340648957765648, guid: a45cb6a8fa9fea14a9e0810f9e5357cf, type: 3}
       propertyPath: m_LocalPosition.z
-      value: -16.049164
+      value: -16.01
       objectReference: {fileID: 0}
     - target: {fileID: 2969340648957765648, guid: a45cb6a8fa9fea14a9e0810f9e5357cf, type: 3}
       propertyPath: m_LocalRotation.w

@@ -1,0 +1,42 @@
+{
+  "title": "АЗС · евакуаційний пункт",
+  "notes": "Tripo P2 (Nexus-v2.0-20260801). У Blender об’єднано дублікати вершин, перераховано нормалі, згладжено грані з порогом 55°. Без спрощення сітки. У Unity перевірено габарити, UV, нормалі, колайдери, залежності та матеріал EnvironmentPropDither. Ракурс згори 55°. Без Play Mode.",
+  "items": [
+    {
+      "action": "Додано",
+      "prefab": "Assets/Resources/Environment/Prefabs/Architecture/Buildings/ER_EvacFuelKiosk_A.prefab",
+      "source": "kiosk.fbx",
+      "size": "9.350 × 5.303 × 7.404 м",
+      "before": 11858,
+      "after": 11858,
+      "materials": 1,
+      "texture": "Base Color · 4096 × 4096 · sRGB",
+      "colliders": "BoxCollider × 1",
+      "note": "Бюджет 12000 трикутників. Відкриті ребра — 1424. Зачинений кіоск."
+    },
+    {
+      "action": "Додано",
+      "prefab": "Assets/Resources/Environment/Prefabs/Props/Military/ER_EvacTriageTent_A.prefab",
+      "source": "tent.fbx",
+      "size": "4.749 × 4.059 × 5.350 м",
+      "before": 9850,
+      "after": 9850,
+      "materials": 1,
+      "texture": "Base Color · 4096 × 4096 · sRGB",
+      "colliders": "BoxCollider × 5",
+      "note": "Бюджет 10000 трикутників. Відкриті ребра — 818. Двостороння тканина, вільний вхід."
+    },
+    {
+      "action": "Додано",
+      "prefab": "Assets/Resources/Environment/Prefabs/Infrastructure/Utility/ER_EvacFloodlight_A.prefab",
+      "source": "lamp.fbx",
+      "size": "1.110 × 2.850 × 1.338 м",
+      "before": 3748,
+      "after": 3748,
+      "materials": 1,
+      "texture": "Base Color · 4096 × 4096 · sRGB",
+      "colliders": "BoxCollider × 1",
+      "note": "Бюджет 4000 трикутників. Відкриті ребра — 461. Спрощений колайдер стійки."
+    }
+  ]
+}
