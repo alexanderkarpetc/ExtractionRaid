@@ -9,7 +9,7 @@ using Random = UnityEngine.Random;
 namespace View.Audio.Ambience
 {
     /// <summary>
-    /// Stage 8 reactive ambience. Plays only in answer to a real cause: the player moving through a bush,
+    /// Stage 8 reactive ambience. Plays only in answer to a real cause: the player moving through a bush or tall grass,
     /// the player sprinting on a forest floor, an explosion, a bullet hitting masonry. Bots trigger nothing
     /// here and nothing here is heard by AI. Bushes are found by name (no colliders needed); forest floor
     /// is judged from the Tree anchors of the random-ambience config.
@@ -31,18 +31,21 @@ namespace View.Audio.Ambience
         readonly ReactiveAmbienceConfig _config;
         readonly PlanarPointGrid _bushes = new(4f);
         readonly PlanarPointGrid _trees = new(8f);
+        readonly TerrainGrassSampler _grass = new();
         readonly List<Voice> _voices = new();
         readonly List<Pending> _pendingDebris = new();
         readonly List<Transform> _walk = new();
         readonly List<GameObject> _roots = new();
         readonly Dictionary<string, List<Transform>> _anchorScratch = new();
 
-        AudioClip[] _rustleClips, _snapClips, _debrisClips;
-        int _lastRustle = -1, _lastSnap = -1, _lastDebris = -1;
+        AudioClip[] _rustleClips, _snapClips, _debrisClips, _grassClips;
+        int _lastRustle = -1, _lastSnap = -1, _lastDebris = -1, _lastGrass = -1;
         GameObject _root;
         int _sceneSignature;
 
         bool _wasInBush, _hasLastPosition;
+        bool _inGrass, _wasInGrass;
+        float _grassAccumulated, _nextGrassProbeAt;
         Vector3 _lastPosition;
         float _rustleAccumulated, _snapAccumulated;
         float _nextSnapAllowedAt, _nextDebrisHitAllowedAt;
@@ -73,7 +76,7 @@ namespace View.Audio.Ambience
             FlushPendingDebris(now);
         }
 
-        // ---------- player movement: bush rustle, branch snap ----------
+        // ---------- player movement: bush and grass rustle, branch snap ----------
 
         void TickMovement(PlayerEntityState player, float now)
         {
@@ -87,6 +90,7 @@ namespace View.Audio.Ambience
             if (player.IsInMenu || player.IsRolling)
             {
                 _wasInBush = false;
+                _wasInGrass = false;
                 return;
             }
 
@@ -99,6 +103,21 @@ namespace View.Audio.Ambience
                 Play(_config.BushRustle, _rustleClips, ref _lastRustle, position, now, boost);
             }
             _wasInBush = inBush;
+
+            // Tall grass: only where there is no bush, so the two never stack.
+            if (now >= _nextGrassProbeAt)
+            {
+                _nextGrassProbeAt = now + 0.1f;
+                _inGrass = !inBush && _grass.IsGrassAt(position, _config.GrassMinDensity);
+            }
+            bool inGrass = _inGrass && !inBush;
+            if (_config.GrassRustle.Enabled && ReactiveAmbienceRules.ShouldRustle(inGrass, _wasInGrass, speed,
+                    _config.RustleMinSpeed, moved, _config.GrassRustleEveryMeters, ref _grassAccumulated))
+            {
+                float boost = player.IsSprinting ? _config.SprintRustleBoost : 1f;
+                Play(_config.GrassRustle, _grassClips, ref _lastGrass, position, now, boost);
+            }
+            _wasInGrass = inGrass;
 
             if (!_config.BranchSnap.Enabled || !player.IsSprinting || inBush || speed < _config.RustleMinSpeed)
             {
@@ -211,6 +230,7 @@ namespace View.Audio.Ambience
             _rustleClips = LoadClips(_config.BushRustle, "BushRustle");
             _snapClips = LoadClips(_config.BranchSnap, "BranchSnap");
             _debrisClips = LoadClips(_config.Debris, "Debris");
+            _grassClips = LoadClips(_config.GrassRustle, "GrassRustle");
         }
 
         static AudioClip[] LoadClips(ReactiveAmbienceConfig.Sound sound, string label)
@@ -258,6 +278,9 @@ namespace View.Audio.Ambience
                 foreach (var t in trees)
                     if (t != null && t.gameObject.activeInHierarchy) _trees.Add(t.position);
             _anchorScratch.Clear();
+
+            _grass.Collect(_config.GrassPrototypeNameContains);
+            _inGrass = _wasInGrass = false;
         }
 
         static float Planar(Vector3 v) => new Vector2(v.x, v.z).magnitude;
@@ -282,6 +305,8 @@ namespace View.Audio.Ambience
             _pendingDebris.Clear();
             _bushes.Clear();
             _trees.Clear();
+            _grass.Clear();
+            _inGrass = _wasInGrass = false;
             _sceneSignature = 0;
             _hasLastPosition = false;
             _wasInBush = false;

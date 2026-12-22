@@ -78,6 +78,7 @@ namespace ApplicationCore
         readonly CrosshairPresenter _crosshairPresenter;
         readonly HudDamagePresenter _hudDamagePresenter;
         readonly GameAudioPresenter _gameAudioPresenter;
+        readonly InteriorZonePresenter _interiorZonePresenter;
         readonly AmbiencePresenter _ambiencePresenter;
         readonly AmbientEmitterPresenter _ambientEmitterPresenter;
         readonly RandomAmbiencePresenter _randomAmbiencePresenter;
@@ -107,6 +108,7 @@ namespace ApplicationCore
             _bulletHoleDecalPresenter = new BulletHoleDecalPresenter();
             _gameAudioPresenter = new GameAudioPresenter();
             var ambienceConfig = AmbienceConfig.LoadOrDefault();
+            _interiorZonePresenter = new InteriorZonePresenter(InteriorZoneConfig.LoadOrDefault());
             _ambiencePresenter = new AmbiencePresenter(ambienceConfig);
             _ambientEmitterPresenter = new AmbientEmitterPresenter(AmbientEmitterConfig.LoadOrDefault());
             _randomAmbiencePresenter = new RandomAmbiencePresenter(RandomAmbienceConfig.LoadOrDefault(), () => _ambiencePresenter.CurrentType);
@@ -307,6 +309,7 @@ namespace ApplicationCore
             _crosshairPresenter.Dispose();
             _hudDamagePresenter.Dispose();
             _gameAudioPresenter.Dispose();
+            _interiorZonePresenter.Dispose();
             _ambiencePresenter.Dispose();
             _ambientEmitterPresenter.Dispose();
             _randomAmbiencePresenter.Dispose();
@@ -412,6 +415,7 @@ namespace ApplicationCore
             using (MkAmbience.Auto())
             {
                 _audioListenerPresenter.LateTick(RaidSession);
+                _interiorZonePresenter.LateTick(RaidSession);
                 _ambiencePresenter.LateTick(RaidSession);
                 _ambientEmitterPresenter.LateTick(RaidSession);
                 _birdReactionPresenter.LateTick(RaidSession);

@@ -50,6 +50,18 @@ namespace View.Audio.Ambience
             ClipFolder = R + "Foliage/Bush", VolumeMin = 0.4f, VolumeMax = 0.55f, MaxDistance = 18f,
         };
 
+        [Header("Tall grass rustle (player only, terrain detail grass)")]
+        [Tooltip("Terrain detail layers whose prototype name contains any of these are tall grass.")]
+        public string[] GrassPrototypeNameContains = { "Grass" };
+        [Tooltip("Detail density at the player's sample that counts as being in grass.")]
+        [Min(1)] public int GrassMinDensity = 1;
+        [Tooltip("Inside grass, another rustle after this many metres of movement.")]
+        [Min(0.2f)] public float GrassRustleEveryMeters = 1.1f;
+        public Sound GrassRustle = new()
+        {
+            ClipFolder = R + "Foliage/Grass", VolumeMin = 0.28f, VolumeMax = 0.4f, MaxDistance = 14f,
+        };
+
         [Header("Branch snap (player sprinting in forest)")]
         [Tooltip("At least this many Tree anchors within ForestRadius make the ground a forest floor.")]
         [Min(1)] public int ForestMinTrees = 3;
