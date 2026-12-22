@@ -10,6 +10,7 @@ namespace LevelDesign.Editor
     public sealed class CableBuilderWindow : EditorWindow
     {
         const float MinPointSpacing = 0.005f;
+        const string RibbonName = "Cable Ribbon";
         static readonly Color PointColor = new Color(0.25f, 0.9f, 0.85f);
         static readonly Color SelectedColor = new Color(1f, 0.7f, 0.2f);
 
@@ -17,6 +18,7 @@ namespace LevelDesign.Editor
         [SerializeField] float segmentsPerMeter = 12f;
         [SerializeField] Material material;
         [SerializeField] bool smooth = true;
+        [SerializeField] bool useRibbon = true;
         [SerializeField] bool usePlane;
         [SerializeField] float planeHeight;
         [SerializeField] float surfaceOffset = 0.005f;
@@ -60,7 +62,7 @@ namespace LevelDesign.Editor
         {
             var selected = Selection.activeGameObject;
             var next = selected && !EditorUtility.IsPersistent(selected)
-                ? selected.GetComponent<SplineExtrude>()
+                ? CableForSelection(selected)
                 : null;
 
             if (!IsEditableCable(next)) next = null;
@@ -76,7 +78,7 @@ namespace LevelDesign.Editor
         {
             EndPlacement();
             OnSelectionChange();
-            if (IsEditableCable(cable)) cable.Rebuild();
+            if (IsEditableCable(cable) && cable.enabled) cable.Rebuild();
             Refresh();
         }
 
@@ -150,8 +152,22 @@ namespace LevelDesign.Editor
             var oldMaterial = editing ? renderer.sharedMaterial : material;
 
             EditorGUILayout.LabelField(editing ? "Настройки провода" : "Новый провод", EditorStyles.boldLabel);
+            bool ribbon = editing ? Ribbon(cable)?.enabled == true : useRibbon;
+            bool nextRibbon = EditorGUILayout.Popup("Отображение", ribbon ? 1 : 0,
+                new[] { "Меш", "Лента к камере" }) == 1;
+            if (nextRibbon != ribbon)
+            {
+                useRibbon = nextRibbon;
+                if (editing)
+                {
+                    Selection.activeGameObject = cable.gameObject;
+                    SetRibbon(cable, nextRibbon);
+                }
+                Refresh();
+                GUIUtility.ExitGUI();
+            }
             EditorGUI.BeginChangeCheck();
-            float size = EditorGUILayout.DelayedFloatField("Диаметр (м)", oldDiameter);
+            float size = EditorGUILayout.DelayedFloatField(ribbon ? "Ширина (м)" : "Диаметр (м)", oldDiameter);
             float density = EditorGUILayout.DelayedFloatField("Сегментов на метр", oldDensity);
             var nextMaterial = (Material)EditorGUILayout.ObjectField("Материал", oldMaterial, typeof(Material), false);
             if (EditorGUI.EndChangeCheck())
@@ -166,7 +182,7 @@ namespace LevelDesign.Editor
                     renderer.sharedMaterial = nextMaterial ? nextMaterial : DefaultMaterial;
                     PrefabUtility.RecordPrefabInstancePropertyModifications(cable);
                     PrefabUtility.RecordPrefabInstancePropertyModifications(renderer);
-                    cable.Rebuild();
+                    UpdateGeometry(cable);
                 }
                 else
                 {
@@ -295,7 +311,7 @@ namespace LevelDesign.Editor
             }
             else
             {
-                cable = CreateCable(destination, firstPoint.Value, position, diameter, segmentsPerMeter, material, smooth);
+                cable = CreateCable(destination, firstPoint.Value, position, diameter, segmentsPerMeter, material, smooth, useRibbon);
                 startingNew = false;
                 firstPoint = null;
                 knot = 1;
@@ -375,8 +391,99 @@ namespace LevelDesign.Editor
         {
             OrientLinearKnots(Path);
             PrefabUtility.RecordPrefabInstancePropertyModifications(cable.Container);
-            cable.Rebuild();
+            UpdateGeometry(cable);
             Refresh();
+        }
+
+        static SplineExtrude CableForSelection(GameObject selected)
+        {
+            if (selected.name == RibbonName && selected.GetComponent<LineRenderer>() && selected.transform.parent)
+                return selected.transform.parent.GetComponent<SplineExtrude>();
+            return selected.GetComponent<SplineExtrude>();
+        }
+
+        static LineRenderer Ribbon(SplineExtrude source)
+        {
+            var child = source.transform.Find(RibbonName);
+            return child ? child.GetComponent<LineRenderer>() : null;
+        }
+
+        public static void SetRibbon(SplineExtrude source, bool enabled)
+        {
+            var line = Ribbon(source);
+            if (enabled == (line && line.enabled)) return;
+
+            const string label = "Switch cable rendering";
+            var mesh = source.GetComponent<MeshRenderer>();
+            Undo.RecordObjects(new Object[] { source, mesh }, label);
+            source.enabled = mesh.enabled = !enabled;
+            PrefabUtility.RecordPrefabInstancePropertyModifications(source);
+            PrefabUtility.RecordPrefabInstancePropertyModifications(mesh);
+            if (!line)
+            {
+                line = CreateRibbon(source);
+                Undo.RegisterCreatedObjectUndo(line.gameObject, label);
+                return;
+            }
+
+            Undo.RecordObject(line, label);
+            line.enabled = enabled;
+            if (enabled) WriteRibbon(source, line);
+            else source.Rebuild();
+            PrefabUtility.RecordPrefabInstancePropertyModifications(line);
+        }
+
+        static LineRenderer CreateRibbon(SplineExtrude source)
+        {
+            // Unity requires the two renderer types on separate objects.
+            var child = new GameObject(RibbonName) { layer = source.gameObject.layer };
+            child.transform.SetParent(source.transform, false);
+            var line = child.AddComponent<LineRenderer>();
+            line.useWorldSpace = false;
+            line.alignment = LineAlignment.View;
+            line.textureMode = LineTextureMode.Tile;
+            line.generateLightingData = true;
+            line.numCornerVertices = 2;
+            WriteRibbon(source, line);
+            return line;
+        }
+
+        static void UpdateGeometry(SplineExtrude source)
+        {
+            var line = Ribbon(source);
+            if (!line || !line.enabled)
+            {
+                source.Rebuild();
+                return;
+            }
+
+            Undo.RecordObject(line, "Update cable ribbon");
+            WriteRibbon(source, line);
+            PrefabUtility.RecordPrefabInstancePropertyModifications(line);
+        }
+
+        static void WriteRibbon(SplineExtrude source, LineRenderer line)
+        {
+            line.sharedMaterial = source.GetComponent<MeshRenderer>().sharedMaterial;
+            line.widthMultiplier = source.Radius * 2f;
+            var path = source.Spline;
+            var positions = new System.Collections.Generic.List<Vector3> { path[0].Position };
+            for (int i = 0; i < path.Count - 1; i++)
+            {
+                // Sample each span separately to preserve corners and skip redundant straight sections.
+                bool straight = path.GetTangentMode(i) == TangentMode.Linear &&
+                                path.GetTangentMode(i + 1) == TangentMode.Linear;
+                if (!straight)
+                {
+                    var curve = path.GetCurve(i);
+                    int steps = Mathf.CeilToInt(path.GetCurveLength(i) * source.SegmentsPerUnit);
+                    for (int j = 1; j < steps; j++)
+                        positions.Add(CurveUtility.EvaluatePosition(curve, j / (float)steps));
+                }
+                positions.Add(path[i + 1].Position);
+            }
+            line.positionCount = positions.Count;
+            line.SetPositions(positions.ToArray());
         }
 
         // For a vertical span, the default knot up axis can be parallel to its tangent.
@@ -425,7 +532,7 @@ namespace LevelDesign.Editor
         static Material DefaultMaterial => UnityEngine.Rendering.GraphicsSettings.currentRenderPipeline?.defaultMaterial;
 
         public static SplineExtrude CreateCable(Scene scene, Vector3 start, Vector3 end, float diameter,
-            float density, Material material, bool smooth)
+            float density, Material material, bool smooth, bool ribbon = false)
         {
             var go = new GameObject("Cable");
             SceneManager.MoveGameObjectToScene(go, scene);
@@ -444,7 +551,12 @@ namespace LevelDesign.Editor
             var renderer = go.GetComponent<MeshRenderer>();
             if (material) renderer.sharedMaterial = material;
             else if (!renderer.sharedMaterial) renderer.sharedMaterial = DefaultMaterial;
-            extrude.Rebuild();
+            if (ribbon)
+            {
+                extrude.enabled = renderer.enabled = false;
+                CreateRibbon(extrude);
+            }
+            else extrude.Rebuild();
             Undo.RegisterCreatedObjectUndo(go, "Create cable");
             return extrude;
         }
