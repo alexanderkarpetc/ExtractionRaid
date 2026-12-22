@@ -6,6 +6,17 @@ namespace Tests.EditMode
 {
     public class WeaponAudioTests
     {
+        [Test]
+        public void ShotReflectionsKeepBurstsBelowSingleShots()
+        {
+            float burst = GameAudioPresenter.ShotReverbMix(State.FiringPattern.Auto);
+            float pistol = GameAudioPresenter.ShotReverbMix(State.FiringPattern.Single);
+            float shotgun = GameAudioPresenter.ShotReverbMix(State.FiringPattern.Scatter);
+            Assert.That(burst, Is.InRange(0.01f, 1f));
+            Assert.That(pistol, Is.GreaterThan(burst));
+            Assert.That(shotgun, Is.InRange(pistol, 1.1f));
+        }
+
         [TestCase("body:0.00", true)]
         [TestCase("head:1.00", true)]
         [TestCase("body", true)]

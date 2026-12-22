@@ -49,6 +49,9 @@ namespace View.Audio.Ambience
             _currentType = currentType;
         }
 
+        /// <summary>Optional veto by event id and position, e.g. birds that fell silent after a gunshot.</summary>
+        public Func<string, Vector3, bool> Suppress { get; set; }
+
         public int AnchorCount(string category) => _anchors.TryGetValue(category, out var list) ? list.Count : 0;
 
         public void LateTick(RaidSession session)
@@ -86,6 +89,7 @@ namespace View.Audio.Ambience
             bool positional = e.Rule.AnchorCategories is { Length: > 0 };
             Vector3 position = default;
             if (positional && !PickPosition(e.Rule, listener, out position)) return false;
+            if (positional && Suppress != null && Suppress(e.Rule.Id, position)) return false;
 
             var voice = FreeVoice(now);
             if (voice == null) return false;

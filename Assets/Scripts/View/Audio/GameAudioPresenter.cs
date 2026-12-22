@@ -100,8 +100,10 @@ namespace View.Audio
             public float StartedAt;
             public float BaseVolume;
 
-            public void SetVolume(float volume)
+            public void SetMix(float volume, float reverbMix = 1f)
             {
+                // Pooled sources can switch from gunfire to footsteps or speech.
+                Source.reverbZoneMix = reverbMix;
                 BaseVolume = Mathf.Clamp01(volume);
                 Source.volume = BaseVolume * AudioPreferences.EffectsGain;
             }
@@ -372,6 +374,16 @@ namespace View.Audio
             return 1.08f / (1f + overlap * Mathf.InverseLerp(0.7f, 1f, chargeRatio));
         }
 
+        // AcousticsPresenter owns the room and disables it outdoors. Keep bursts
+        // clear and send only the main discharge, not the extra charge layer.
+        public static float ShotReverbMix(FiringPattern pattern) => pattern switch
+        {
+            FiringPattern.Auto => 0.78f,
+            FiringPattern.Single => 1.03f,
+            FiringPattern.Scatter => 1.04f,
+            _ => 1f
+        };
+
         void PlayLaserShot(RaidEvent shot, bool local, Vector3 listener)
         {
             var pattern = shot.DeliveryPattern;
@@ -384,8 +396,8 @@ namespace View.Audio
             float volume = Volume(gain, level);
             if (local)
             {
-                PlayLocal(clips, volume, pitch * Random.Range(0.98f, 1.02f));
-                if (power > 0f) PlayLocal(impact, Volume(power, level), pitch);
+                PlayLocal(clips, volume, pitch * Random.Range(0.98f, 1.02f), ShotReverbMix(pattern));
+                if (power > 0f) PlayLocal(impact, Volume(power, level), pitch, 0f);
                 return;
             }
 
@@ -394,10 +406,11 @@ namespace View.Audio
             float distance = HorizontalDistance(shot.Position, listener);
             if (distance > range) return;
             ResolveShotOcclusion(shot.Position, listener, distance, out float attenuation, out float cutoff);
-            PlaySpatial(clips, shot.Position, volume * attenuation, range, pitch * 0.98f, pitch * 1.02f, cutoff);
+            PlaySpatial(clips, shot.Position, volume * attenuation, range, pitch * 0.98f, pitch * 1.02f, cutoff,
+                reverbMix: ShotReverbMix(pattern) * (1f - DistantShotBlend(distance)));
             if (power > 0f)
                 PlaySpatial(impact, shot.Position, Volume(power, level) * attenuation,
-                    range, pitch, pitch, cutoff);
+                    range, pitch, pitch, cutoff, reverbMix: 0f);
         }
 
         void PlayBallisticShot(RaidEvent shot, bool local, Vector3 listener)
@@ -418,7 +431,7 @@ namespace View.Audio
                 bool rifle = pattern == FiringPattern.Auto;
                 float shotGain = rifle ? PlayerRifleShotGain * Random.Range(0.96f, 1.04f) : 1f;
                 float pitch = rifle ? Random.Range(0.97f, 1.03f) : 1f;
-                PlayLocal(clips.Local, Volume(shotGain, gain), pitch);
+                PlayLocal(clips.Local, Volume(shotGain, gain), pitch, ShotReverbMix(pattern));
                 // The player's rifle casing rings on its first physical contact.
                 if (rifle) return;
                 float delay = pattern == FiringPattern.Scatter
@@ -439,9 +452,9 @@ namespace View.Audio
             float distantGain = pattern == FiringPattern.Single ? mix.DistantShot : gain;
             ResolveShotOcclusion(shot.Position, listener, distance, out float volume, out float cutoff);
             PlaySpatial(clips.Close, shot.Position, Volume((1f - blend) * volume, gain),
-                range, 0.98f, 1.02f, cutoff);
+                range, 0.98f, 1.02f, cutoff, reverbMix: ShotReverbMix(pattern));
             PlaySpatial(clips.Distant, shot.Position, Volume(blend * 0.9f * volume, distantGain),
-                range, 0.97f, 1.01f, cutoff);
+                range, 0.97f, 1.01f, cutoff, reverbMix: 0f);
         }
 
         public static float DistantShotBlend(float distance) =>
@@ -751,7 +764,7 @@ namespace View.Audio
             var voice = AcquireVoice();
             voice.GameObject.transform.position = ListenerPlanePosition(candidate.Position);
             voice.Source.clip = clip;
-            voice.SetVolume(Volume(occlusionVolume, categoryVolume));
+            voice.SetMix(Volume(occlusionVolume, categoryVolume));
             voice.Source.pitch = Random.Range(0.98f, 1.02f);
             voice.Source.maxDistance = BotVoiceMaxDistance;
             voice.Source.minDistance = 2f;
@@ -1025,7 +1038,7 @@ namespace View.Audio
 
         Voice PlaySpatial(AudioClip[] clips, Vector3 position, float volume, float maxDistance,
             float minPitch = 0.97f, float maxPitch = 1.03f, float lowPassCutoff = 22000f,
-            float duration = 0f)
+            float duration = 0f, float reverbMix = 1f)
         {
             if (clips == null || clips.Length == 0 || volume <= 0.001f) return null;
             var clip = PickClip(clips);
@@ -1034,7 +1047,7 @@ namespace View.Audio
             var voice = AcquireVoice();
             voice.GameObject.transform.position = ListenerPlanePosition(position);
             voice.Source.clip = clip;
-            voice.SetVolume(volume);
+            voice.SetMix(volume, reverbMix);
             voice.Source.pitch = duration > 0f ? ReloadPitch(clip.length, duration) : Random.Range(minPitch, maxPitch);
             voice.Source.spatialBlend = 1f;
             voice.Source.maxDistance = maxDistance;
@@ -1046,7 +1059,7 @@ namespace View.Audio
             return voice;
         }
 
-        void PlayLocal(AudioClip[] clips, float volume, float pitch)
+        void PlayLocal(AudioClip[] clips, float volume, float pitch, float reverbMix)
         {
             if (clips == null || clips.Length == 0 || volume <= 0.001f) return;
             var clip = PickClip(clips);
@@ -1054,7 +1067,7 @@ namespace View.Audio
 
             var voice = AcquireVoice();
             voice.Source.clip = clip;
-            voice.SetVolume(volume);
+            voice.SetMix(volume, reverbMix);
             voice.Source.pitch = pitch;
             voice.Source.spatialBlend = 0f;
             voice.LowPass.enabled = false;

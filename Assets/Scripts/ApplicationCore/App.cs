@@ -81,6 +81,9 @@ namespace ApplicationCore
         readonly AmbiencePresenter _ambiencePresenter;
         readonly AmbientEmitterPresenter _ambientEmitterPresenter;
         readonly RandomAmbiencePresenter _randomAmbiencePresenter;
+        readonly BirdReactionPresenter _birdReactionPresenter;
+        readonly ReactiveAmbiencePresenter _reactiveAmbiencePresenter;
+        readonly AcousticsPresenter _acousticsPresenter;
         readonly AudioListenerPresenter _audioListenerPresenter;
 
         App()
@@ -107,6 +110,10 @@ namespace ApplicationCore
             _ambiencePresenter = new AmbiencePresenter(ambienceConfig);
             _ambientEmitterPresenter = new AmbientEmitterPresenter(AmbientEmitterConfig.LoadOrDefault());
             _randomAmbiencePresenter = new RandomAmbiencePresenter(RandomAmbienceConfig.LoadOrDefault(), () => _ambiencePresenter.CurrentType);
+            _birdReactionPresenter = new BirdReactionPresenter(BirdReactionConfig.LoadOrDefault());
+            _reactiveAmbiencePresenter = new ReactiveAmbiencePresenter(ReactiveAmbienceConfig.LoadOrDefault());
+            _randomAmbiencePresenter.Suppress = _birdReactionPresenter.Suppresses;
+            _acousticsPresenter = new AcousticsPresenter(AcousticsConfig.LoadOrDefault(), () => _ambiencePresenter.CurrentType);
             _audioListenerPresenter = new AudioListenerPresenter(ambienceConfig);
             _casingEjectorPresenter = new CasingEjectorPresenter(_gameAudioPresenter.PlayRifleCasing);
             _magazineDropPresenter = new MagazineDropPresenter();
@@ -303,6 +310,9 @@ namespace ApplicationCore
             _ambiencePresenter.Dispose();
             _ambientEmitterPresenter.Dispose();
             _randomAmbiencePresenter.Dispose();
+            _birdReactionPresenter.Dispose();
+            _reactiveAmbiencePresenter.Dispose();
+            _acousticsPresenter.Dispose();
             _audioListenerPresenter.Dispose();
         }
 
@@ -404,7 +414,10 @@ namespace ApplicationCore
                 _audioListenerPresenter.LateTick(RaidSession);
                 _ambiencePresenter.LateTick(RaidSession);
                 _ambientEmitterPresenter.LateTick(RaidSession);
+                _birdReactionPresenter.LateTick(RaidSession);
                 _randomAmbiencePresenter.LateTick(RaidSession);
+                _reactiveAmbiencePresenter.LateTick(RaidSession);
+                _acousticsPresenter.LateTick(RaidSession);
             }
             Arena?.FlushEvents();
             RaidSession?.ClearEvents();
