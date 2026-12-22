@@ -531,7 +531,7 @@ namespace View.UI.Inventory
             int capacity = StashSystem.Capacity(player);
             int occupied = StashSystem.Occupied(stash);
             int slots = Mathf.Max(capacity, stash.Count);
-            string title = $"STASH    {occupied} / {capacity}";
+            string title = $"Slots    {occupied} / {capacity}";
             if (occupied >= capacity) title += "    FULL";
             var panel = EnsureSubPanel(key, title, InventorySlotElement.SlotSource.Stash, default);
             panel.EnsureSlotCount(slots);
@@ -965,16 +965,14 @@ namespace View.UI.Inventory
 
             if (evt.button == 1)
             {
+                ClearSelection();
                 ShowContextMenu(slot, evt.position);
                 evt.StopPropagation();
                 return;
             }
             if (evt.button != 0) return;
-            if (slot.CurrentItem == null)
-            {
-                ClearSelection();
-                return;
-            }
+            ClearSelection();
+            if (slot.CurrentItem == null) return;
             if (_draggedSlot != null) return;
 
             _splitHalf = evt.ctrlKey && InventorySystem.HalfStack(slot.CurrentItem) > 0;
@@ -1297,9 +1295,14 @@ namespace View.UI.Inventory
                 TooltipController.Instance?.Hide();
                 HideWeaponCompare();
                 CreateGhost(slot);
-                // Dragging a mod highlights the weapons it can fill; dragging a weapon highlights
-                // the mods that fit its free slots. No-op for other item kinds.
-                ApplyCompatHighlight(slot);
+                if (slot.Source == InventorySlotElement.SlotSource.Stash ||
+                    slot.Source == InventorySlotElement.SlotSource.Loot)
+                {
+                    ClearCompatHighlight();
+                    foreach (var gear in _equipmentRow.Query<InventorySlotElement>().ToList())
+                        gear.EnableInClassList("inv-slot--equip-target", CanDropOnTarget(gear));
+                }
+                else ApplyCompatHighlight(slot);
             }
 
             _dragPosition = evt.position;
@@ -1360,7 +1363,6 @@ namespace View.UI.Inventory
                 return;
             }
 
-            SelectItem(slot);
             _lastClickSlot = slot;
             _lastClickTime = now;
         }
@@ -1849,9 +1851,7 @@ namespace View.UI.Inventory
             if (slot.Source != InventorySlotElement.SlotSource.Player)
                 return _page == "loot" && slot.GetFirstAncestorOfType<ScrollView>()
                     .contentViewport.worldBound.Contains(position);
-            return slot.Kind == InventorySlotElement.SlotKind.Equipment
-                ? _page == "bag"
-                : _page == "bag" || _page == "loot";
+            return _page == "bag" || _page == "loot";
         }
 
         InventorySlotElement SlotUnder(Vector2 panelPos)
@@ -1885,7 +1885,10 @@ namespace View.UI.Inventory
         {
             HotbarOverlay.Instance?.ClearBackpackPreview();
             foreach (var s in EnumerateAllSlots())
+            {
                 s.SetDragOver(false, false);
+                s.RemoveFromClassList("inv-slot--equip-target");
+            }
             ClearCompatHighlight(); // also drop the drag-time attachment highlight
         }
 

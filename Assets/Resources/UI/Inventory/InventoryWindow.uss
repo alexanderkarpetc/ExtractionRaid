@@ -5,7 +5,7 @@
     background-color: rgba(8,14,15,0.05);
 }
 .inv-backdrop.builder { align-items: flex-start; padding-left: var(--space-modal-edge-gap); background-color: transparent; }
-.inv-inner { transition-property: opacity; transition-duration: 0.15s; }
+.inv-inner { flex-direction: row; transition-property: opacity; transition-duration: 0.15s; }
 .inv-fading { opacity: 0; }
 .inv-window, #detail, .inv-ctx-menu {
     width: 670px; background-image: url("../Atomic/Surfaces/Graphite.png"); -unity-background-image-tint-color: rgba(255,255,255,0.96);
@@ -49,47 +49,61 @@
 .bag-head .section, .bag-head #count { height: 35px; -unity-text-align: middle-left; }
 .bag-head #count { border-left-width: 0; padding-left: 0; margin-left: 12px; margin-right: auto; color: var(--atomic-muted); }
 .item-filter { width: 165px; margin: 0; }
-.item-filter .unity-base-field__input { background-color: #293c39; border-radius: 6px; border-width: 0; height: 34px; color: var(--atomic-cream); }
+.item-filter .unity-base-field__input {
+    background-color: transparent; background-image: url("../Atomic/Surfaces/Rest.png");
+    -unity-slice-top: 16; -unity-slice-right: 16; -unity-slice-bottom: 16; -unity-slice-left: 16;
+    border-radius: 9px; border-width: 1px; border-color: var(--atomic-line);
+    height: 36px; color: var(--atomic-cream);
+}
+.item-filter:hover .unity-base-field__input, .item-filter:focus .unity-base-field__input {
+    background-image: url("../Atomic/Surfaces/Over.png"); border-color: var(--atomic-mint);
+}
 .item-filter .unity-text-element { color: var(--atomic-cream); font-size: 24px; }
 .inv-inner .item-sort { width: 35px; height: 34px; margin-left: 5px; background-image: url("../Atomic/sort.png"); background-size: 70% 70%; background-repeat: no-repeat; background-position: center; }
 #backpackGrid, .inv-subpanel__grid { width: 100%; flex-direction: row; flex-wrap: wrap; flex-shrink: 0; }
 .inv-drag-ghost .half-count { position: absolute; bottom: 2px; right: 5px; font-size: 25px; color: var(--atomic-cream); text-shadow: 1px 1px 2px #0a100a; }
 .foot { height: 48px;  justify-content: space-between; padding: 0 20px; font-size: 19px; color: var(--atomic-muted); }
-.portrait, .wire, #recipes, #subPanels, #detail { display: none; }
+.portrait, .wire, #recipes, #sourceFrame, #detail { display: none; }
 /* Keep the live equipment slots alongside the bag. Builder uses the compact grid. */
-.bag #side { padding-right: 18px; }
-.bag #equipmentRow { width: 100%; height: 455px; flex-grow: 1; }
-.bag .portrait {
+.with-gear #side { padding-right: 18px; }
+.with-gear #equipmentRow { width: 100%; height: 455px; flex-grow: 1; }
+.with-gear .portrait {
     display: flex; position: absolute; width: 100%; height: 69%; top: 15.5%;
     background-image: url("../Atomic/cat.png"); -unity-background-scale-mode: scale-to-fit;
 }
-.bag .wire { display: flex; position: absolute; background-color: var(--atomic-line); height: 2px; left: 112px; width: 44px; }
-.bag .upper { top: 121px; }
-.bag .lower { bottom: 106px; left: 120px; width: 34px; }
-.bag .right { left: auto; right: 112px; }
-.bag .lower.right { right: 120px; }
-.bag .unit { position: absolute; margin: 0; }
-.bag .unit .caption { font-size: 21px; margin-bottom: 6px; }
-.bag .unit .inv-slot { width: 96px; height: 96px; }
-.bag .weapon .inv-slot { width: 120px; height: 96px; }
-.bag .helmet { top: 42px; left: 16px; }
-.bag .armor { top: 42px; right: 16px; }
-.bag .primary-gun { bottom: 58px; left: 0; }
-.bag .secondary-gun { bottom: 58px; right: 0; }
-.bag .stats { flex-direction: row-reverse;  padding-top: 12px; }
-.bag .vital { height: 35px; }
-.bag .track { height: 18px; }
-.bag .glyph { width: 23px; height: 23px; }
-.builder .bag #side { padding-right: 30px; }
-.builder .bag #equipmentRow { height: auto; flex-grow: 0; }
-.builder .bag .unit { position: relative; left: auto; top: auto; right: auto; bottom: auto; margin: 0 8px 10px 0; }
-.builder .bag .unit .caption { font-size: 14px; }
-.builder .bag .portrait, .builder .bag .wire { display: none; }
-.builder .bag .stats { flex-direction: column; }
-.craft #bag, .craft #side, .loot #side { display: none; }
+.with-gear .wire { display: flex; position: absolute; background-color: var(--atomic-line); height: 2px; left: 112px; width: 44px; }
+.with-gear .upper { top: 121px; }
+.with-gear .lower { bottom: 106px; left: 120px; width: 34px; }
+.with-gear .right { left: auto; right: 112px; }
+.with-gear .lower.right { right: 120px; }
+.with-gear .unit { position: absolute; margin: 0; }
+.with-gear .unit .caption { font-size: 21px; margin-bottom: 6px; }
+.with-gear .unit .inv-slot { width: 96px; height: 96px; }
+.with-gear .weapon .inv-slot { width: 120px; height: 96px; }
+.with-gear .helmet { top: 42px; left: 16px; }
+.with-gear .armor { top: 42px; right: 16px; }
+.with-gear .primary-gun { bottom: 58px; left: 0; }
+.with-gear .secondary-gun { bottom: 58px; right: 0; }
+.with-gear .stats { flex-direction: row-reverse;  padding-top: 12px; }
+.with-gear .vital { height: 35px; }
+.with-gear .track { height: 18px; }
+.with-gear .glyph { width: 23px; height: 23px; }
+.builder .with-gear #side { padding-right: 30px; }
+.builder .with-gear #equipmentRow { height: auto; flex-grow: 0; }
+.builder .with-gear .unit { position: relative; left: auto; top: auto; right: auto; bottom: auto; margin: 0 8px 10px 0; }
+.builder .with-gear .unit .caption { font-size: 14px; }
+.builder .with-gear .portrait, .builder .with-gear .wire { display: none; }
+.builder .with-gear .stats { flex-direction: column; }
+.craft #bag, .craft #side { display: none; }
 .station .tabs { display: none; }
-.loot #subPanels, .craft #recipes { display: flex; }
-#subPanels { border-right-width: 1px; border-right-color: var(--atomic-line); padding-right: 13px; }
+.loot #sourceFrame, .craft #recipes { display: flex; }
+#sourceFrame { width: 540px; margin-left: 28px; flex-shrink: 0; }
+#sourceWindow { position: absolute; top: 0; bottom: 0; width: 100%; }
+#sourceWindow .inv-header { flex-shrink: 0; }
+#sourceWindow .crate { width: 42px; height: 42px; }
+#sourceWindow .rule { position: relative; flex-shrink: 0; }
+#subPanels { flex-grow: 1; min-height: 0; padding: 18px 18px 12px 20px; }
+#subPanels > .inv-subpanel { margin-bottom: 0; }
 #lootList { flex-grow: 1; min-height: 0; }
 #lootList .inv-subpanel { flex-shrink: 0; padding-bottom: 10px; border-bottom-width: 1px; border-bottom-color: var(--atomic-line); }
 .inv-subpanel { flex-shrink: 1; margin-bottom: 10px; min-height: 0; }
@@ -101,12 +115,11 @@
 .recipe .picture { width: 85px; height: 68px; margin-right: 15px; -unity-background-scale-mode: scale-to-fit; }
 .recipe .copy { flex-grow: 1; flex-basis: 0; margin-right: 12px; }
 .recipe .ingredients, #info { white-space: normal; font-size: 20px; color: var(--atomic-muted); margin-top: 6px; }
-.recipe .name, #itemTitle { font-size: 23px; -unity-font-style: bold; white-space: normal; }
-#detail { position: absolute; left: 100%; margin-left: 12px; width: 270px; max-height: 100%; padding: 15px; border-radius: 16px; }
+.recipe .name { font-size: 23px; -unity-font-style: bold; white-space: normal; }
+#detail { position: absolute; left: 50%; top: 50%; translate: -50% -50%; width: 370px; padding: 22px; border-radius: 16px; }
 #detail.visible { display: flex; }
-#preview { height: 120px; -unity-background-scale-mode: scale-to-fit; background-color: #253433; border-radius: 9px; margin-bottom: 10px; }
-#dismiss { position: absolute; top: 18px; right: 18px; font-size: 23px; background-color: #203424; }
-#actions { margin-top: 12px; max-height: 330px; }
+#detail #info { font-size: 24px; color: var(--atomic-cream); }
+#actions { margin-top: 12px; }
 #actions Button { margin-bottom: 5px; min-height: 39px; }
 .inv-ctx-menu { position: absolute; width: auto; min-width: 190px; border-radius: 10px; padding: 5px; }
 .inv-ctx-menu__btn { background-color: transparent; border-width: 0; flex-direction: row; padding: 5px 12px; margin: 0; }
@@ -135,9 +148,9 @@
 .inv-inner .inv-slot__rarity-tl { border-left-width: 0; border-top-width: 3px; border-radius: 2px; width: 16px; opacity: 0.65; }
 .inv-inner .inv-slot__rarity-br { border-right-width: 0; border-bottom-width: 3px; border-radius: 2px; width: 16px; opacity: 0.65; }
 
-.item-filter .unity-base-popup-field__input { padding: 0 6px; margin: 0; }
+.item-filter .unity-base-popup-field__input { padding: 0 9px; margin: 0; }
 .item-filter .unity-base-popup-field__text { margin: 0; padding: 0; height: 34px; -unity-text-align: middle-left; flex-grow: 1; }
-.item-filter .unity-base-popup-field__arrow { margin: 0; -unity-background-image-tint-color: var(--atomic-cream); }
+.item-filter .unity-base-popup-field__arrow { margin: 0; -unity-background-image-tint-color: var(--atomic-mint); }
 .stash-head { height: 35px; margin-bottom: 10px; padding-right: 8px; flex-shrink: 0; }
 .stash-head .inv-subpanel__title { margin: 0 auto 0 0; height: 35px; -unity-text-align: middle-left; }
 #actions .unity-text-field__input, #actions .unity-base-text-field__input { background-color: #23362d; color: var(--atomic-cream); border-color: var(--atomic-line); }
@@ -222,20 +235,20 @@
     scale: 0.96 0.96; translate: 0 2px; background-image: url("../Atomic/Surfaces/Down.png");
 }
 .chosen:active .tab-halo { display: none; }
-.bag .vital Label { width: 100px; font-size: 21px; }
+.with-gear .vital Label { width: 100px; font-size: 21px; }
 .aura, .contact, .paws, .lamp, .device {
     display: none; position: absolute; background-image: url("../Atomic/Surfaces/Falloff.png");
 }
-.bag .aura, .bag .contact, .bag .paws, .bag .lamp, .bag .device { display: flex; }
+.with-gear .aura, .with-gear .contact, .with-gear .paws, .with-gear .lamp, .with-gear .device { display: flex; }
 .aura { left: 13%; top: 0; width: 74%; height: 100%; -unity-background-image-tint-color: rgba(116,205,185,0.16); }
 .contact { left: 22%; bottom: 7%; width: 56%; height: 15%; -unity-background-image-tint-color: rgba(0,0,0,0.8); }
 .paws { left: 31%; bottom: 12%; width: 38%; height: 6%; -unity-background-image-tint-color: #000000; }
 .lamp { left: 51%; top: 15%; width: 16%; height: 20%; -unity-background-image-tint-color: rgba(255,143,31,0.31); }
 .device { left: 55%; top: 37%; width: 15%; height: 18%; -unity-background-image-tint-color: rgba(85,248,225,0.25); }
-.builder .bag .aura, .builder .bag .contact, .builder .bag .paws, .builder .bag .lamp, .builder .bag .device,
+.builder .with-gear .aura, .builder .with-gear .contact, .builder .with-gear .paws, .builder .with-gear .lamp, .builder .with-gear .device,
 #equipmentRow.original .lamp, #equipmentRow.original .device { display: none; }
 
 .tabs .glyph { width: 23px; height: 23px; }
-.bag .vital .track { height: 18px; }
+.with-gear .vital .track { height: 18px; }
 .recipe .primary { min-height: 46px; min-width: 90px; }
 .foot Label { font-size: 26px; }

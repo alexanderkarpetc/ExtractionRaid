@@ -1,0 +1,34 @@
+/* Unity mounts DropdownField menus beside the UIDocument at the panel root. */
+#InventoryPanelSettings .unity-base-dropdown__container-outer {
+    background-image: url("../Atomic/Surfaces/Graphite.png");
+    -unity-slice-top: 34; -unity-slice-right: 34; -unity-slice-bottom: 34; -unity-slice-left: 34;
+    background-color: #141f1e;
+    border-width: 1px; border-color: #69745e; border-radius: 14px;
+    padding: 5px;
+}
+#InventoryPanelSettings .unity-base-dropdown__container-inner {
+    background-color: transparent; padding: 0;
+}
+#InventoryPanelSettings .unity-base-dropdown__item {
+    height: 43px; padding: 0; margin: 1px 0;
+    background-color: transparent; border-radius: 9px;
+}
+#InventoryPanelSettings .unity-base-dropdown__item:checked {
+    background-color: #244641;
+}
+#InventoryPanelSettings .unity-base-dropdown__item:hover {
+    background-image: url("../Atomic/Surfaces/Lit.png");
+    -unity-slice-top: 17; -unity-slice-right: 17; -unity-slice-bottom: 17; -unity-slice-left: 17;
+}
+#InventoryPanelSettings .unity-base-dropdown__checkmark {
+    width: 19px; height: 19px; margin: 0 6px; align-self: center;
+    -unity-background-image-tint-color: var(--atomic-mint);
+}
+#InventoryPanelSettings .unity-base-dropdown__label {
+    -unity-font-definition: url("../../Fonts/Atomic/RobotoCondensed-Medium.ttf");
+    -unity-font-style: normal; font-size: 23px; color: var(--atomic-cream);
+    margin: 0; padding: 0;
+}
+#InventoryPanelSettings .unity-base-dropdown__item:checked .unity-base-dropdown__label {
+    color: var(--atomic-mint);
+}

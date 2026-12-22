@@ -28,6 +28,7 @@ namespace View
         Transform _target;
         public Transform FollowTarget => _target;
         Vector3 _cursorOffset;
+        Vector3? _menuFollowOffset;
 
         // ADS visual interpolant (view-layer only)
         float _adsAmount;
@@ -41,6 +42,7 @@ namespace View
         public void SetTarget(Transform target)
         {
             _target = target;
+            _menuFollowOffset = null;
             _obstacleHider?.SetTarget(target);
 
             if (_target != null)
@@ -75,8 +77,19 @@ namespace View
         {
             if (_target == null) return;
 
-            // Update ADS visual blend
             var player = App.Instance?.RaidSession?.RaidState?.PlayerEntity;
+            if (player != null && (player.IsInventoryOpen || player.IsInMenu))
+            {
+                // Hold the actual framing, including any unfinished cursor pan.
+                // Inventory still permits walking, so follow the target's displacement.
+                _menuFollowOffset ??= transform.position - _target.position;
+                transform.position = _target.position + _menuFollowOffset.Value;
+                _obstacleHider?.Refresh();
+                return;
+            }
+            _menuFollowOffset = null;
+
+            // Update ADS visual blend
             float adsTarget = (player != null && player.IsADS) ? 1f : 0f;
             float adsSpeed = 1f / Mathf.Max(0.01f, DevCheats.AdsTransitionTime);
             _adsAmount = Mathf.MoveTowards(_adsAmount, adsTarget, Time.deltaTime * adsSpeed);

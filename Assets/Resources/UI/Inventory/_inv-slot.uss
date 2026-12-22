@@ -212,6 +212,14 @@
     background-image: url("../Atomic/Surfaces/GoldGlow.png"); -unity-slice-top: 26; -unity-slice-right: 26; -unity-slice-bottom: 26; -unity-slice-left: 26;
 }
 .inv-slot.selected .slot-glow, .inv-slot.is-active .slot-glow { display: flex; }
+.inv-slot.inv-slot--equip-target .slot-glow {
+    display: flex; top: -1px; right: -1px; bottom: -1px; left: -1px;
+    background-image: none; background-color: rgba(59, 223, 189, 0.14);
+    border-width: 3px; border-radius: 11px; border-color: var(--atomic-mint);
+}
+.inv-slot.inv-slot--equip-target.inv-slot-drag-valid .slot-glow {
+    background-color: rgba(59, 223, 189, 0.28); border-color: #e1fff6;
+}
 .item-shadow {
     display: none; position: absolute; top: 9%; bottom: 11%; left: 6%; right: 6%;
     translate: 0 4px; -unity-background-scale-mode: scale-to-fit; opacity: 0.5;

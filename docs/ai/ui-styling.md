@@ -70,7 +70,9 @@ raw screen pixels equal panel coordinates. Validate drag/drop at non-reference r
 ## Atomic inventory
 
 The backpack and equipment share a page. Weapon Builder keeps the compact layout.
-Inventory and Quests are the permanent tabs. A container interaction opens the
+Inventory and Quests are the permanent tabs. Equipment stays on the left and the backpack in the middle during looting or stash access.
+Stash and loot share a separate framed window on the right. Both windows scale together and accept
+direct transfers between storage and compatible equipment slots. A container interaction opens the
 selected source first, then nearby nonempty crates and corpses in a shared scrolling list.
 One search budget advances in list order. Trading stays separate. Removing the active
 corpse continues with remaining nearby loot. Leaving loot range clears the target.

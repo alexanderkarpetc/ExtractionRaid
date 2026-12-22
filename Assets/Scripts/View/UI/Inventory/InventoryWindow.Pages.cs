@@ -22,37 +22,22 @@ namespace View.UI.Inventory
         AtomicVitals _vitals;
         DropdownField _filter;
         VisualElement _detail;
-        ScrollView _actions;
+        VisualElement _actions;
         InventorySlotElement _selection;
         ItemState _selectedItem;
         int _selectedStack;
-        int _selectedKey;
-        bool _confirming; // Drop/Split prompt replaces the item stats
         int _lastCredits;
         EId _target;
-
-        void UpdateActionScrollbar(GeometryChangedEvent evt)
-        {
-            // Ignore fractional overflow from panel scaling and button visual states.
-            float viewport = _actions.contentViewport.layout.height;
-            if (!(viewport > 0)) return;
-            bool overflow = _actions.contentContainer.layout.height > viewport + 1f;
-            _actions.verticalScrollerVisibility = overflow ? ScrollerVisibility.AlwaysVisible : ScrollerVisibility.Hidden;
-            if (!overflow) _actions.scrollOffset = Vector2.zero;
-        }
 
         void BuildPages()
         {
             if (_window == null) return;
             BuildSettings();
             _backdrop.RegisterCallback<GeometryChangedEvent>(_ => ApplyLayout());
-            _window.RegisterCallback<GeometryChangedEvent>(_ => PositionSidePanel());
+            _inner.RegisterCallback<GeometryChangedEvent>(_ => PositionSidePanel());
             _vitals = new AtomicVitals(_window);
             _detail = _inner.Q("detail");
-            _actions = _detail.Q<ScrollView>("actions");
-            _actions.contentViewport.RegisterCallback<GeometryChangedEvent>(UpdateActionScrollbar);
-            _actions.contentContainer.RegisterCallback<GeometryChangedEvent>(UpdateActionScrollbar);
-            _detail.Q<Button>("dismiss").clicked += ClearSelection;
+            _actions = _detail.Q("actions");
             _stashButton = _window.Q<Button>("stashTab");
             foreach (string page in new[] { "bag", "stash", "quests" })
                 _window.Q<Button>(page + "Tab").clicked += () => SelectInventoryTab(page);
@@ -110,21 +95,22 @@ namespace View.UI.Inventory
         void ApplyLayout()
         {
             if (_settings == null) return;
-            int columns = _builder ? 4 : _wide.value ? 6 : 5;
+            int columns = !_builder && _wide.value ? 6 : 4;
             float height = _backdrop.resolvedStyle.height;
             // Reserve space for the quick slots, including on ultrawide panels.
-            int cell = Mathf.RoundToInt(_builder ? 74 * 1.2f : _cellSize.value * (columns == 5 ? 1.42f : 1.2f));
+            int cell = Mathf.RoundToInt(_builder ? 74 * 1.2f : _cellSize.value * (columns == 4 ? 1.27f : 1.2f));
             if (!_builder && height > 0)
-                cell = Mathf.Clamp(Mathf.FloorToInt((height - 440f) / 4f), 80, cell);
+                cell = Mathf.Clamp(Mathf.FloorToInt((height - 440f) / (columns == 4 ? 5f : 4f)), 80, cell);
             _cellPixels = cell;
             int pitch = cell + 8;
             int grid = columns * pitch;
             int side = _builder ? 2 * pitch + 33 : 514;
             _inner.style.marginBottom = _builder ? 35 : 124;
             _window.style.unityBackgroundImageTintColor = new Color(1, 1, 1, _opacity.value / 100f);
+            _inner.Q("sourceWindow").style.unityBackgroundImageTintColor = _window.style.unityBackgroundImageTintColor;
             _settings.Q<Label>("sizeLabel").text = $"Cell size    {cell} px";
             _settings.Q<Label>("opacityLabel").text = $"Opacity    {_opacity.value}%";
-            // All tabs share the backpack footprint. Only the builder uses a compact frame.
+            // Keep the gear and backpack dimensions stable when adding the source column.
             int rows = (_backpackSlots.Length + columns - 1) / columns;
             int contentHeight = Mathf.Max(455 + 105, 45 + rows * pitch);
             _window.style.width = side + grid + 55;
@@ -135,7 +121,6 @@ namespace View.UI.Inventory
             foreach (var slot in _backpackSlots)
                 slot.style.width = slot.style.height = cell;
 
-            _subPanelsHost.style.width = side;
             foreach (var panel in _subPanels.Values) panel.SetCellSize(SourceCellSize);
             _window.Q("side").style.width = side;
             _equipmentRow.style.width = _builder ? 2 * pitch + 1 : StyleKeyword.Null;
@@ -143,6 +128,7 @@ namespace View.UI.Inventory
                 slot.style.width = slot.style.height = _builder ? cell : StyleKeyword.Null;
             _window.Q("preferencesBtn").SetEnabled(!_builder);
             _wide.SetEnabled(!_builder);
+            PositionSidePanel();
         }
 
         void AddUnit(InventorySlotElement slot, string title, string position)
@@ -181,14 +167,11 @@ namespace View.UI.Inventory
             PositionSidePanel();
             ApplyLayout();
             _inner.AddToClassList(page);
+            _inner.EnableInClassList("with-gear", page == "bag" || page == "loot");
             _window.Q<Button>(page == "quests" ? "questsTab" : _stashTab ? "stashTab" : "bagTab").AddToClassList("chosen");
             _inner.EnableInClassList("station", IsStationOpen);
-            _window.Q<Label>("heading").text = page switch
-            {
-                "craft" => "Craft",
-                "loot" => ShowingStash ? "Stash" : "Loot",
-                _ => "Inventory"
-            };
+            _window.Q<Label>("heading").text = page == "craft" ? "Craft" : "Inventory";
+            _inner.Q<Label>("sourceHeading").text = ShowingStash ? "Stash" : "Loot";
             _pageVersion = -1;
 
         }
@@ -220,19 +203,10 @@ namespace View.UI.Inventory
             {
                 _lastCredits = credits;
                 if (_contextMenu.IsVisible) _contextMenu.Hide();
-                if (_selection?.Source == InventorySlotElement.SlotSource.Loot &&
-                    ResolveLootable(_selection.SourceLootableId)?.IsShop == true)
-                    SelectItem(_selection);
             }
             if (_pageVersion == inv.Version) return;
             _pageVersion = inv.Version;
-            // A draining medkit bumps the version many times a second: keep the item card open.
-            if (_selection != null && _selectedItem.StackCount == _selectedStack &&
-                SelectionKey(_selection, inv) == _selectedKey)
-            {
-                if (!_confirming) _detail.Q<Label>("info").text = ItemStats(_selectedItem);
-            }
-            else ClearSelection();
+            if (_selection != null && _selectedItem.StackCount != _selectedStack) ClearSelection();
             RefreshGrid();
             if (_page == "craft") RefreshRecipes(inv);
             else if (_page == "quests") RefreshQuests();
@@ -362,43 +336,28 @@ namespace View.UI.Inventory
 
         void PositionSidePanel()
         {
-            if (_selection == null && !_settings.ClassListContains("visible"))
-            {
-                _inner.style.translate = StyleKeyword.Null;
-                return;
-            }
-            float space = (_backdrop.resolvedStyle.width - _window.resolvedStyle.width) / 2;
-            float shift = _selection != null ? -Mathf.Max(0, 292 - space) : Mathf.Max(0, 302 - space);
+            float viewport = _backdrop.resolvedStyle.width;
+            float width = _inner.resolvedStyle.width;
+            if (!(viewport > 0 && width > 0)) return;
+
+            float extra = _settings.ClassListContains("visible") ? 302f : 0f;
+            float scale = _builder ? 1f : Mathf.Min(1f, (viewport - 20f) / (width + extra));
+            float space = (viewport - width * scale) * .5f;
+            float shift = Mathf.Max(0, extra * scale - space);
+            _inner.style.scale = new Scale(new Vector3(scale, scale, 1));
             _inner.style.translate = new Translate(shift, 0);
         }
 
         void ClearSelection()
         {
-            if (_selection != null) _inner.style.translate = StyleKeyword.Null;
             _selection?.RemoveFromClassList("selected");
             _selection = null;
             _selectedItem = null;
-            _confirming = false;
             _detail?.RemoveFromClassList("visible");
             _actions?.Clear();
         }
 
-        static int SelectionKey(InventorySlotElement slot, InventoryState inv) =>
-            inv != null && slot.Source == InventorySlotElement.SlotSource.Player &&
-            slot.SlotRef.Type == SlotType.Backpack ? FindQuickSlotKey(inv, slot.SlotRef.Index) : -1;
-
-        static string ItemStats(ItemState item)
-        {
-            var def = item.Definition;
-            var stats = $"{def?.Category}   × {item.StackCount}\nValue   {def?.Value * item.StackCount:N0} ¢";
-            if (item.IsResourceItem) stats += $"\nCharge   {item.CurrentResource} / {item.MaxResource}";
-            if (item.HasCustomDurability) stats += $"\nCondition   {item.CurrentDurability:0} / {item.MaxDurability:0}";
-            if (def?.ArmorPoints > 0) stats += $"\nArmor   {def.ArmorPoints:0}";
-            if (def?.HealAmount > 0) stats += $"\nHealing   {def.HealAmount:0}";
-            return stats;
-        }
-
-        void SelectItem(InventorySlotElement slot)
+        void BeginPrompt(InventorySlotElement slot)
         {
             ClearSelection();
             var item = slot.CurrentItem;
@@ -409,27 +368,9 @@ namespace View.UI.Inventory
             _selection = slot;
             _selectedItem = item;
             _selectedStack = item.StackCount;
-            _selectedKey = SelectionKey(slot, App.Instance?.Player?.Inventory);
             slot.AddToClassList("selected");
             _detail.AddToClassList("visible");
             PositionSidePanel();
-            _detail.Q<Label>("itemTitle").text = WeaponDisplayName.For(item, App.Instance?.CoreDefinitions);
-            SetPicture(_detail.Q("preview"), item.DefinitionId);
-            _detail.Q<Label>("info").text = ItemStats(item);
-            var options = new List<ContextMenuElement.Option>();
-            BuildContextOptions(slot, options);
-            foreach (var option in options)
-            {
-                var action = new Button(() =>
-                {
-                    if (_selection != slot || slot.CurrentItem != item) return;
-                    ClearSelection();
-                    option.OnClick();
-                }) { text = option.Label };
-                if (_actions.childCount == 0 && !option.InsufficientFunds) action.AddToClassList("primary");
-                option.ApplyAvailability(action);
-                _actions.Add(action);
-            }
         }
 
         void AddItemActions(InventorySlotElement slot, List<ContextMenuElement.Option> options)
@@ -475,9 +416,7 @@ namespace View.UI.Inventory
                 CtxDropPlayer(slot);
                 return;
             }
-            SelectItem(slot);
-            _confirming = true;
-            _actions.Clear();
+            BeginPrompt(slot);
             _detail.Q<Label>("info").text = $"Drop {item.StackCount} × {item.DisplayName}?";
             var confirm = new Button(() =>
             {
@@ -493,10 +432,8 @@ namespace View.UI.Inventory
         void ShowSplit(InventorySlotElement slot, ItemState item, InventoryState inv)
         {
             if (slot.CurrentItem != item || item.StackCount < 2) return;
-            SelectItem(slot);
+            BeginPrompt(slot);
             if (_selection != slot) return;
-            _confirming = true;
-            _actions.Clear();
             var amount = new SliderInt(1, item.StackCount - 1) { value = item.StackCount / 2, showInputField = true };
             _actions.Add(amount);
             _detail.Q<Label>("info").text = $"Split stack  ·  {item.StackCount} items";

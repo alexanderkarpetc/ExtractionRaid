@@ -4,6 +4,7 @@
     <Style src="InventoryWindow.uss"/>
     <ui:VisualElement name="backdrop" picking-mode="Ignore" class="inv-backdrop">
         <ui:VisualElement name="inner" picking-mode="Ignore" class="inv-inner">
+          <ui:VisualElement picking-mode="Ignore">
             <ui:VisualElement class="panel-shadow" picking-mode="Ignore"/>
             <ui:VisualElement name="window" class="inv-window">
                 <ui:VisualElement class="inv-header row">
@@ -58,7 +59,6 @@
                             </ui:VisualElement>
                         </ui:VisualElement>
                     </ui:VisualElement>
-                    <ui:VisualElement name="subPanels" class="inv-subpanels"/>
                     <ui:VisualElement name="bag">
                         <ui:VisualElement class="row bag-head">
                             <ui:Label class="section" text="Backpack"/>
@@ -72,12 +72,24 @@
                 </ui:VisualElement>
                 <ui:VisualElement class="foot row">
                     <ui:VisualElement class="rule" picking-mode="Ignore"/>
-                    <ui:Label text="LMB   Drag / Select"/>
+                    <ui:Label text="LMB   Drag"/>
                     <ui:Label text="RMB   Actions"/>
                     <ui:Label text="Ctrl + LMB   Split half"/>
                     <ui:Label name="closeHint" text="Tab   Close"/>
                 </ui:VisualElement>
             </ui:VisualElement>
+          </ui:VisualElement>
+          <ui:VisualElement name="sourceFrame" picking-mode="Ignore">
+            <ui:VisualElement class="panel-shadow" picking-mode="Ignore"/>
+            <ui:VisualElement name="sourceWindow" class="inv-window">
+                <ui:VisualElement class="inv-header row">
+                    <ui:VisualElement class="glyph crate" picking-mode="Ignore"/>
+                    <ui:Label name="sourceHeading" class="inv-title"/>
+                </ui:VisualElement>
+                <ui:VisualElement class="rule" picking-mode="Ignore"/>
+                <ui:VisualElement name="subPanels" class="inv-subpanels"/>
+            </ui:VisualElement>
+          </ui:VisualElement>
             <ui:VisualElement name="preferences">
                 <ui:Label text="Inventory settings" class="name"/>
                 <ui:Label name="opacityLabel"/>
@@ -92,11 +104,8 @@
                 </ui:VisualElement>
             </ui:VisualElement>
             <ui:VisualElement name="detail">
-                <ui:VisualElement name="preview"/>
-                <ui:Button name="dismiss" text="×"/>
-                <ui:Label name="itemTitle"/>
                 <ui:Label name="info"/>
-                <ui:ScrollView name="actions" horizontal-scroller-visibility="Hidden" vertical-scroller-visibility="Hidden"/>
+                <ui:VisualElement name="actions"/>
             </ui:VisualElement>
         </ui:VisualElement>
     </ui:VisualElement>
