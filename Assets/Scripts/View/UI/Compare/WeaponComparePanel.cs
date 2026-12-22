@@ -87,7 +87,7 @@ namespace View.UI.Compare
             _root.style.display = DisplayStyle.Flex;
             _visible = true;
             _pendingPos = panelPos;
-            _root.schedule.Execute(() => PositionCard(_pendingPos)).StartingIn(0);
+            PositionCard(_pendingPos);
         }
 
         public void Hide()
@@ -123,6 +123,9 @@ namespace View.UI.Compare
             _card = new VisualElement();
             _card.AddToClassList("wc-card");
             _card.pickingMode = PickingMode.Ignore;
+            _card.style.transformOrigin = new TransformOrigin(0, 0);
+            _card.RegisterCallback<GeometryChangedEvent>(OnLayout);
+            _root.RegisterCallback<GeometryChangedEvent>(OnLayout);
             _root.Add(_card);
 
             _cols = new VisualElement();
@@ -493,27 +496,34 @@ namespace View.UI.Compare
 
         // ── Positioning (mirrors TooltipController) ───────────
 
+        void OnLayout(GeometryChangedEvent evt)
+        {
+            if (_visible && evt.oldRect.size != evt.newRect.size) PositionCard(_pendingPos);
+        }
+
         void PositionCard(Vector2 panelPos)
         {
             if (_card == null) return;
             float panelW = _root.resolvedStyle.width;
             float panelH = _root.resolvedStyle.height;
-            if (panelW <= 0f) panelW = Screen.width;
-            if (panelH <= 0f) panelH = Screen.height;
-
             float cardW = _card.resolvedStyle.width;
             float cardH = _card.resolvedStyle.height;
+            if (!(panelW > 2 * ViewportPadding && panelH > 2 * ViewportPadding && cardW > 0 && cardH > 0))
+                return;
+
+            float scale = Mathf.Min(1f, Mathf.Min((panelW - 2 * ViewportPadding) / cardW,
+                (panelH - 2 * ViewportPadding) / cardH));
+            _card.style.scale = new Scale(new Vector3(scale, scale, 1));
+            cardW *= scale;
+            cardH *= scale;
 
             float left = panelPos.x + CursorOffsetX;
             float top  = panelPos.y + CursorOffsetY;
 
             if (left + cardW > panelW - ViewportPadding) left = panelPos.x - cardW - CursorOffsetX;
             if (top + cardH > panelH - ViewportPadding)  top  = panelH - cardH - ViewportPadding;
-            if (left < ViewportPadding) left = ViewportPadding;
-            if (top  < ViewportPadding) top  = ViewportPadding;
-
-            _card.style.left = left;
-            _card.style.top  = top;
+            _card.style.left = Mathf.Clamp(left, ViewportPadding, panelW - cardW - ViewportPadding);
+            _card.style.top = Mathf.Clamp(top, ViewportPadding, panelH - cardH - ViewportPadding);
         }
     }
 }

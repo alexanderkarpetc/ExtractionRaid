@@ -22,9 +22,10 @@ namespace View.UI.Inventory
         public float Progress(ItemState item) => item != null && item == _current
             ? _elapsed / SecondsPerItem : -1f;
 
-        public void Advance(IReadOnlyList<ItemState> items, float seconds)
+        // Pass unused time to the next source only once this one is fully searched.
+        public float Advance(IReadOnlyList<ItemState> items, float seconds)
         {
-            if (_hidden.Count == 0 || seconds <= 0) return;
+            if (_hidden.Count == 0 || seconds <= 0) return seconds;
             for (int i = 0; i < items.Count; i++)
             {
                 var item = items[i];
@@ -35,13 +36,14 @@ namespace View.UI.Inventory
                     _elapsed = 0;
                 }
                 _elapsed += seconds;
-                if (_elapsed < SecondsPerItem) return;
+                if (_elapsed < SecondsPerItem) return 0;
                 _hidden.Remove(item);
                 seconds = _elapsed - SecondsPerItem;
                 _current = null;
                 _elapsed = 0;
-                if (seconds <= 0) return;
+                if (seconds <= 0) return 0;
             }
+            return seconds;
         }
     }
 }

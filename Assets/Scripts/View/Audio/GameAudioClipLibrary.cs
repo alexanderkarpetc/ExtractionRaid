@@ -146,6 +146,8 @@ namespace View.Audio
             }
             return result;
         }
+        public readonly AudioClip[] TerminalOn = LoadNamed("Audio/UI", "TerminalOn");
+        public readonly AudioClip[] TerminalOff = LoadNamed("Audio/UI", "TerminalOff");
         public readonly AudioClip[] BackpackOpen = Load("Audio/UI/Backpack");
         public readonly AudioClip MapWind = Resources.Load<AudioClip>("Audio/Station/Wind");
         public readonly AudioClip[] MapBirds = LoadNamed("Audio/Station", "Birds0", "Birds1", "Birds2");

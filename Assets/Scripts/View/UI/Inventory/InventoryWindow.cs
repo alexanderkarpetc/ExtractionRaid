@@ -63,6 +63,9 @@ namespace View.UI.Inventory
 
         // ── Floating sub-panels ───────────────────────────────
         VisualElement _subPanelsHost;
+        ScrollView _lootList;
+        readonly List<LootableContainerState> _lootSources = new();
+        int _listIndex;
         readonly Dictionary<string, LootSubPanelElement> _subPanels = new();
         readonly List<GroundItemState> _floorItems = new();
         readonly List<string> _scratchRemoveKeys = new();
@@ -142,9 +145,12 @@ namespace View.UI.Inventory
         void Update()
         {
             if (!_isVisible) return;
-            if (_isDragging && ShowingStash && _subPanels.TryGetValue("stash", out var panel))
+            if (_isDragging && _page == "loot")
             {
-                panel.ScrollDuringDrag(_dragPosition);
+                if (ShowingStash && _subPanels.TryGetValue("stash", out var panel))
+                    panel.ScrollDuringDrag(_dragPosition);
+                else if (!ShowingStash)
+                    LootSubPanelElement.ScrollDuringDrag(_lootList, _dragPosition);
                 // Scrolling can change the target under a stationary pointer.
                 UpdateSlotHover(_dragPosition);
             }
@@ -247,6 +253,7 @@ namespace View.UI.Inventory
             _isVisible = true;
             _worldBlur.SetVisible(!IsBuilderOpen());
             _sourceCount = -1;
+            _lootList.scrollOffset = Vector2.zero;
             SwitchPage(_station == BuildingKind.Crafting ? "craft" : "bag");
             _lastPlayerInvVersion = -1; // force first bind on open
             _root.style.display = DisplayStyle.Flex;
@@ -328,6 +335,9 @@ namespace View.UI.Inventory
             _equipmentRow   = _root.Q<VisualElement>("equipmentRow");
             _backpackGrid   = _root.Q<VisualElement>("backpackGrid");
             _subPanelsHost  = _root.Q<VisualElement>("subPanels");
+            _lootList = new ScrollView(ScrollViewMode.Vertical) { name = "lootList",
+                horizontalScrollerVisibility = ScrollerVisibility.Hidden };
+            _subPanelsHost.Add(_lootList);
 
             if (_closeBtn != null)
                 _closeBtn.clicked += Close;
@@ -442,11 +452,10 @@ namespace View.UI.Inventory
         readonly ConditionalWeakTable<IReadOnlyList<ItemState>, LootSearch> _searches = new();
         int _lastSearchFrame = -1;
 
-        LootSearch SearchFor(IReadOnlyList<ItemState> items)
+        LootSearch SearchFor(IReadOnlyList<ItemState> items, ref float remaining)
         {
             var search = _searches.GetValue(items, static source => new LootSearch(source));
-            if (_page == "loot" && _lastSearchFrame != Time.frameCount)
-                search.Advance(items, Mathf.Min(Time.unscaledDeltaTime, 0.1f));
+            remaining = search.Advance(items, remaining);
             return search;
         }
 
@@ -465,6 +474,8 @@ namespace View.UI.Inventory
 
 
             _scratchWanted.Clear();
+            _listIndex = 0;
+            _lootList.style.display = ShowingStash ? DisplayStyle.None : DisplayStyle.Flex;
 
             bool inHideout = App.Instance != null && App.Instance.IsInHideout;
             var state  = App.Instance?.RaidSession?.RaidState;
@@ -474,7 +485,7 @@ namespace View.UI.Inventory
             else if (!IsStationOpen && player != null)
             {
                 if (player.LootTargetId != EId.None)
-                    BindLootablePanels(state, player.Position, _scratchWanted, registry);
+                    BindLootablePanels(state, _scratchWanted, registry);
                 if (!inHideout)
                     BindFloorPanel(state, player.Position, _scratchWanted, registry);
             }
@@ -488,6 +499,8 @@ namespace View.UI.Inventory
                 if (!_scratchWanted.Contains(key)) _scratchRemoveKeys.Add(key);
             foreach (var key in _scratchRemoveKeys)
             {
+                if (_hoveredSlot != null && _subPanels[key].Contains(_hoveredSlot))
+                    ClearHoverFeedback();
                 _subPanels[key].RemoveFromHierarchy();
                 _subPanels.Remove(key);
             }
@@ -517,15 +530,13 @@ namespace View.UI.Inventory
             }
         }
 
-        void BindLootablePanels(RaidState state, Vector3 playerPos,
-            HashSet<string> wanted, Adapters.ICoreDefinitionRegistry registry)
+        void BindLootablePanels(RaidState state, HashSet<string> wanted, Adapters.ICoreDefinitionRegistry registry)
         {
-            float rangeSqr = LootSystem.LootRange * LootSystem.LootRange;
-            for (int li = 0; li < state.Lootables.Count; li++)
+            LootSystem.CollectLootSources(state, _lootSources);
+            float remaining = _page == "loot" && _lastSearchFrame != Time.frameCount
+                ? Mathf.Min(Time.unscaledDeltaTime, 0.1f) : 0f;
+            foreach (var lootable in _lootSources)
             {
-                var lootable = state.Lootables[li];
-                if (lootable.Id != state.PlayerEntity.LootTargetId) continue;
-                if ((lootable.Position - playerPos).sqrMagnitude > rangeSqr) continue;
                 if (lootable.Inventory == null) continue;
 
                 var inv = lootable.Inventory;
@@ -547,7 +558,7 @@ namespace View.UI.Inventory
                 var panel = EnsureSubPanel(key, title,
                     InventorySlotElement.SlotSource.Loot, lootable.Id);
                 panel.EnsureSlotCount(populated);
-                var search = lootable.IsShop ? null : SearchFor(inv.Backpack);
+                var search = lootable.IsShop ? null : SearchFor(inv.Backpack, ref remaining);
 
                 bool hasHidden = false;
                 int displayIdx = 0;
@@ -562,7 +573,7 @@ namespace View.UI.Inventory
                     slot.SetShopPrice(lootable.IsShop ? ShopSystem.GetBuyPrice(lootable, item) : -1);
                     displayIdx++;
                 }
-                panel.TakeAllButton?.SetEnabled(!hasHidden);
+                panel.TakeAllButton?.SetEnabled(populated > 0 && !hasHidden);
             }
         }
 
@@ -602,15 +613,22 @@ namespace View.UI.Inventory
         {
             if (!_subPanels.TryGetValue(key, out var panel))
             {
-                panel = new LootSubPanelElement(WireSlotInteractions);
+                panel = new LootSubPanelElement(WireSlotInteractions, source == InventorySlotElement.SlotSource.Stash);
                 if (_iconRegistry != null) panel.SetIconRegistry(_iconRegistry);
                 _subPanels[key] = panel;
-                _subPanelsHost.Add(panel);
+                if (source == InventorySlotElement.SlotSource.Stash) _subPanelsHost.Add(panel);
                 panel.SetSourceMeta(source, lootableId);
                 panel.SetCellSize(SourceCellSize);
                 if (source == InventorySlotElement.SlotSource.Stash)
                     panel.AddStashControls(_filter.choices, () => SortItems(true));
                 else AddTakeAll(panel);
+            }
+            if (source != InventorySlotElement.SlotSource.Stash)
+            {
+                var list = _lootList.contentContainer;
+                if (_listIndex >= list.childCount || list[_listIndex] != panel)
+                    list.Insert(_listIndex, panel);
+                _listIndex++;
             }
             panel.SetTitle(title);
             return panel;
@@ -620,6 +638,7 @@ namespace View.UI.Inventory
         {
             foreach (var panel in _subPanels.Values) panel.RemoveFromHierarchy();
             _subPanels.Clear();
+            _lootSources.Clear();
         }
 
         static bool IsBuilderOpen()
@@ -1062,8 +1081,11 @@ namespace View.UI.Inventory
             if (lootable != null && lootable.IsShop)
             {
                 int price = ShopSystem.GetBuyPrice(lootable, slot.CurrentItem);
+                int missing = price - App.Instance.Player.Credits;
                 opts.Add(new ContextMenuElement.Option {
-                    Label = $"Buy ({price}¢)", Hotkey = Adapters.ControlBindings.Label("F"),
+                    Label = missing > 0 ? $"Buy ({price}¢)\nNeed {missing}¢ more" : $"Buy ({price}¢)",
+                    InsufficientFunds = missing > 0,
+                    Hotkey = missing > 0 ? null : Adapters.ControlBindings.Label("F"),
                     OnClick = () => CtxPickUpFromLoot(slot) });
                 return;
             }
@@ -1167,7 +1189,8 @@ namespace View.UI.Inventory
             var state   = session?.RaidState;
             var player  = state?.PlayerEntity;
             var lootInv = ResolveLootInventory(slot.SourceLootableId);
-            if (session == null || state == null || player == null || lootInv == null) return;
+            if (session == null || state == null || player == null || lootInv == null ||
+                !IsLootableInRange(slot.SourceLootableId)) return;
 
             var dropPos = player.Position + player.FacingDirection * 1.5f;
             InventorySystem.TryDrop(state, lootInv, slot.SlotRef, dropPos,
@@ -1617,14 +1640,7 @@ namespace View.UI.Inventory
         bool IsLootableInRange(EId lootableId)
         {
             var state  = App.Instance?.RaidSession?.RaidState;
-            var player = state?.PlayerEntity;
-            if (player == null || player.LootTargetId != lootableId) return false;
-            var lootable = LootSystem.GetLootable(state, lootableId);
-            if (lootable == null) return false;
-
-            var d = lootable.Position - player.Position;
-            float r = LootSystem.LootRange;
-            return d.sqrMagnitude <= r * r;
+            return LootSystem.CanAccessLoot(state, lootableId);
         }
 
         InventoryState ResolveLootInventory(EId lootableId)
@@ -1643,6 +1659,7 @@ namespace View.UI.Inventory
         LootSubPanelElement FindSubPanelAt(Vector2 panelPos)
         {
             if (_page != "loot") return null;
+            if (!ShowingStash && !_lootList.contentViewport.worldBound.Contains(panelPos)) return null;
             foreach (var p in _subPanels.Values)
                 if (p.worldBound.Contains(panelPos)) return p;
             return null;

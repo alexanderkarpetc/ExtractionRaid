@@ -27,6 +27,7 @@ namespace View.UI.Inventory
         int _selectedStack;
         int _selectedKey;
         bool _confirming; // Drop/Split prompt replaces the item stats
+        int _lastCredits;
         EId _target;
 
         void UpdateActionScrollbar(GeometryChangedEvent evt)
@@ -213,6 +214,15 @@ namespace View.UI.Inventory
 
             if (_selection != null && (_selection.panel == null || _selection.style.display == DisplayStyle.None ||
                 !ReferenceEquals(_selection.CurrentItem, _selectedItem))) ClearSelection();
+            int credits = App.Instance.Player.Credits;
+            if (_lastCredits != credits)
+            {
+                _lastCredits = credits;
+                if (_contextMenu.IsVisible) _contextMenu.Hide();
+                if (_selection?.Source == InventorySlotElement.SlotSource.Loot &&
+                    ResolveLootable(_selection.SourceLootableId)?.IsShop == true)
+                    SelectItem(_selection);
+            }
             if (_pageVersion == inv.Version) return;
             _pageVersion = inv.Version;
             // A draining medkit bumps the version many times a second: keep the item card open.
@@ -415,7 +425,8 @@ namespace View.UI.Inventory
                     ClearSelection();
                     option.OnClick();
                 }) { text = option.Label };
-                if (_actions.childCount == 0) action.AddToClassList("primary");
+                if (_actions.childCount == 0 && !option.InsufficientFunds) action.AddToClassList("primary");
+                option.ApplyAvailability(action);
                 _actions.Add(action);
             }
         }

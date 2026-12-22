@@ -168,6 +168,7 @@ namespace View.Audio
         float _stepProgress = 1f;
         bool _rollSoundPlayed;
         bool _inventoryWasOpen;
+        readonly HashSet<WorkbenchState> _activeTerminals = new();
         bool _canOfferBotVoice;
         bool _hasBotVoiceCandidate;
         BotVoiceCandidate _botVoiceCandidate;
@@ -194,6 +195,7 @@ namespace View.Audio
                 _shotgunImpacts.Clear();
                 _inventoryWasOpen = false;
                 _stepProgress = 1f;
+                _activeTerminals.Clear();
                 _botVoiceMemories.Clear();
                 return;
             }
@@ -202,6 +204,7 @@ namespace View.Audio
             var player = state.PlayerEntity;
             var listenerPosition = player != null ? player.Position : Vector3.zero;
 
+            TickSupplyTerminal(state);
             TickDelayed();
             TickLaserCharge(player?.EquippedWeapon, state.ElapsedTime);
             if (_reloadVoice != null)
@@ -1014,6 +1017,21 @@ namespace View.Audio
             _birds.PlayOneShot(calls[index], _ambienceRandom.Next(70, 101) * .01f);
         }
 
+        void TickSupplyTerminal(RaidState state)
+        {
+            // The screen follows the interaction zone even while its dialogue is open.
+            foreach (var terminal in state.Workbenches)
+            {
+                if (terminal.Kind != BuildingKind.SupplyTerminal) continue;
+                bool active = terminal.IsPlayerInInteractionZone;
+                bool changed = active ? _activeTerminals.Add(terminal) : _activeTerminals.Remove(terminal);
+                if (!changed) continue;
+                // Proximity is already gated by the zone. The overhead camera listener can be
+                // farther from the console than the entire audible range of a spatial cue.
+                PlayLocal(active ? _clips.TerminalOn : _clips.TerminalOff, Volume(.95f, 1f), 1f);
+            }
+        }
+
         void TickMusic(RaidSession session)
         {
             bool inHideout = session?.LevelState?.LevelId == MapIds.HideoutLevelId;
@@ -1186,6 +1204,7 @@ namespace View.Audio
             _musicSource = null;
             _chargeSource = null;
             _reloadVoice = null;
+            _activeTerminals.Clear();
             _wind = _birds = null;
             _windFilter = _birdFilter = null;
             _indoorBlend = _nextEnclosureCheck = 0f;

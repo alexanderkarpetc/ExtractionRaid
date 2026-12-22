@@ -135,6 +135,55 @@ namespace Tests.EditMode
             Assert.AreEqual(1, grenadeCount);
         }
 
+        LootableContainerState AddSource(float distance, bool container = false, bool shop = false)
+        {
+            var inventory = new InventoryState();
+            inventory.Backpack[0] = ItemState.Create(_state.AllocateEId(), "Medkit");
+            var source = LootableContainerState.Create(_state.AllocateEId(), Vector3.right * distance,
+                "Test", inventory, container);
+            source.IsShop = shop;
+            _state.Lootables.Add(source);
+            return source;
+        }
+
+        [Test]
+        public void LootList_SelectedFirstAndNearbyOnly_TradeIsSeparate()
+        {
+            var corpse = AddSource(1);
+            var crate = AddSource(LootSystem.LootRange, true);
+            var shop = AddSource(1, true, true);
+            var distant = AddSource(LootSystem.LootRange + .1f);
+            var sources = new System.Collections.Generic.List<LootableContainerState>();
+            var player = _state.PlayerEntity = new PlayerEntityState();
+            LootSystem.CollectLootSources(_state, sources);
+            Assert.IsEmpty(sources);
+            player.LootTargetId = crate.Id;
+            LootSystem.CollectLootSources(_state, sources);
+            CollectionAssert.AreEqual(new[] { crate, corpse }, sources);
+            Assert.True(LootSystem.CanAccessLoot(_state, corpse.Id));
+            Assert.False(LootSystem.CanAccessLoot(_state, distant.Id));
+            Assert.False(LootSystem.CanAccessLoot(_state, shop.Id));
+            player.LootTargetId = shop.Id;
+            LootSystem.CollectLootSources(_state, sources);
+            CollectionAssert.AreEqual(new[] { shop }, sources);
+            Assert.False(LootSystem.CanAccessLoot(_state, corpse.Id));
+        }
+
+        [Test]
+        public void DepletingFirstCorpseKeepsNearbyCrateOpenUntilOutOfRange()
+        {
+            var corpse = AddSource(0);
+            var crate = AddSource(1, true);
+            var player = _state.PlayerEntity = new PlayerEntityState { LootTargetId = corpse.Id };
+            corpse.Inventory.Backpack[0] = null;
+            LootSystem.RemoveEmptyCorpseLootables(_state, _events);
+            Assert.AreEqual(crate.Id, player.LootTargetId);
+            player.Position = Vector3.right * 10;
+            Assert.False(LootSystem.CanAccessLoot(_state, crate.Id));
+            LootSystem.ClearDistantLootTarget(_state);
+            Assert.AreEqual(EId.None, player.LootTargetId);
+        }
+
         [Test]
         public void RemoveEmptyCorpseLootables_RemovesDropAndClosesLootWindow()
         {

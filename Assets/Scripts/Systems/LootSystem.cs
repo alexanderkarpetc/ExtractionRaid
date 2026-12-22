@@ -392,13 +392,50 @@ namespace Systems
             return distance * (1f - 0.5f * dot);
         }
 
+        static bool InRange(PlayerEntityState player, LootableContainerState source) =>
+            source != null && (source.Position - player.Position).sqrMagnitude <= LootRange * LootRange;
+
+        // The interacted source leads the list. Keep the rest in stable raid order.
+        public static void CollectLootSources(RaidState state, List<LootableContainerState> results)
+        {
+            results.Clear();
+            var player = state.PlayerEntity;
+            if (player == null || player.LootTargetId == EId.None) return;
+            var target = GetLootable(state, player.LootTargetId);
+            if (!InRange(player, target)) return;
+            results.Add(target);
+            if (target.IsShop) return;
+            foreach (var other in state.Lootables)
+                if (other != target && !other.IsShop && InRange(player, other) && HasAnyItem(other.Inventory))
+                    results.Add(other);
+        }
+
+        public static bool CanAccessLoot(RaidState state, EId sourceId)
+        {
+            var player = state?.PlayerEntity;
+            if (player == null || player.LootTargetId == EId.None) return false;
+            var target = GetLootable(state, player.LootTargetId);
+            if (!InRange(player, target)) return false;
+            if (sourceId == target.Id) return true;
+            var source = GetLootable(state, sourceId);
+            return !target.IsShop && InRange(player, source) && !source.IsShop && HasAnyItem(source.Inventory);
+        }
+
+        static EId NextLootTarget(RaidState state)
+        {
+            foreach (var other in state.Lootables)
+                if (!other.IsShop && InRange(state.PlayerEntity, other) && HasAnyItem(other.Inventory))
+                    return other.Id;
+            return EId.None;
+        }
+
         public static void ClearDistantLootTarget(RaidState state)
         {
             var player = state.PlayerEntity;
             if (player == null || player.LootTargetId == EId.None) return;
             var target = GetLootable(state, player.LootTargetId);
-            if (target == null || (target.Position - player.Position).sqrMagnitude > LootRange * LootRange)
-                player.LootTargetId = EId.None;
+            if (!InRange(player, target))
+                player.LootTargetId = target == null || target.IsShop ? EId.None : NextLootTarget(state);
         }
 
         public static LootableContainerState GetLootable(RaidState state, EId id)
@@ -422,7 +459,7 @@ namespace Systems
                     continue;
 
                 if (state.PlayerEntity != null && state.PlayerEntity.LootTargetId == lootable.Id)
-                    state.PlayerEntity.LootTargetId = EId.None;
+                    state.PlayerEntity.LootTargetId = NextLootTarget(state);
 
                 state.Lootables.RemoveAt(i);
                 events.LootableDespawned(lootable.Id);

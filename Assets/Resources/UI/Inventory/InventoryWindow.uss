@@ -90,6 +90,8 @@
 .station .tabs { display: none; }
 .loot #subPanels, .craft #recipes { display: flex; }
 #subPanels { border-right-width: 1px; border-right-color: var(--atomic-line); padding-right: 13px; }
+#lootList { flex-grow: 1; min-height: 0; }
+#lootList .inv-subpanel { flex-shrink: 0; padding-bottom: 10px; border-bottom-width: 1px; border-bottom-color: var(--atomic-line); }
 .inv-subpanel { flex-shrink: 1; margin-bottom: 10px; min-height: 0; }
 .inv-subpanel .inv-subpanel__title { margin-bottom: 13px; margin-top: 4px; }
 .inv-subpanel__scroll, #actions { flex-shrink: 1; min-height: 0; }
@@ -193,6 +195,20 @@
 .inv-inner .tab:hover { background-image: url("../Atomic/Surfaces/Over.png"); translate: 0 -2px; }
 /* ScrollView includes transformed child bounds in its scroll range. */
 #actions Button:hover { background-image: url("../Atomic/Surfaces/Over.png"); }
+#actions Button.insufficient-funds, .inv-ctx-menu Button.insufficient-funds {
+    opacity: 1;
+    min-height: 68px;
+    border-width: 1px;
+    border-color: #9e5145;
+    background-image: none;
+    background-color: #3b2422;
+}
+#actions Button.insufficient-funds, .inv-ctx-menu .insufficient-funds .inv-ctx-menu__label {
+    color: #ff9283;
+    font-size: 23px;
+    -unity-text-align: middle-center;
+    white-space: normal;
+}
 #actions Button.primary:hover { -unity-background-image-tint-color: #c3fff0; }
 
 .inv-inner .tab.chosen, .inv-inner .primary, #actions Button.primary { background-image: url("../Atomic/Surfaces/Lit.png"); }
