@@ -1109,7 +1109,7 @@ namespace View.Audio
                 if (!changed) continue;
                 // Proximity is already gated by the zone. The overhead camera listener can be
                 // farther from the console than the entire audible range of a spatial cue.
-                PlayLocal(active ? _clips.TerminalOn : _clips.TerminalOff, Volume(.95f, 1f), 1f);
+                PlayLocal(active ? _clips.TerminalOn : _clips.TerminalOff, Volume(.95f, 1f), 1f, 0f);
             }
         }
 

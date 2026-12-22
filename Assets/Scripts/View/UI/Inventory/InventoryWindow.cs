@@ -593,7 +593,8 @@ namespace View.UI.Inventory
                     slot.SetShopPrice(lootable.IsShop ? ShopSystem.GetBuyPrice(lootable, item) : -1);
                     displayIdx++;
                 }
-                if (search != null)
+                // Sounds follow only the interacted source. Nearby sources are listed after it.
+                if (search != null && lootable.Id == state.PlayerEntity.LootTargetId)
                 {
                     _searchTarget = lootable.Id;
                     _hasHidden = hasHidden;

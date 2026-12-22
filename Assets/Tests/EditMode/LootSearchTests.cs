@@ -52,6 +52,12 @@ namespace Tests.EditMode
 
     public class LootSearchTests
     {
+        static int Found(LootSearch search, IReadOnlyList<ItemState> items, float seconds)
+        {
+            search.Advance(items, seconds, out int revealed);
+            return revealed;
+        }
+
         [Test]
         public void SuccessiveSourcesShareOneSearchBudget()
         {
@@ -75,13 +81,13 @@ namespace Tests.EditMode
             var search = new LootSearch(items);
             Assert.True(search.IsHidden(a));
             Assert.True(search.IsHidden(b));
-            Assert.AreEqual(1, search.Advance(items, LootSearch.SecondsPerItem * 1.25f));
+            Assert.AreEqual(1, Found(search, items, LootSearch.SecondsPerItem * 1.25f));
             Assert.False(search.IsHidden(a));
             Assert.True(search.IsHidden(b));
             Assert.That(search.Progress(b), Is.EqualTo(.25f).Within(.001f));
-            Assert.AreEqual(1, search.Advance(items, LootSearch.SecondsPerItem));
+            Assert.AreEqual(1, Found(search, items, LootSearch.SecondsPerItem));
             Assert.False(search.IsHidden(b));
-            Assert.Zero(search.Advance(items, LootSearch.SecondsPerItem));
+            Assert.Zero(Found(search, items, LootSearch.SecondsPerItem));
         }
 
         [Test]
@@ -90,11 +96,11 @@ namespace Tests.EditMode
             var items = new List<ItemState> { new(), new() };
             var search = new LootSearch(items);
             float half = LootSearch.SecondsPerItem / 2;
-            Assert.Zero(search.Advance(items, half));
+            Assert.Zero(Found(search, items, half));
             items.RemoveAt(0);
-            Assert.Zero(search.Advance(items, half));
-            Assert.Zero(search.Advance(items, 0));
-            Assert.AreEqual(1, search.Advance(items, half));
+            Assert.Zero(Found(search, items, half));
+            Assert.Zero(Found(search, items, 0));
+            Assert.AreEqual(1, Found(search, items, half));
         }
 
         [Test]
@@ -102,8 +108,8 @@ namespace Tests.EditMode
         {
             var items = new[] { new ItemState(), null, new ItemState() };
             var search = new LootSearch(items);
-            Assert.AreEqual(2, search.Advance(items, LootSearch.SecondsPerItem * 3));
-            Assert.Zero(search.Advance(items, LootSearch.SecondsPerItem));
+            Assert.AreEqual(2, Found(search, items, LootSearch.SecondsPerItem * 3));
+            Assert.Zero(Found(search, items, LootSearch.SecondsPerItem));
         }
 
         [Test]
