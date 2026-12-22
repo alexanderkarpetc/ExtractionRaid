@@ -95,6 +95,7 @@ passed unless they actually ran.
 | Bot behavior | `bot-ai.md` |
 | Network team arena | `arena.md` |
 | Inventory / loot / craft / quests | `inventory-and-items.md` |
+| Audio / SFX / mix / listening checks | `audio.md` |
 | Progression | `progression.md` |
 | Fog of War | `fog-of-war.md` |
 | Interactable outline / lifecycle | `architecture.md` |
