@@ -36,7 +36,7 @@ namespace View.UI.Inventory
 
         public IReadOnlyList<InventorySlotElement> Slots => _slots;
 
-        public LootSubPanelElement(Action<InventorySlotElement> wireInteractions)
+        public LootSubPanelElement(Action<InventorySlotElement> wireInteractions, bool stash)
         {
             _wire = wireInteractions;
             AddToClassList("inv-subpanel");
@@ -45,15 +45,16 @@ namespace View.UI.Inventory
             _title.AddToClassList("inv-subpanel__title");
             Add(_title);
 
-            _scroll = new ScrollView { mode = ScrollViewMode.Vertical };
-            _scroll.AddToClassList("inv-subpanel__scroll");
-            _scroll.horizontalScrollerVisibility = ScrollerVisibility.Hidden;
-            _scroll.verticalScrollerVisibility   = ScrollerVisibility.Auto;
-            Add(_scroll);
-
             _grid = new VisualElement();
             _grid.AddToClassList("inv-subpanel__grid");
-            _scroll.Add(_grid);
+            if (stash)
+            {
+                _scroll = new ScrollView(ScrollViewMode.Vertical) { horizontalScrollerVisibility = ScrollerVisibility.Hidden };
+                _scroll.AddToClassList("inv-subpanel__scroll");
+                Add(_scroll);
+                _scroll.Add(_grid);
+            }
+            else Add(_grid);
         }
 
         internal DropdownField StashFilter { get; private set; }
@@ -77,15 +78,17 @@ namespace View.UI.Inventory
             header.Add(button);
         }
 
-        public void ScrollDuringDrag(Vector2 pointer)
+        public void ScrollDuringDrag(Vector2 pointer) => ScrollDuringDrag(_scroll, pointer);
+
+        internal static void ScrollDuringDrag(ScrollView scroll, Vector2 pointer)
         {
-            var bounds = _scroll.contentViewport.worldBound;
-            if (!bounds.Contains(pointer) || _scroll.verticalScroller.highValue <= 0) return;
+            var bounds = scroll.contentViewport.worldBound;
+            if (!bounds.Contains(pointer) || scroll.verticalScroller.highValue <= 0) return;
             const float edge = 44f;
             float speed = Mathf.Clamp01(1 - (bounds.yMax - pointer.y) / edge)
                         - Mathf.Clamp01(1 - (pointer.y - bounds.yMin) / edge);
             if (speed != 0)
-                _scroll.verticalScroller.value += speed * 640f * Time.unscaledDeltaTime;
+                scroll.verticalScroller.value += speed * 640f * Time.unscaledDeltaTime;
         }
 
         public void SetCellSize(int size)

@@ -53,6 +53,20 @@ namespace Tests.EditMode
     public class LootSearchTests
     {
         [Test]
+        public void SuccessiveSourcesShareOneSearchBudget()
+        {
+            var first = new[] { new ItemState() };
+            var next = new[] { new ItemState() };
+            var a = new LootSearch(first);
+            var b = new LootSearch(next);
+            b.Advance(next, a.Advance(first, LootSearch.SecondsPerItem * .75f));
+            Assert.Less(b.Progress(next[0]), 0);
+            b.Advance(next, a.Advance(first, LootSearch.SecondsPerItem * .5f));
+            Assert.False(a.IsHidden(first[0]));
+            Assert.That(b.Progress(next[0]), Is.EqualTo(.25f).Within(.001f));
+        }
+
+        [Test]
         public void SparseContainer_RevealsOneAtATime_AndKeepsRemainder()
         {
             var a = new ItemState();

@@ -37,11 +37,15 @@ namespace View.UI.Inventory
         public float Progress(ItemState item) => item != null && item == _current
             ? _elapsed / SecondsPerItem : -1f;
 
+        public float Advance(IReadOnlyList<ItemState> items, float seconds) =>
+            Advance(items, seconds, out _);
+
+        // Pass unused time to the next source only once this one is fully searched.
         // Only count actual reveals. Removing a hidden item from the source isn't a find.
-        public int Advance(IReadOnlyList<ItemState> items, float seconds)
+        public float Advance(IReadOnlyList<ItemState> items, float seconds, out int revealed)
         {
-            if (_hidden.Count == 0 || seconds <= 0) return 0;
-            int revealed = 0;
+            revealed = 0;
+            if (_hidden.Count == 0 || seconds <= 0) return seconds;
             for (int i = 0; i < items.Count; i++)
             {
                 var item = items[i];
@@ -52,15 +56,15 @@ namespace View.UI.Inventory
                     _elapsed = 0;
                 }
                 _elapsed += seconds;
-                if (_elapsed < SecondsPerItem) break;
+                if (_elapsed < SecondsPerItem) return 0;
                 _hidden.Remove(item);
                 revealed++;
                 seconds = _elapsed - SecondsPerItem;
                 _current = null;
                 _elapsed = 0;
-                if (seconds <= 0) break;
+                if (seconds <= 0) return 0;
             }
-            return revealed;
+            return seconds;
         }
     }
 }

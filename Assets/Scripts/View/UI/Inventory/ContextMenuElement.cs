@@ -19,6 +19,14 @@ namespace View.UI.Inventory
             public string Label;
             public string Hotkey;
             public Action OnClick;
+            public bool InsufficientFunds;
+
+            public void ApplyAvailability(Button button)
+            {
+                if (!InsufficientFunds) return;
+                button.AddToClassList("insufficient-funds");
+                button.SetEnabled(false);
+            }
         }
 
         readonly VisualElement _list;
@@ -62,6 +70,7 @@ namespace View.UI.Inventory
                     btn.Add(hk);
                 }
 
+                localOpt.ApplyAvailability(btn);
                 _list.Add(btn);
             }
 

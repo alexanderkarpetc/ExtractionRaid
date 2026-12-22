@@ -71,7 +71,9 @@ raw screen pixels equal panel coordinates. Validate drag/drop at non-reference r
 
 The backpack and equipment share a page. Weapon Builder keeps the compact layout.
 Inventory and Quests are the permanent tabs. A container interaction opens the
-selected source beside the backpack. Leaving loot range clears the target.
+selected source first, then nearby nonempty crates and corpses in a shared scrolling list.
+One search budget advances in list order. Trading stays separate. Removing the active
+corpse continues with remaining nearby loot. Leaving loot range clears the target.
 The Crafting and Stash building dialogues open their own views in this document.
 Only visible slots in the active page participate in drag targeting. Sorting changes visual
 order only. Keep the original slot reference for transfers and quick bindings.

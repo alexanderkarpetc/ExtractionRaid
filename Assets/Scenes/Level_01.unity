@@ -73432,6 +73432,10 @@ PrefabInstance:
       propertyPath: m_Name
       value: ER_RockBunker07_A
       objectReference: {fileID: 0}
+    - target: {fileID: 572031660331263984, guid: 38f4edc703c5cc74e9dc5434e783b95a, type: 3}
+      propertyPath: m_IsActive
+      value: 1
+      objectReference: {fileID: 0}
     - target: {fileID: 1088028235328002848, guid: 38f4edc703c5cc74e9dc5434e783b95a, type: 3}
       propertyPath: m_LocalPosition.x
       value: -117
@@ -73471,6 +73475,18 @@ PrefabInstance:
     - target: {fileID: 1088028235328002848, guid: 38f4edc703c5cc74e9dc5434e783b95a, type: 3}
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 1175904908560068922, guid: 38f4edc703c5cc74e9dc5434e783b95a, type: 3}
+      propertyPath: m_IsActive
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 2968194893867802112, guid: 38f4edc703c5cc74e9dc5434e783b95a, type: 3}
+      propertyPath: m_IsActive
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 7300390868722923608, guid: 38f4edc703c5cc74e9dc5434e783b95a, type: 3}
+      propertyPath: m_IsActive
+      value: 1
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
@@ -84292,6 +84308,10 @@ PrefabInstance:
       propertyPath: m_Mesh
       value: 
       objectReference: {fileID: 1339239739}
+    - target: {fileID: 4890118633778959414, guid: 229aa6bc93d3e4d07920d71120acfce1, type: 3}
+      propertyPath: m_VersionIndex
+      value: 16719
+      objectReference: {fileID: 0}
     - target: {fileID: 5474611167409207578, guid: 229aa6bc93d3e4d07920d71120acfce1, type: 3}
       propertyPath: m_Mesh
       value: 
@@ -84300,10 +84320,18 @@ PrefabInstance:
       propertyPath: m_Mesh
       value: 
       objectReference: {fileID: 2102399262}
+    - target: {fileID: 5489841431886280167, guid: 229aa6bc93d3e4d07920d71120acfce1, type: 3}
+      propertyPath: m_VersionIndex
+      value: 16719
+      objectReference: {fileID: 0}
     - target: {fileID: 6213677407571822719, guid: 229aa6bc93d3e4d07920d71120acfce1, type: 3}
       propertyPath: m_Mesh
       value: 
       objectReference: {fileID: 1035325899}
+    - target: {fileID: 6213677407571822719, guid: 229aa6bc93d3e4d07920d71120acfce1, type: 3}
+      propertyPath: m_VersionIndex
+      value: 16719
+      objectReference: {fileID: 0}
     - target: {fileID: 7274288586688432507, guid: 229aa6bc93d3e4d07920d71120acfce1, type: 3}
       propertyPath: m_Mesh
       value: 
@@ -84316,10 +84344,18 @@ PrefabInstance:
       propertyPath: m_Mesh
       value: 
       objectReference: {fileID: 1769363976}
+    - target: {fileID: 7824257343602552155, guid: 229aa6bc93d3e4d07920d71120acfce1, type: 3}
+      propertyPath: m_VersionIndex
+      value: 20052
+      objectReference: {fileID: 0}
     - target: {fileID: 8120103900966008763, guid: 229aa6bc93d3e4d07920d71120acfce1, type: 3}
       propertyPath: m_Mesh
       value: 
       objectReference: {fileID: 338598099}
+    - target: {fileID: 8120103900966008763, guid: 229aa6bc93d3e4d07920d71120acfce1, type: 3}
+      propertyPath: m_VersionIndex
+      value: 16723
+      objectReference: {fileID: 0}
     - target: {fileID: 8568456296946872303, guid: 229aa6bc93d3e4d07920d71120acfce1, type: 3}
       propertyPath: m_Mesh
       value: 
@@ -84329,9 +84365,7 @@ PrefabInstance:
       value: 
       objectReference: {fileID: 2102399262}
     m_RemovedComponents: []
-    m_RemovedGameObjects:
-    - {fileID: 5556247649602848972, guid: 229aa6bc93d3e4d07920d71120acfce1, type: 3}
-    - {fileID: 3745518122754860579, guid: 229aa6bc93d3e4d07920d71120acfce1, type: 3}
+    m_RemovedGameObjects: []
     m_AddedGameObjects: []
     m_AddedComponents: []
   m_SourcePrefab: {fileID: 100100000, guid: 229aa6bc93d3e4d07920d71120acfce1, type: 3}
