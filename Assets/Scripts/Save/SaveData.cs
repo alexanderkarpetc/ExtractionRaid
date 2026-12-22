@@ -6,6 +6,14 @@ using UnityEngine;
 
 namespace Save
 {
+    [Serializable]
+    public class AttachmentSaveData
+    {
+        // Enum name, not number, so reordering AttachmentSlot doesn't corrupt saves.
+        public string Slot;
+        public string DefinitionId;
+    }
+
     /// <summary>
     /// Flat, JsonUtility-friendly snapshot of a weapon's <see cref="WeaponConfiguration"/>.
     /// The live config nests <c>readonly struct</c> cores (PayloadCoreInstance etc.) whose
@@ -23,6 +31,9 @@ namespace Save
         public string ExoticId;
         public int AmmoInMagazine;
 
+        // Missing on legacy saves, which load as a weapon without attachments.
+        public List<AttachmentSaveData> Attachments;
+
         public static WeaponConfigSaveData FromConfig(WeaponConfiguration c)
         {
             var data = new WeaponConfigSaveData
@@ -36,6 +47,15 @@ namespace Save
             var exotic = c.Exotic;
             data.HasExotic = exotic.HasValue;
             data.ExoticId = exotic.HasValue ? exotic.Value.DefinitionId : null;
+
+            data.Attachments = new List<AttachmentSaveData>();
+            if (c.Attachments != null)
+                foreach (var a in c.Attachments)
+                    data.Attachments.Add(new AttachmentSaveData
+                    {
+                        Slot = a.Slot.ToString(),
+                        DefinitionId = a.DefinitionId,
+                    });
             return data;
         }
 
@@ -49,7 +69,22 @@ namespace Save
                 new PayloadCoreInstance(PayloadId, (RarityTier)PayloadRarity),
                 new DeliveryCoreInstance(DeliveryId, (RarityTier)DeliveryRarity),
                 exotic,
-                AmmoInMagazine);
+                AmmoInMagazine)
+            {
+                Attachments = RestoreAttachments(),
+            };
+        }
+
+        AttachmentInstance[] RestoreAttachments()
+        {
+            if (Attachments == null || Attachments.Count == 0) return null;
+
+            var restored = new List<AttachmentInstance>(Attachments.Count);
+            foreach (var a in Attachments)
+                if (!string.IsNullOrEmpty(a.DefinitionId) &&
+                    Enum.TryParse<AttachmentSlot>(a.Slot, out var slot))
+                    restored.Add(new AttachmentInstance(slot, a.DefinitionId));
+            return restored.Count > 0 ? restored.ToArray() : null;
         }
     }
 

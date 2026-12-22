@@ -86,3 +86,7 @@ so repeated symbols must compare by identity, not by index.
 Save data includes owned item instances, stash, weapon configurations, durability, quest/building
 progress and progression allocation. Any new instance field needs explicit save/load coverage and a
 migration decision; the release migration task is tracked in `tasks.md`.
+
+`SaveManager` writes a temporary file and swaps it in, keeping the previous save as a backup that
+loading falls back to. Unreadable files are set aside, never overwritten. Tests pass an explicit
+path so they never touch the real profile.

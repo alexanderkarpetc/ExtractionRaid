@@ -55,5 +55,6 @@ namespace Dev
 
         [Header("UI")]
         [Range(0f, 1f)] public float BackpackOpen = 1f;
+        [Range(0f, 1f)] public float Loot = 1f;
     }
 }

@@ -123,6 +123,58 @@ namespace Tests.EditMode
         }
     }
 
+    public class LootFeedbackTests
+    {
+        [Test]
+        public void PartialGroundTakeThenFullBag_ConfirmsOnceWithoutDespawn()
+        {
+            var state = RaidState.Create(EditModeTestsUtils.NewAllocator());
+            var events = new Adapters.RaidEventBuffer();
+            var bag = new InventoryState();
+            for (int i = 0; i < bag.Backpack.Length; i++)
+                bag.Backpack[i] = ItemState.Create(state.AllocateEId(), i == 0 ? "Bandage" : "Medkit", 2);
+            var item = GroundItemState.Create(state.AllocateEId(), "Bandage", UnityEngine.Vector3.zero, 3);
+            state.GroundItems.Add(item);
+
+            Assert.True(events.ConfirmLootTake(InventorySystem.TryPickUp(state, bag, item.Id, events)));
+            Assert.False(events.ConfirmLootTake(InventorySystem.TryPickUp(state, bag, item.Id, events)));
+            Assert.AreEqual(2, state.GroundItems[0].StackCount);
+            Assert.AreEqual(1, events.All.Count);
+            Assert.AreEqual(Adapters.RaidEventType.LootTaken, events.All[0].Type);
+        }
+
+        [Test]
+        public void TakeAll_ConfirmsMixedResultOnceAndIgnoresEmptyAttempt()
+        {
+            var events = new Adapters.RaidEventBuffer();
+            var bag = new InventoryState();
+            var loot = new InventoryState();
+            for (int i = 2; i < bag.Backpack.Length; i++)
+                bag.Backpack[i] = ItemState.Create(new EId(i + 10), "Medkit");
+            for (int i = 0; i < 3; i++)
+                loot.Backpack[i] = ItemState.Create(new EId(i + 1), "Medkit");
+            for (int attempt = 0; attempt < 2; attempt++)
+            {
+                bool moved = false;
+                for (int i = 0; i < 3; i++)
+                    moved |= LootSystem.TryTake(loot, InventorySlotRef.BackpackSlot(i), bag);
+                events.ConfirmLootTake(moved, batch: true);
+            }
+            Assert.NotNull(loot.Backpack[2]);
+            Assert.AreEqual(1, events.All.Count);
+            Assert.AreEqual(Adapters.RaidEventType.LootTakenAll, events.All[0].Type);
+        }
+
+        [Test]
+        public void IndependentTakesInOneFrameDoNotMerge()
+        {
+            var events = new Adapters.RaidEventBuffer();
+            events.ConfirmLootTake(true);
+            events.ConfirmLootTake(true);
+            Assert.AreEqual(2, events.All.Count);
+        }
+    }
+
     public class InventoryCraftRefreshTests
     {
         [Test]

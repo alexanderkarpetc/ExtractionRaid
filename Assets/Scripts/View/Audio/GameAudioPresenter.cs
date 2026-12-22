@@ -5,9 +5,25 @@ using Dev;
 using Session;
 using State;
 using UnityEngine;
+using View.UI.Inventory;
 
 namespace View.Audio
 {
+    // A search can finish while the lid stays open. A tab change can also hide
+    // the loot panel temporarily without ending the interaction.
+    public struct ContainerLatch
+    {
+        EId _open;
+
+        public (bool Opened, bool Closed) Update(EId target, LootSearchFeedback panel)
+        {
+            if (_open == target) return default;
+            bool closed = _open.IsValid;
+            _open = panel.IsContainer && panel.Target == target ? target : EId.None;
+            return (_open.IsValid, closed);
+        }
+    }
+
     // Both shooters emit the pellets of one shot immediately before its WeaponFired event.
     public sealed class ShotgunImpactTracker
     {
@@ -174,9 +190,15 @@ namespace View.Audio
         float _botVoicePlayingUntil;
         float _nextBotVoiceTime;
 
-        public void LateTick(RaidSession session)
+        AudioSource _searchLoop;
+        ContainerLatch _latch;
+        EId _searchTarget;
+        bool _searchPaused;
+
+        public void LateTick(RaidSession session, LootSearchFeedback search = default)
         {
             EnsurePool();
+            TickLootSearch(session?.IsActive == true ? session.RaidState.PlayerEntity : null, search);
             TickMusic(session);
             // AmbiencePresenter plays the raid background; the built-in map wind/birds would double it.
             TickMapAmbience(false, session?.RaidState?.PlayerEntity);
@@ -229,6 +251,15 @@ namespace View.Audio
         {
             switch (e.Type)
             {
+                case RaidEventType.LootTaken:
+                    PlayLocal(_clips.Take, Volume(.52f, Audio.Loot), 1f, 0f);
+                    break;
+                case RaidEventType.LootTakenAll:
+                    PlayLocal(_clips.TakeAll, Volume(.6f, Audio.Loot), 1f, 0f);
+                    break;
+                case RaidEventType.LootDropped:
+                    PlaySpatial(_clips.Drop, e.Position, Volume(.65f, Audio.Loot), 14f);
+                    break;
                 case RaidEventType.WeaponFired:
                     if (e.StringPayload == "Ballistic")
                         PlayBallisticShot(e, player != null && e.Id == player.Id, listenerPosition);
@@ -869,6 +900,56 @@ namespace View.Audio
             _stepProgress = 0f;
         }
 
+        void TickLootSearch(PlayerEntityState player, LootSearchFeedback search)
+        {
+            if (player == null)
+                _latch = default;
+            else
+            {
+                var (opened, closed) = _latch.Update(player.LootTargetId, search);
+                if (closed) PlayLocal(_clips.SearchLatch, Volume(.36f, Audio.Loot), .78f, 0f);
+                if (opened) PlayLocal(_clips.SearchLatch, Volume(.42f, Audio.Loot), 1f, 0f);
+            }
+            if (player == null || !search.Target.IsValid || search.Target != player.LootTargetId)
+                search = default;
+            if (search.Revealed)
+                PlayLocal(_clips.Reveal, Volume(.38f, Audio.Loot), 1f, 0f);
+            if (!search.Searching)
+            {
+                if (_searchTarget.IsValid)
+                {
+                    if (player != null && !_searchPaused && _searchLoop.isPlaying)
+                    {
+                        _searchLoop.volume = Mathf.MoveTowards(_searchLoop.volume, 0f, Time.unscaledDeltaTime * 4f);
+                        if (_searchLoop.volume > 0f) return;
+                    }
+                    _searchLoop.Stop();
+                    _searchTarget = EId.None;
+                    _searchPaused = false;
+                }
+                return;
+            }
+            bool paused = search.Suspended || player.IsPaused;
+            if (search.Target != _searchTarget)
+            {
+                _searchLoop.Stop();
+                _searchTarget = EId.None;
+                _searchPaused = false;
+                if (paused) return;
+                _searchTarget = search.Target;
+                if (!search.IsContainer)
+                    PlayLocal(_clips.SearchCloth, Volume(.42f, Audio.Loot), 1f, 0f);
+                _searchLoop.volume = 0f;
+                if (_searchLoop.clip != null) _searchLoop.Play();
+            }
+            float gain = Volume(.24f, Audio.Loot) * AudioPreferences.EffectsGain;
+            _searchLoop.volume = Mathf.Min(gain, _searchLoop.volume + Time.unscaledDeltaTime * 2f);
+            if (_searchPaused == paused) return;
+            _searchPaused = paused;
+            if (_searchPaused) _searchLoop.Pause();
+            else _searchLoop.UnPause();
+        }
+
         void TickBackpack(PlayerEntityState player)
         {
             if (player == null)
@@ -1117,6 +1198,12 @@ namespace View.Audio
             _chargeSource.spatialBlend = 0f;
             var sfxGroup = GameAudioMixer.FindGroup("SFX");
             _chargeSource.outputAudioMixerGroup = sfxGroup;
+            _searchLoop = root.AddComponent<AudioSource>();
+            _searchLoop.playOnAwake = false;
+            _searchLoop.loop = true;
+            _searchLoop.clip = _clips.SearchLoop;
+            _searchLoop.reverbZoneMix = 0f;
+            _searchLoop.outputAudioMixerGroup = sfxGroup;
             for (int i = 0; i < PoolSize; i++)
             {
                 var go = new GameObject($"Voice_{i:00}");
@@ -1185,6 +1272,10 @@ namespace View.Audio
             _root = null;
             _musicSource = null;
             _chargeSource = null;
+            _searchLoop = null;
+            _latch = default;
+            _searchTarget = EId.None;
+            _searchPaused = false;
             _reloadVoice = null;
             _wind = _birds = null;
             _windFilter = _birdFilter = null;

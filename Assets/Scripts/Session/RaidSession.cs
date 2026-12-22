@@ -888,7 +888,10 @@ namespace Session
                         else if (nearest.Type == InteractableType.Npc)
                             player.NpcTargetId = nearest.Id;
                         else if (nearest.Type == InteractableType.GroundItem)
-                            InventorySystem.TryPickUp(RaidState, nearest.Id, _eventBuffer);
+                        {
+                            bool moved = InventorySystem.TryPickUp(RaidState, nearest.Id, _eventBuffer);
+                            if (Arena == null) _eventBuffer.ConfirmLootTake(moved);
+                        }
                     }
             }
 

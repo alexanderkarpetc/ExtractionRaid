@@ -44,6 +44,9 @@ namespace Adapters
         WeaponChargeCancelled,
         EntityHit,
         PlayerDespawned,
+        LootTaken,
+        LootTakenAll,
+        LootDropped,
     }
 
     public struct RaidEvent
@@ -77,6 +80,17 @@ namespace Adapters
         readonly List<RaidEvent> _events = new();
 
         public IReadOnlyList<RaidEvent> All => _events;
+
+        // Partial pickup is a success even when the ground item survives.
+        public bool ConfirmLootTake(bool moved, bool batch = false)
+        {
+            if (moved)
+                _events.Add(new RaidEvent { Type = batch ? RaidEventType.LootTakenAll : RaidEventType.LootTaken });
+            return moved;
+        }
+
+        public void LootDropped(Vector3 position) =>
+            _events.Add(new RaidEvent { Type = RaidEventType.LootDropped, Position = position });
 
         public void RaidStarted()
         {

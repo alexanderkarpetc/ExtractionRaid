@@ -411,7 +411,12 @@ namespace ApplicationCore
             using (MkDamageNumber.Auto()) _damageNumberPresenter.LateTick(RaidSession);
             using (MkCrosshair.Auto()) _crosshairPresenter.LateTick(RaidSession);
             using (MkHudDamage.Auto()) _hudDamagePresenter.LateTick(RaidSession);
-            using (MkGameAudio.Auto()) _gameAudioPresenter.LateTick(RaidSession);
+            using (MkGameAudio.Auto())
+            {
+                var inventory = View.UI.Inventory.InventoryWindow.Instance;
+                _gameAudioPresenter.LateTick(RaidSession, inventory != null && Arena == null
+                    ? inventory.SearchFeedback : default);
+            }
             using (MkAmbience.Auto())
             {
                 _audioListenerPresenter.LateTick(RaidSession);

@@ -442,16 +442,21 @@ namespace View.UI.Inventory
         readonly ConditionalWeakTable<IReadOnlyList<ItemState>, LootSearch> _searches = new();
         int _lastSearchFrame = -1;
 
-        LootSearch SearchFor(IReadOnlyList<ItemState> items)
-        {
-            var search = _searches.GetValue(items, static source => new LootSearch(source));
-            if (_page == "loot" && _lastSearchFrame != Time.frameCount)
-                search.Advance(items, Mathf.Min(Time.unscaledDeltaTime, 0.1f));
-            return search;
-        }
+        int _revealFrame = -1;
+        EId _searchTarget, _revealTarget;
+        bool _searchContainer, _hasHidden;
+
+        // Dragging suspends panel binding. Keep the target so resuming doesn't replay the latch.
+        internal LootSearchFeedback SearchFeedback =>
+            isActiveAndEnabled && _isVisible && _page == "loot" &&
+            (_lastSearchFrame == Time.frameCount || _isDragging)
+                ? new LootSearchFeedback(_searchTarget, _searchContainer, _hasHidden,
+                    _revealFrame == Time.frameCount && _revealTarget == _searchTarget, _isDragging)
+                : default;
 
         void RefreshSubPanels(Adapters.ICoreDefinitionRegistry registry)
         {
+            _searchTarget = EId.None;
             if (_subPanelsHost == null) return;
 
             // Side-by-side з Builder: ховаємо праву колонку — Builder сидить
@@ -547,7 +552,15 @@ namespace View.UI.Inventory
                 var panel = EnsureSubPanel(key, title,
                     InventorySlotElement.SlotSource.Loot, lootable.Id);
                 panel.EnsureSlotCount(populated);
-                var search = lootable.IsShop ? null : SearchFor(inv.Backpack);
+                var search = lootable.IsShop ? null :
+                    _searches.GetValue(inv.Backpack, static source => new LootSearch(source));
+                if (search != null && _page == "loot" && _lastSearchFrame != Time.frameCount &&
+                    (!state.PlayerEntity.IsPaused || App.Instance.Arena != null) &&
+                    search.Advance(inv.Backpack, Mathf.Min(Time.unscaledDeltaTime, 0.1f)) > 0)
+                {
+                    _revealFrame = Time.frameCount;
+                    _revealTarget = lootable.Id;
+                }
 
                 bool hasHidden = false;
                 int displayIdx = 0;
@@ -561,6 +574,12 @@ namespace View.UI.Inventory
                     hasHidden |= slot.IsConcealed;
                     slot.SetShopPrice(lootable.IsShop ? ShopSystem.GetBuyPrice(lootable, item) : -1);
                     displayIdx++;
+                }
+                if (search != null)
+                {
+                    _searchTarget = lootable.Id;
+                    _hasHidden = hasHidden;
+                    _searchContainer = lootable.IsContainer;
                 }
                 panel.TakeAllButton?.SetEnabled(!hasHidden);
             }
@@ -1131,16 +1150,8 @@ namespace View.UI.Inventory
             inv.Version++;
         }
 
-        void CtxDropPlayer(InventorySlotElement slot)
-        {
-            var session = App.Instance?.RaidSession;
-            var state   = session?.RaidState;
-            var player  = state?.PlayerEntity;
-            var inv     = App.Instance?.Player?.Inventory;
-            if (session == null || state == null || player == null || inv == null) return;
-            var dropPos = player.Position + player.FacingDirection * 1.5f;
-            InventorySystem.TryDrop(state, inv, slot.SlotRef, dropPos, session.ConsumeEvents());
-        }
+        void CtxDropPlayer(InventorySlotElement slot) =>
+            DropItem(App.Instance.Player?.Inventory, slot.SlotRef);
 
         void CtxStashPlayer(InventorySlotElement slot)
         {
@@ -1149,29 +1160,39 @@ namespace View.UI.Inventory
             PushToStash(inv, slot.SlotRef);
         }
 
-        // The Ctx* take-actions report success so the double-click path can tell a completed
-        // transfer from a no-op (full backpack, out of range) and skip the refresh.
-        bool CtxPickUpFromLoot(InventorySlotElement slot, int preferredSlot = -1)
+        // Report the outermost action only. Take all collects each transfer's return value.
+        static bool ConfirmLootTake(bool moved, bool batch = false)
+        {
+            var session = App.Instance.RaidSession;
+            return session == null || session.Arena != null ? moved :
+                session.ConsumeEvents().ConfirmLootTake(moved, batch);
+        }
+
+        bool CtxPickUpFromLoot(InventorySlotElement slot, int preferredSlot = -1, bool batch = false)
         {
             var playerInv = App.Instance?.Player?.Inventory;
             var lootable  = ResolveLootable(slot.SourceLootableId);
             if (playerInv == null || lootable == null || !IsLootableInRange(slot.SourceLootableId)) return false;
-            return lootable.IsShop
-                ? ShopSystem.TryBuyToBackpack(App.Instance?.Player, lootable, slot.SlotRef, preferredSlot)
-                : LootSystem.TryTake(lootable.Inventory, slot.SlotRef, playerInv, preferredSlot);
+            if (lootable.IsShop)
+                return !batch && ShopSystem.TryBuyToBackpack(App.Instance?.Player, lootable, slot.SlotRef, preferredSlot);
+            bool moved = LootSystem.TryTake(lootable.Inventory, slot.SlotRef, playerInv, preferredSlot);
+            return batch ? moved : ConfirmLootTake(moved);
         }
 
-        void CtxDropFromLoot(InventorySlotElement slot)
+        void CtxDropFromLoot(InventorySlotElement slot) =>
+            DropItem(ResolveLootInventory(slot.SourceLootableId), slot.SlotRef);
+
+        static void DropItem(InventoryState inventory, InventorySlotRef slot)
         {
             var session = App.Instance?.RaidSession;
             var state   = session?.RaidState;
             var player  = state?.PlayerEntity;
-            var lootInv = ResolveLootInventory(slot.SourceLootableId);
-            if (session == null || state == null || player == null || lootInv == null) return;
+            if (player == null || inventory == null) return;
 
             var dropPos = player.Position + player.FacingDirection * 1.5f;
-            InventorySystem.TryDrop(state, lootInv, slot.SlotRef, dropPos,
-                session.ConsumeEvents());
+            var events = session.ConsumeEvents();
+            if (InventorySystem.TryDrop(state, inventory, slot, dropPos, events) && session.Arena == null)
+                events.LootDropped(dropPos);
         }
 
         bool CtxPickUpFromFloor(InventorySlotElement slot, int preferredSlot = -1)
@@ -1179,8 +1200,8 @@ namespace View.UI.Inventory
             if ((uint)slot.RightIndex >= _floorItems.Count) return false;
             var session = App.Instance?.RaidSession;
             if (session?.RaidState == null) return false;
-            return InventorySystem.TryPickUp(session.RaidState, App.Instance.Player?.Inventory,
-                _floorItems[slot.RightIndex].Id, session.ConsumeEvents(), preferredSlot);
+            return ConfirmLootTake(InventorySystem.TryPickUp(session.RaidState, App.Instance.Player?.Inventory,
+                _floorItems[slot.RightIndex].Id, session.ConsumeEvents(), preferredSlot));
         }
 
         bool CtxTakeFromStash(InventorySlotElement slot, int preferredSlot = -1) =>
@@ -1429,6 +1450,9 @@ namespace View.UI.Inventory
                     target?.SlotRef.Index ?? -1, app.AllocateEId);
             }
             if (!moved) return;
+            if (kind == InventorySlotElement.SlotSource.Player &&
+                (source.Source == InventorySlotElement.SlotSource.Loot || ground != null))
+                ConfirmLootTake(moved);
             TooltipController.Instance?.Hide();
             ClearSelection();
             RefreshAll();
@@ -1581,7 +1605,7 @@ namespace View.UI.Inventory
                         if (srcLootable == null) return false;
                         if (srcLootable.IsShop)
                             return ShopSystem.TryBuy(App.Instance?.Player, srcLootable, src.SlotRef, tgt.SlotRef);
-                        return LootSystem.TryTransfer(srcLootable.Inventory, src.SlotRef, playerInv, tgt.SlotRef);
+                        return ConfirmLootTake(LootSystem.TryTransfer(srcLootable.Inventory, src.SlotRef, playerInv, tgt.SlotRef));
                     }
                     case InventorySlotElement.SlotSource.Stash:
                         return PullFromStash(src.RightIndex, playerInv, tgt.SlotRef);
@@ -1718,8 +1742,8 @@ namespace View.UI.Inventory
             var state     = session?.RaidState;
             if (playerInv == null || state == null) return false;
 
-            return InventorySystem.TryPickUpToSlot(state, playerInv, gi.Id, tgt,
-                session.ConsumeEvents());
+            return ConfirmLootTake(InventorySystem.TryPickUpToSlot(state, playerInv, gi.Id, tgt,
+                session.ConsumeEvents()));
         }
 
         void DropOutsideSlot()

@@ -5,6 +5,7 @@ using State;
 using Systems;
 using UnityEngine;
 using UnityEngine.UIElements;
+using View.UI.Tooltip;
 
 namespace View.UI.Inventory
 {
@@ -507,9 +508,11 @@ namespace View.UI.Inventory
             {
                 if (panel.SlotSource != InventorySlotElement.SlotSource.Loot ||
                     ResolveLootable(panel.LootableId)?.IsShop != false || !IsLootableInRange(panel.LootableId)) return;
+                bool moved = false;
                 foreach (var slot in panel.Slots)
                     if (slot.style.display != DisplayStyle.None && slot.CurrentItem != null)
-                        QuickTransfer(slot);
+                        moved |= CtxPickUpFromLoot(slot, batch: true);
+                if (ConfirmLootTake(moved, batch: true)) TooltipController.Instance?.Hide();
             }) { text = "Take all" };
             button.AddToClassList("primary");
             panel.TakeAllButton = button;

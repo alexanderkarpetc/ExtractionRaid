@@ -3,6 +3,21 @@ using State;
 
 namespace View.UI.Inventory
 {
+    public readonly struct LootSearchFeedback
+    {
+        public readonly EId Target;
+        public readonly bool IsContainer, Searching, Revealed, Suspended;
+
+        public LootSearchFeedback(EId target, bool isContainer, bool searching, bool revealed, bool suspended)
+        {
+            Target = target;
+            IsContainer = isContainer;
+            Searching = searching;
+            Revealed = revealed;
+            Suspended = suspended;
+        }
+    }
+
     // Snapshot only the items present on first inspection. Moving a revealed stack
     // or compacting the stash must never reveal the item that takes its place.
     public sealed class LootSearch
@@ -22,9 +37,11 @@ namespace View.UI.Inventory
         public float Progress(ItemState item) => item != null && item == _current
             ? _elapsed / SecondsPerItem : -1f;
 
-        public void Advance(IReadOnlyList<ItemState> items, float seconds)
+        // Only count actual reveals. Removing a hidden item from the source isn't a find.
+        public int Advance(IReadOnlyList<ItemState> items, float seconds)
         {
-            if (_hidden.Count == 0 || seconds <= 0) return;
+            if (_hidden.Count == 0 || seconds <= 0) return 0;
+            int revealed = 0;
             for (int i = 0; i < items.Count; i++)
             {
                 var item = items[i];
@@ -35,13 +52,15 @@ namespace View.UI.Inventory
                     _elapsed = 0;
                 }
                 _elapsed += seconds;
-                if (_elapsed < SecondsPerItem) return;
+                if (_elapsed < SecondsPerItem) break;
                 _hidden.Remove(item);
+                revealed++;
                 seconds = _elapsed - SecondsPerItem;
                 _current = null;
                 _elapsed = 0;
-                if (seconds <= 0) return;
+                if (seconds <= 0) break;
             }
+            return revealed;
         }
     }
 }

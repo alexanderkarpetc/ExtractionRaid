@@ -147,6 +147,13 @@ namespace View.Audio
             return result;
         }
         public readonly AudioClip[] BackpackOpen = Load("Audio/UI/Backpack");
+        public readonly AudioClip[] SearchLatch = Load("Audio/Loot/Latch");
+        public readonly AudioClip[] SearchCloth = Load("Audio/Loot/Cloth");
+        public readonly AudioClip SearchLoop = Resources.Load<AudioClip>("Audio/Loot/Search");
+        public readonly AudioClip[] Reveal = Load("Audio/Loot/Reveal");
+        public readonly AudioClip[] Take = Load("Audio/Loot/Take");
+        public readonly AudioClip[] TakeAll = Load("Audio/Loot/All");
+        public readonly AudioClip[] Drop = Load("Audio/Loot/Drop");
         public readonly AudioClip MapWind = Resources.Load<AudioClip>("Audio/Station/Wind");
         public readonly AudioClip[] MapBirds = LoadNamed("Audio/Station", "Birds0", "Birds1", "Birds2");
         public readonly AudioClip[] HideoutMusic = Load("Audio/Music/Hideout");
