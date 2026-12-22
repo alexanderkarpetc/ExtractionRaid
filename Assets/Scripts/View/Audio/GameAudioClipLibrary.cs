@@ -162,6 +162,8 @@ namespace View.Audio
         public readonly AudioClip[] Split = Load("Audio/Inventory/Split");
         public readonly AudioClip[] Merge = Load("Audio/Inventory/Merge");
         public readonly AudioClip[] Sort = Load("Audio/Inventory/Sort");
+        public readonly AudioClip[] Sale = Load("Audio/Inventory/Sale");
+        public readonly AudioClip[] Purchase = Load("Audio/Inventory/Purchase");
         public readonly AudioClip[] EquipArmor = Load("Audio/Inventory/Equip");
         public readonly AudioClip[] UnequipArmor = Load("Audio/Inventory/Unequip");
         public readonly AudioClip MapWind = Resources.Load<AudioClip>("Audio/Station/Wind");

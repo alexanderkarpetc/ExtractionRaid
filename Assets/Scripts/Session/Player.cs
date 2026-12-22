@@ -4,12 +4,27 @@ using State;
 
 namespace Session
 {
+    public sealed class VendorSale
+    {
+        public readonly string Vendor;
+        public readonly ItemState Item;
+        public readonly int Paid;
+
+        public VendorSale(string vendor, ItemState item, int paid)
+        {
+            Vendor = vendor;
+            Item = item;
+            Paid = paid;
+        }
+    }
+
     public class Player
     {
         public PlayerProfileState ProfileState { get; private set; }
         public PlayerProgressionState Progression { get; private set; }
         public InventoryState Inventory { get; private set; }
         public List<ItemState> Stash { get; private set; }
+        public readonly List<VendorSale> Buyback = new();
         public QuestProgressState QuestProgress { get; private set; }
 
         // Persistent per-building upgrade level. Missing key = level 0 (unbuilt).
@@ -74,6 +89,10 @@ namespace Session
                 Credits = ProfileState.Credits,
                 Inventory = InventorySaveData.FromState(Inventory),
                 Stash = stashData,
+                Buyback = Buyback.ConvertAll(s => new VendorSaleSaveData
+                {
+                    Vendor = s.Vendor, Paid = s.Paid, Item = ItemSaveData.FromState(s.Item)
+                }),
                 Quests = questList,
                 BuildingLevels = buildingList,
                 AllocatedNodes = new List<string>(Progression.AllocatedNodeIds),
@@ -87,6 +106,16 @@ namespace Session
             ProfileState.PlayerName = data.PlayerName;
             ProfileState.Credits = data.Credits;
             data.Inventory?.ApplyTo(Inventory);
+
+            Buyback.Clear();
+            if (data.Buyback != null)
+                foreach (var sale in data.Buyback)
+                {
+                    if (string.IsNullOrEmpty(sale?.Vendor) || sale.Paid < 0) continue;
+                    var item = sale.Item?.ToState();
+                    if (item?.Definition != null && item.StackCount > 0)
+                        Buyback.Add(new VendorSale(sale.Vendor, item, sale.Paid));
+                }
 
             Stash.Clear();
             if (data.Stash != null)

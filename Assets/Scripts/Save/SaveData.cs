@@ -272,12 +272,21 @@ namespace Save
     }
 
     [Serializable]
+    public class VendorSaleSaveData
+    {
+        public string Vendor;
+        public int Paid;
+        public ItemSaveData Item;
+    }
+
+    [Serializable]
     public class SaveData
     {
         public string PlayerName;
         public int Credits;
         public InventorySaveData Inventory;
         public List<ItemSaveData> Stash;
+        public List<VendorSaleSaveData> Buyback;
         public List<QuestProgressSaveData> Quests;
         public List<BuildingLevelSaveData> BuildingLevels;
 

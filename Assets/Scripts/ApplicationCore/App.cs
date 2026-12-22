@@ -189,6 +189,8 @@ namespace ApplicationCore
                 _combatViewportAdapter);
             if (Arena != null) RaidSession.AttachArena(Arena);
             RaidSession.Start();
+            if (Arena == null && Systems.ShopSystem.ExpireBuybackOnEntry(Player, levelId))
+                SavePlayer();
 
             var cam = Camera.main;
             _combatViewportAdapter.SetCamera(cam);

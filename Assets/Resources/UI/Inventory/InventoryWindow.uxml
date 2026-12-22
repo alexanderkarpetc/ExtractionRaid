@@ -87,7 +87,15 @@
                     <ui:Label name="sourceHeading" class="inv-title"/>
                 </ui:VisualElement>
                 <ui:VisualElement class="rule" picking-mode="Ignore"/>
+                <ui:VisualElement name="tradeTabs" class="tabs row">
+                    <ui:Button name="stockTab" text="Shop" class="tab"/>
+                    <ui:Button name="buybackTab" text="Buyback" class="tab"/>
+                </ui:VisualElement>
                 <ui:VisualElement name="subPanels" class="inv-subpanels"/>
+                <ui:VisualElement name="buyback">
+                    <ui:Label text="Sale price +30%   ·   Expires on raid entry"/>
+                    <ui:ScrollView name="soldItems" horizontal-scroller-visibility="Hidden"/>
+                </ui:VisualElement>
             </ui:VisualElement>
           </ui:VisualElement>
             <ui:VisualElement name="preferences">

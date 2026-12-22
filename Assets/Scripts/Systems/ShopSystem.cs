@@ -277,8 +277,14 @@ namespace Systems
             InventorySlotRef shopSlot, int preferredSlot = -1)
         {
             if (player == null || shop == null || !shop.IsShop) return false;
+            return Purchase(player, shop.Inventory, shopSlot,
+                GetBuyPrice(shop, shop.Inventory.GetSlot(shopSlot)), preferredSlot);
+        }
+
+        static bool Purchase(Player player, InventoryState source, InventorySlotRef slot, int price, int preferredSlot)
+        {
             var inv = player.Inventory;
-            var item = shop.Inventory.GetSlot(shopSlot);
+            var item = source.GetSlot(slot);
             if (inv == null || item?.Definition == null) return false;
             if ((item.Definition.AllowedSlots & ItemSlotType.Backpack) == 0) return false;
 
@@ -291,16 +297,39 @@ namespace Systems
                 if (room < item.StackCount) return false;
             }
 
-            return player.TryDebit(GetBuyPrice(shop, item))
-                && LootSystem.TryTake(shop.Inventory, shopSlot, inv, preferredSlot);
+            if (!player.TryDebit(price)) return false;
+            if (LootSystem.TryTake(source, slot, inv, preferredSlot)) return true;
+            player.Credit(price);
+            return false;
         }
 
-        /// <summary>
-        /// Player sells an item to the shop. The item is removed from the player's
-        /// inventory and the credit value paid out — the shop's own inventory isn't
-        /// touched (sold goods evaporate). Lets us ignore "shop full" failure paths
-        /// entirely while keeping the per-shop sell pricing.
-        /// </summary>
+        public static bool ExpireBuybackOnEntry(Player player, string levelId)
+        {
+            if (player == null || player.Buyback.Count == 0 || string.IsNullOrEmpty(levelId) ||
+                levelId == "hideout" || levelId == "test_level" || PlayerSpawnSystem.IsTestRange(levelId))
+                return false;
+            player.Buyback.Clear();
+            return true;
+        }
+
+        // Round the entire lot up once, including low-value sales.
+        public static int BuybackPrice(VendorSale sale) =>
+            (int)System.Math.Min(int.MaxValue, (sale.Paid * 13L + 9L) / 10L);
+
+        public static bool TryBuyback(Player player, LootableContainerState shop, VendorSale sale)
+        {
+            if (player == null || shop == null || !shop.IsShop || sale == null ||
+                sale.Vendor != shop.OwnerNpcId || !player.Buyback.Contains(sale)) return false;
+
+            // Keep regular stock independent of the number of items sold to this vendor.
+            var source = new InventoryState();
+            source.Backpack[0] = sale.Item;
+            if (!Purchase(player, source, InventorySlotRef.BackpackSlot(0), BuybackPrice(sale), -1))
+                return false;
+            player.Buyback.Remove(sale);
+            return true;
+        }
+
         public static bool TrySell(Player player, LootableContainerState shop,
             InventorySlotRef playerSlot)
         {
@@ -314,6 +343,7 @@ namespace Systems
             int price = GetSellPrice(shop, item);
 
             inv.SetSlot(playerSlot, null);
+            player.Buyback.Insert(0, new VendorSale(shop.OwnerNpcId, item, price));
             player.Credit(price);
             if (ApplicationCore.App.IsInitialized)
                 QuestSystem.OnItemSold(player.QuestProgress,

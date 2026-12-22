@@ -291,6 +291,12 @@ namespace View.Audio
                 case RaidEventType.InventorySorted:
                     PlayLocal(_clips.Sort, Volume(.4f, Audio.Loot), 1f, 0f);
                     break;
+                case RaidEventType.ItemSold:
+                    PlayLocal(_clips.Sale, Volume(.6f, Audio.Loot), 1f, 0f);
+                    break;
+                case RaidEventType.ItemPurchased:
+                    PlayLocal(_clips.Purchase, Volume(.6f, Audio.Loot), 1f, 0f);
+                    break;
                 case RaidEventType.ArmorEquipped:
                     PlayLocal(_clips.EquipArmor, Volume(.55f, Audio.Loot), 1f, 0f);
                     break;

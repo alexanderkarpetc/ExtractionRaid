@@ -92,6 +92,8 @@ namespace View.UI.Inventory
         // ── Double-click quick transfer ───────────────────────
         const double DoubleClickSeconds = 0.35;
         InventorySlotElement _lastClickSlot;
+        EId _lastClickItemId;
+        EId _lastClickShopId;
         double _lastClickTime;
 
         ItemIconRegistryAsset _iconRegistry;
@@ -420,6 +422,7 @@ namespace View.UI.Inventory
             if (_stashTab && !canBrowse) SelectInventoryTab("bag");
             RefreshSubPanels(registry);
             RefreshPages(inventory);
+            RefreshTradeTabs();
         }
 
         void BindPlayerSlots(InventoryState inventory, Adapters.ICoreDefinitionRegistry registry)
@@ -965,6 +968,7 @@ namespace View.UI.Inventory
 
             if (evt.button == 1)
             {
+                _lastClickSlot = null;
                 ClearSelection();
                 ShowContextMenu(slot, evt.position);
                 evt.StopPropagation();
@@ -1136,8 +1140,22 @@ namespace View.UI.Inventory
         void CtxSellToShop(InventorySlotElement slot, LootableContainerState shop)
         {
             var player = App.Instance?.Player;
-            if (player == null || shop == null) return;
-            ShopSystem.TrySell(player, shop, slot.SlotRef);
+            if (player == null || shop == null || slot.CurrentItem == null ||
+                player.Inventory.GetSlot(slot.SlotRef) != slot.CurrentItem) return;
+            if (SellItem(shop, slot.SlotRef)) ClearHoverFeedback();
+        }
+
+        static bool SellItem(LootableContainerState shop, InventorySlotRef slot)
+        {
+            if (!ShopSystem.TrySell(App.Instance.Player, shop, slot)) return false;
+            ReportInventoryAction(RaidEventType.ItemSold);
+            return true;
+        }
+
+        static bool ConfirmPurchase(bool purchased)
+        {
+            if (purchased) ReportInventoryAction(RaidEventType.ItemPurchased);
+            return purchased;
         }
 
         // ── Context actions ──────────────────────────────────
@@ -1245,7 +1263,7 @@ namespace View.UI.Inventory
             var lootable  = ResolveLootable(slot.SourceLootableId);
             if (playerInv == null || lootable == null || !IsLootableInRange(slot.SourceLootableId)) return false;
             if (lootable.IsShop)
-                return !batch && ShopSystem.TryBuyToBackpack(App.Instance?.Player, lootable, slot.SlotRef, preferredSlot);
+                return !batch && ConfirmPurchase(ShopSystem.TryBuyToBackpack(App.Instance.Player, lootable, slot.SlotRef, preferredSlot));
             bool moved = LootSystem.TryTake(lootable.Inventory, slot.SlotRef, playerInv, preferredSlot);
             return batch ? moved : ConfirmLootTake(moved);
         }
@@ -1292,6 +1310,7 @@ namespace View.UI.Inventory
                 Vector2 delta = (Vector2)evt.position - _dragStartPanelPos;
                 if (delta.sqrMagnitude < DragThreshold * DragThreshold) return;
                 _isDragging = true;
+                _lastClickSlot = null;
                 TooltipController.Instance?.Hide();
                 HideWeaponCompare();
                 CreateGhost(slot);
@@ -1353,17 +1372,26 @@ namespace View.UI.Inventory
             // Unscaled: the inventory is usable while the game is paused, where Time.time stands
             // still and every click would look simultaneous.
             double now = Time.unscaledTimeAsDouble;
-            bool isDoubleClick = slot == _lastClickSlot && now - _lastClickTime <= DoubleClickSeconds;
+            var item = slot.CurrentItem;
+            if (item == null) { _lastClickSlot = null; return; }
+            var shop = _page == "loot" && !ShowingStash ? FindNearbyShop() : null;
+            var shopId = shop?.Id ?? EId.None;
+            bool isDoubleClick = slot == _lastClickSlot && item.Id == _lastClickItemId &&
+                shopId == _lastClickShopId && now - _lastClickTime <= DoubleClickSeconds;
 
             if (isDoubleClick)
             {
                 _lastClickSlot = null;   // a third click starts a fresh pair, not another transfer
                 _lastClickTime = 0d;
-                QuickTransfer(slot);
+                if (shop == null) QuickTransfer(slot);
+                else if (slot.Source == InventorySlotElement.SlotSource.Player && slot.SlotRef.Type == SlotType.Backpack)
+                    CtxSellToShop(slot, shop);
                 return;
             }
 
             _lastClickSlot = slot;
+            _lastClickItemId = item.Id;
+            _lastClickShopId = shopId;
             _lastClickTime = now;
         }
 
@@ -1372,8 +1400,7 @@ namespace View.UI.Inventory
         /// automatically. Every branch delegates to the same System-layer call the context menu
         /// uses — no transfer rules live here.
         ///
-        /// Shops are deliberately excluded in both directions: buying and selling stay explicit
-        /// menu actions, because a mis-click that spends credits is not an undoable mistake.
+        /// Shop double-clicks are handled separately so Ctrl-click never initiates a sale.
         /// </summary>
         void QuickTransfer(InventorySlotElement slot)
         {
@@ -1410,7 +1437,7 @@ namespace View.UI.Inventory
         /// <summary>
         /// The mirror direction: player slot → whatever container is open on the right. An open
         /// loot container wins over the stash (if you opened a crate, that's where you're packing);
-        /// shops are skipped entirely so double-click can never sell.
+        /// shops are skipped by generic transfers.
         /// </summary>
         bool QuickSendFromPlayer(InventorySlotElement slot)
         {
@@ -1646,7 +1673,7 @@ namespace View.UI.Inventory
                         var tgtLootable = ResolveLootable(tgt.SourceLootableId);
                         if (tgtLootable == null) return false;
                         if (tgtLootable.IsShop)
-                            return ShopSystem.TrySell(App.Instance?.Player, tgtLootable, src.SlotRef);
+                            return SellItem(tgtLootable, src.SlotRef);
                         return ConfirmMove(LootSystem.TryTransfer(playerInv, src.SlotRef,
                             tgtLootable.Inventory, tgt.SlotRef), src.SlotRef, null);
                     }
@@ -1682,7 +1709,7 @@ namespace View.UI.Inventory
                         var srcLootable = ResolveLootable(src.SourceLootableId);
                         if (srcLootable == null) return false;
                         if (srcLootable.IsShop)
-                            return ShopSystem.TryBuy(App.Instance?.Player, srcLootable, src.SlotRef, tgt.SlotRef);
+                            return ConfirmPurchase(ShopSystem.TryBuy(App.Instance.Player, srcLootable, src.SlotRef, tgt.SlotRef));
                         return ConfirmMove(LootSystem.TryTransfer(srcLootable.Inventory, src.SlotRef,
                             playerInv, tgt.SlotRef), null, tgt.SlotRef);
                     }
@@ -1744,7 +1771,7 @@ namespace View.UI.Inventory
 
         LootSubPanelElement FindSubPanelAt(Vector2 panelPos)
         {
-            if (_page != "loot") return null;
+            if (_page != "loot" || _buybackOpen) return null;
             if (!ShowingStash && !_lootList.contentViewport.worldBound.Contains(panelPos)) return null;
             foreach (var p in _subPanels.Values)
                 if (p.worldBound.Contains(panelPos)) return p;
@@ -1777,7 +1804,7 @@ namespace View.UI.Inventory
                     if (!IsLootableInRange(subPanel.LootableId)) return false;
                     if (lootable.IsShop)
                         return allowShopSell
-                               && ShopSystem.TrySell(App.Instance.Player, lootable, src);
+                               && SellItem(lootable, src);
                     int free = lootable.Inventory.FindFreeBackpackSlot();
                     if (free < 0) return false;
                     return ConfirmMove(LootSystem.TryTransfer(playerInv, src,
@@ -1847,6 +1874,7 @@ namespace View.UI.Inventory
 
         bool CanHitSlot(InventorySlotElement slot, Vector2 position)
         {
+            if (_buybackOpen && slot.Source != InventorySlotElement.SlotSource.Player) return false;
             if (!slot.worldBound.Contains(position)) return false;
             if (slot.Source != InventorySlotElement.SlotSource.Player)
                 return _page == "loot" && slot.GetFirstAncestorOfType<ScrollView>()

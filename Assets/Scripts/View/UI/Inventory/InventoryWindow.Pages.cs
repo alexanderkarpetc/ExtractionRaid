@@ -5,6 +5,7 @@ using State;
 using Systems;
 using UnityEngine;
 using UnityEngine.UIElements;
+using View.UI.Notifications;
 using View.UI.Tooltip;
 
 namespace View.UI.Inventory
@@ -13,6 +14,12 @@ namespace View.UI.Inventory
     {
         string _page = "bag";
         Button _stashButton;
+        VisualElement _tradeTabs, _buyback;
+        Button _stockTab, _buybackTab;
+        ScrollView _soldItems;
+        bool _buybackOpen;
+        LootableContainerState _vendor;
+        int _saleCount = -1, _saleCredits = -1;
         int _sourceCount = -1;
         int _pageVersion = -1;
         bool _builder;
@@ -39,6 +46,13 @@ namespace View.UI.Inventory
             _detail = _inner.Q("detail");
             _actions = _detail.Q("actions");
             _stashButton = _window.Q<Button>("stashTab");
+            _tradeTabs = _inner.Q("tradeTabs");
+            _buyback = _inner.Q("buyback");
+            _soldItems = _buyback.Q<ScrollView>("soldItems");
+            _stockTab = _tradeTabs.Q<Button>("stockTab");
+            _buybackTab = _tradeTabs.Q<Button>("buybackTab");
+            _stockTab.clicked += () => SelectTradeTab(false);
+            _buybackTab.clicked += () => SelectTradeTab(true);
             foreach (string page in new[] { "bag", "stash", "quests" })
                 _window.Q<Button>(page + "Tab").clicked += () => SelectInventoryTab(page);
             _filter = _window.Q<DropdownField>("filter");
@@ -447,6 +461,92 @@ namespace View.UI.Inventory
             confirm.SetEnabled(inv.FindFreeBackpackSlot() >= 0);
             _actions.Add(confirm);
             _actions.Add(new Button(ClearSelection) { text = "Cancel" });
+        }
+
+        void SelectTradeTab(bool buyback)
+        {
+            _buybackOpen = buyback;
+            _lastClickSlot = null;
+            ClearHoverFeedback();
+            _contextMenu.Hide();
+            _stockTab.EnableInClassList("chosen", !buyback);
+            _buybackTab.EnableInClassList("chosen", buyback);
+            _subPanelsHost.style.display = buyback ? DisplayStyle.None : DisplayStyle.Flex;
+            _buyback.style.display = buyback ? DisplayStyle.Flex : DisplayStyle.None;
+            _soldItems.scrollOffset = Vector2.zero;
+            if (buyback) RenderSales();
+        }
+
+        void RefreshTradeTabs()
+        {
+            var shop = _page == "loot" && !ShowingStash ? FindNearbyShop() : null;
+            var player = App.Instance.Player;
+            if (_vendor != shop)
+            {
+                _vendor = shop;
+                _saleCount = -1;
+                _soldItems.Clear();
+                SelectTradeTab(false);
+                _tradeTabs.style.display = DisplayStyle.None;
+                _inner.Q<Label>("sourceHeading").text = shop != null ? "Shop" : ShowingStash ? "Stash" : "Loot";
+            }
+            if (shop == null) return;
+            if (_saleCount != player.Buyback.Count)
+            {
+                _saleCount = player.Buyback.Count;
+                int vendorCount = 0;
+                foreach (var sale in player.Buyback)
+                    if (sale.Vendor == shop.OwnerNpcId) vendorCount++;
+                _buybackTab.text = $"Buyback ({vendorCount})";
+                _tradeTabs.style.display = vendorCount > 0 ? DisplayStyle.Flex : DisplayStyle.None;
+                if (vendorCount == 0) SelectTradeTab(false);
+                _saleCredits = -1;
+            }
+            if (_buybackOpen && _saleCredits != player.Credits) RenderSales();
+        }
+
+        void RenderSales()
+        {
+            var player = App.Instance.Player;
+            _saleCredits = player.Credits;
+            _soldItems.Clear();
+            foreach (var sale in player.Buyback)
+            {
+                if (sale.Vendor != _vendor.OwnerNpcId) continue;
+                var item = sale.Item;
+                int price = ShopSystem.BuybackPrice(sale);
+                var row = new VisualElement();
+                row.AddToClassList("row");
+                row.AddToClassList("sale-row");
+                var icon = new VisualElement();
+                icon.AddToClassList("sale-icon");
+                SetPicture(icon, item.DefinitionId);
+                row.Add(icon);
+                var info = new VisualElement();
+                info.AddToClassList("sale-info");
+                string name = WeaponDisplayName.For(item, App.Instance.CoreDefinitions);
+                if (item.StackCount > 1) name += $" ×{item.StackCount}";
+                if (item.HasCustomDurability) name += $"  {item.CurrentDurability:0}/{item.MaxDurability:0}";
+                if (item.IsResourceItem) name += $"  {item.CurrentResource}/{item.MaxResource}";
+                info.Add(new Label(name));
+                var paid = new Label($"Sold for {sale.Paid}¢");
+                paid.AddToClassList("paid");
+                info.Add(paid);
+                row.Add(info);
+                bool affordable = player.Credits >= price;
+                var button = new Button(() =>
+                {
+                    if (!_buybackOpen || _page != "loot" || _vendor != FindNearbyShop()) return;
+                    if (!ConfirmPurchase(ShopSystem.TryBuyback(player, _vendor, sale)))
+                        NotificationOverlay.Instance?.Push(NotificationKind.Danger, "Shop", "Backpack full",
+                            "Make room for the entire item or stack.");
+                });
+                button.text = affordable ? $"Buy back\n{price}¢" : $"{price}¢\nNeed {price - player.Credits}¢";
+                button.SetEnabled(affordable);
+                if (affordable) button.AddToClassList("primary");
+                row.Add(button);
+                _soldItems.Add(row);
+            }
         }
 
         void AddTakeAll(LootSubPanelElement panel)

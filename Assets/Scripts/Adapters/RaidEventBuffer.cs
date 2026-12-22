@@ -56,6 +56,8 @@ namespace Adapters
         ArmorUnequipped,
         InventoryWeaponEquipped,
         InventoryWeaponUnequipped,
+        ItemSold,
+        ItemPurchased,
     }
 
     public struct RaidEvent

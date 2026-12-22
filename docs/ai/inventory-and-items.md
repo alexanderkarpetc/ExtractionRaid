@@ -39,7 +39,9 @@ Ctrl-click transfers half a stack (rounded down) to a free slot on the opposite 
 or splits locally when only the backpack is open. Ctrl-drag selects the destination.
 Items taken into the backpack from the floor, loot, stash or a shop fill matching stacks
 first; the rest uses the target or first free slot, and whatever does not fit stays put.
-Double-click still transfers the whole stack. Shops do not participate in quick transfers.
+Double-click transfers the whole stack. At an open shop, double-clicking the same backpack
+item sells it at the context-menu price. Equipment and shop stock ignore double-clicks.
+Ctrl-click never triggers a sale.
 The backpack and stash filters dim unmatched slots independently. Sorting is explicit:
 merge compatible stacks up to their limits, compact by category and follow quick-slot bindings.
 The stash opens immediately without a loot search. Dropping a matching stack onto
@@ -52,6 +54,11 @@ Capacity follows the saved building level. Existing over-capacity saves retain a
 items and allow withdrawals, with deposits blocked until space is available.
 
 ## Crafting, shop and building
+
+Buyback belongs to the player profile and is scoped to the vendor ID. Keep the sold
+item and the amount paid separately from normal vendor stock. Reopening trade or
+reloading the hideout retains sales. Starting a raid expires them for every vendor.
+Return an entire lot or leave the balance, inventory and sale intact.
 
 Weapon stock requires a valid preset. Each copy is assembled independently and priced from its
 configuration because several presets can share one item ID. Unpriced presets are skipped.
