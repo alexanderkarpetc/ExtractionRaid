@@ -9,6 +9,19 @@ using View.UI.Inventory;
 
 namespace View.Audio
 {
+    public struct BackpackLatch
+    {
+        bool _open;
+
+        public (bool Opened, bool Closed) Update(PlayerEntityState player)
+        {
+            // Losing the player ends the session silently, even with the bag open.
+            bool wasOpen = _open;
+            _open = player?.IsInventoryOpen == true;
+            return (!wasOpen && _open, player != null && wasOpen && !_open);
+        }
+    }
+
     // A search can finish while the lid stays open. A tab change can also hide
     // the loot panel temporarily without ending the interaction.
     public struct ContainerLatch
@@ -183,7 +196,7 @@ namespace View.Audio
         float _lastEffectsGain;
         float _stepProgress = 1f;
         bool _rollSoundPlayed;
-        bool _inventoryWasOpen;
+        BackpackLatch _backpack;
         readonly HashSet<WorkbenchState> _activeTerminals = new();
         bool _canOfferBotVoice;
         bool _hasBotVoiceCandidate;
@@ -215,7 +228,7 @@ namespace View.Audio
                 StopReload();
                 _delayed.Clear();
                 _shotgunImpacts.Clear();
-                _inventoryWasOpen = false;
+                _backpack = default;
                 _stepProgress = 1f;
                 _activeTerminals.Clear();
                 _botVoiceMemories.Clear();
@@ -246,7 +259,7 @@ namespace View.Audio
             }
 
             TickBotVoices(state, player, events, listenerPosition);
-            TickBackpack(player);
+            TickBackpack(session.IsActive ? player : null, session.Arena == null);
             TickFootsteps(player);
         }
 
@@ -263,6 +276,35 @@ namespace View.Audio
                 case RaidEventType.LootDropped:
                     PlaySpatial(_clips.Drop, e.Position, Volume(.65f, Audio.Loot), 14f);
                     break;
+                case RaidEventType.LootDeposited:
+                    PlayLocal(_clips.Deposit, Volume(.48f, Audio.Loot), Random.Range(.96f, 1f), 0f);
+                    break;
+                case RaidEventType.ItemMoved:
+                    PlayLocal(_clips.Move, Volume(.32f, Audio.Loot), Random.Range(.96f, 1.04f), 0f);
+                    break;
+                case RaidEventType.StackSplit:
+                    PlayLocal(_clips.Split, Volume(.37f, Audio.Loot), 1f, 0f);
+                    break;
+                case RaidEventType.StacksMerged:
+                    PlayLocal(_clips.Merge, Volume(.37f, Audio.Loot), 1f, 0f);
+                    break;
+                case RaidEventType.InventorySorted:
+                    PlayLocal(_clips.Sort, Volume(.4f, Audio.Loot), 1f, 0f);
+                    break;
+                case RaidEventType.ArmorEquipped:
+                    PlayLocal(_clips.EquipArmor, Volume(.55f, Audio.Loot), 1f, 0f);
+                    break;
+                case RaidEventType.ArmorUnequipped:
+                    PlayLocal(_clips.UnequipArmor, Volume(.5f, Audio.Loot), 1f, 0f);
+                    break;
+                case RaidEventType.InventoryWeaponEquipped:
+                case RaidEventType.InventoryWeaponUnequipped:
+                {
+                    var bank = _clips.Weapon(e.DeliveryPattern) ?? _clips.Weapon(FiringPattern.Auto);
+                    bool equip = e.Type == RaidEventType.InventoryWeaponEquipped;
+                    PlayLocal(equip ? bank.Unholster : bank.Holster, Volume(.42f, Audio.Loot), 1f, 0f);
+                    break;
+                }
                 case RaidEventType.WeaponFired:
                     if (e.StringPayload == "Ballistic")
                         PlayBallisticShot(e, player != null && e.Id == player.Id, listenerPosition);
@@ -953,18 +995,12 @@ namespace View.Audio
             else _searchLoop.UnPause();
         }
 
-        void TickBackpack(PlayerEntityState player)
+        void TickBackpack(PlayerEntityState player, bool playClose)
         {
-            if (player == null)
-            {
-                _inventoryWasOpen = false;
-                return;
-            }
-
-            if (player.IsInventoryOpen && !_inventoryWasOpen)
-                PlaySpatial(_clips.BackpackOpen, player.Position,
-                    Volume(0.75f, Audio.BackpackOpen), 18f, 0.98f, 1.02f);
-            _inventoryWasOpen = player.IsInventoryOpen;
+            var (opened, closed) = _backpack.Update(player);
+            if (opened || (closed && playClose))
+                PlaySpatial(opened ? _clips.BackpackOpen : _clips.BackpackClose,
+                    player.Position, Volume(.75f, Audio.BackpackOpen), 18f, .98f, 1.02f);
         }
 
         public void PlayRifleCasing(Vector3 point)
@@ -1302,7 +1338,7 @@ namespace View.Audio
             _indoors = false;
             _ambienceFade = 0f;
             _lastBird = -1;
-            _inventoryWasOpen = false;
+            _backpack = default;
             _botVoicePlayingUntil = 0f;
             _nextBotVoiceTime = 0f;
         }

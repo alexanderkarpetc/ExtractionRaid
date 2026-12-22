@@ -149,6 +149,7 @@ namespace View.Audio
         public readonly AudioClip[] TerminalOn = LoadNamed("Audio/UI", "TerminalOn");
         public readonly AudioClip[] TerminalOff = LoadNamed("Audio/UI", "TerminalOff");
         public readonly AudioClip[] BackpackOpen = Load("Audio/UI/Backpack");
+        public readonly AudioClip[] BackpackClose = Load("Audio/UI/BackpackClose");
         public readonly AudioClip[] SearchLatch = Load("Audio/Loot/Latch");
         public readonly AudioClip[] SearchCloth = Load("Audio/Loot/Cloth");
         public readonly AudioClip SearchLoop = Resources.Load<AudioClip>("Audio/Loot/Search");
@@ -156,6 +157,13 @@ namespace View.Audio
         public readonly AudioClip[] Take = Load("Audio/Loot/Take");
         public readonly AudioClip[] TakeAll = Load("Audio/Loot/All");
         public readonly AudioClip[] Drop = Load("Audio/Loot/Drop");
+        public readonly AudioClip[] Deposit = Load("Audio/Inventory/Deposit");
+        public readonly AudioClip[] Move = Load("Audio/Inventory/Move");
+        public readonly AudioClip[] Split = Load("Audio/Inventory/Split");
+        public readonly AudioClip[] Merge = Load("Audio/Inventory/Merge");
+        public readonly AudioClip[] Sort = Load("Audio/Inventory/Sort");
+        public readonly AudioClip[] EquipArmor = Load("Audio/Inventory/Equip");
+        public readonly AudioClip[] UnequipArmor = Load("Audio/Inventory/Unequip");
         public readonly AudioClip MapWind = Resources.Load<AudioClip>("Audio/Station/Wind");
         public readonly AudioClip[] MapBirds = LoadNamed("Audio/Station", "Birds0", "Birds1", "Birds2");
         public readonly AudioClip[] HideoutMusic = Load("Audio/Music/Hideout");

@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using System.Runtime.CompilerServices;
+using Adapters;
 using ApplicationCore;
 using Constants;
 using State;
@@ -1190,6 +1191,48 @@ namespace View.UI.Inventory
             PushToStash(inv, slot.SlotRef);
         }
 
+        static void ReportInventoryAction(RaidEventType action, ItemState weapon = null)
+        {
+            var session = App.Instance.RaidSession;
+            if (session == null || session.Arena != null) return;
+            var evt = new RaidEvent { Type = action };
+            if (weapon != null)
+            {
+                var id = weapon.WeaponConfiguration.Delivery.DefinitionId;
+                var registry = App.Instance.CoreDefinitions;
+                evt.DeliveryPattern = !string.IsNullOrEmpty(id) && registry != null &&
+                    registry.TryGetDelivery(id, out var delivery) && delivery != null
+                    ? delivery.Pattern : FiringPattern.Auto;
+            }
+            session.ConsumeEvents().Append(evt);
+        }
+
+        static bool ConfirmMove(bool moved, InventorySlotRef? from, InventorySlotRef? to, bool merged = false)
+        {
+            if (!moved) return false;
+            var inventory = App.Instance.Player.Inventory;
+            var action = InventoryFeedback.Move(inventory, from, to, merged);
+            // Read the actual item after the swap, including a replacement dragged
+            // from the backpack into the old weapon's slot by a reverse drag.
+            ItemState weapon = action switch
+            {
+                RaidEventType.InventoryWeaponEquipped =>
+                    inventory.GetSlot(to?.Type == SlotType.Weapon ? to.Value : from.Value),
+                RaidEventType.InventoryWeaponUnequipped => inventory.GetSlot(to.Value),
+                _ => null
+            };
+            ReportInventoryAction(action, weapon);
+            return true;
+        }
+
+        static bool MovePlayerItem(InventoryState inventory, InventorySlotRef from, InventorySlotRef to)
+        {
+            var item = inventory.GetSlot(from);
+            int before = item?.StackCount ?? 0;
+            if (!InventorySystem.TryMove(inventory, from, to)) return false;
+            return ConfirmMove(true, from, to, item.StackCount < before);
+        }
+
         // Report the outermost action only. Take all collects each transfer's return value.
         static bool ConfirmLootTake(bool moved, bool batch = false)
         {
@@ -1238,8 +1281,8 @@ namespace View.UI.Inventory
         }
 
         bool CtxTakeFromStash(InventorySlotElement slot, int preferredSlot = -1) =>
-            StashSystem.TryTake(App.Instance?.Player?.Stash, slot.RightIndex,
-                App.Instance?.Player?.Inventory, preferredSlot);
+            ConfirmLootTake(StashSystem.TryTake(App.Instance?.Player?.Stash, slot.RightIndex,
+                App.Instance?.Player?.Inventory, preferredSlot));
 
         void OnSlotPointerMove(InventorySlotElement slot, PointerMoveEvent evt)
         {
@@ -1483,9 +1526,7 @@ namespace View.UI.Inventory
                     target?.SlotRef.Index ?? -1, app.AllocateEId);
             }
             if (!moved) return;
-            if (kind == InventorySlotElement.SlotSource.Player &&
-                (source.Source == InventorySlotElement.SlotSource.Loot || ground != null))
-                ConfirmLootTake(moved);
+            ReportInventoryAction(InventoryFeedback.Split(source.Source, kind, target?.CurrentItem != null));
             TooltipController.Instance?.Hide();
             ClearSelection();
             RefreshAll();
@@ -1569,13 +1610,14 @@ namespace View.UI.Inventory
                 }
                 else if (inv != null && weaponSwap && state?.PlayerEntity != null)
                 {
+                    int version = inv.Version;
                     HotbarWeaponSystem.SwapWeaponSlots(state, inv,
                         _draggedSlot.SlotRef.Index, target.SlotRef.Index);
-                    ok = true;
+                    ok = ConfirmMove(inv.Version != version, _draggedSlot.SlotRef, target.SlotRef);
                 }
                 else
                 {
-                    ok = inv != null && InventorySystem.TryMove(inv, _draggedSlot.SlotRef, target.SlotRef);
+                    ok = inv != null && MovePlayerItem(inv, _draggedSlot.SlotRef, target.SlotRef);
                 }
             }
             else
@@ -1603,7 +1645,8 @@ namespace View.UI.Inventory
                         if (tgtLootable == null) return false;
                         if (tgtLootable.IsShop)
                             return ShopSystem.TrySell(App.Instance?.Player, tgtLootable, src.SlotRef);
-                        return LootSystem.TryTransfer(playerInv, src.SlotRef, tgtLootable.Inventory, tgt.SlotRef);
+                        return ConfirmMove(LootSystem.TryTransfer(playerInv, src.SlotRef,
+                            tgtLootable.Inventory, tgt.SlotRef), src.SlotRef, null);
                     }
                     case InventorySlotElement.SlotSource.Stash:
                         return PushToStash(playerInv, src.SlotRef, tgt.RightIndex);
@@ -1638,7 +1681,8 @@ namespace View.UI.Inventory
                         if (srcLootable == null) return false;
                         if (srcLootable.IsShop)
                             return ShopSystem.TryBuy(App.Instance?.Player, srcLootable, src.SlotRef, tgt.SlotRef);
-                        return ConfirmLootTake(LootSystem.TryTransfer(srcLootable.Inventory, src.SlotRef, playerInv, tgt.SlotRef));
+                        return ConfirmMove(LootSystem.TryTransfer(srcLootable.Inventory, src.SlotRef,
+                            playerInv, tgt.SlotRef), null, tgt.SlotRef);
                     }
                     case InventorySlotElement.SlotSource.Stash:
                         return PullFromStash(src.RightIndex, playerInv, tgt.SlotRef);
@@ -1649,9 +1693,14 @@ namespace View.UI.Inventory
                 }
             }
 
+            var item = src.CurrentItem;
+            int before = item?.StackCount ?? 0;
             if (src.Source == InventorySlotElement.SlotSource.Stash &&
                 tgt.Source == InventorySlotElement.SlotSource.Stash)
-                return StashSystem.TryMove(App.Instance.Player, src.RightIndex, tgt.RightIndex);
+            {
+                if (!StashSystem.TryMove(App.Instance.Player, src.RightIndex, tgt.RightIndex)) return false;
+                return ConfirmMove(true, null, null, item?.StackCount < before);
+            }
 
             // Reorder within one loot container.
             if (src.Source == InventorySlotElement.SlotSource.Loot &&
@@ -1660,7 +1709,8 @@ namespace View.UI.Inventory
             {
                 if (!IsLootableInRange(src.SourceLootableId)) return false;
                 var lootInv = ResolveLootInventory(src.SourceLootableId);
-                return lootInv != null && InventorySystem.TryMove(lootInv, src.SlotRef, tgt.SlotRef);
+                if (lootInv == null || !InventorySystem.TryMove(lootInv, src.SlotRef, tgt.SlotRef)) return false;
+                return ConfirmMove(true, null, null, item?.StackCount < before);
             }
 
             return false;
@@ -1728,8 +1778,8 @@ namespace View.UI.Inventory
                                && ShopSystem.TrySell(App.Instance.Player, lootable, src);
                     int free = lootable.Inventory.FindFreeBackpackSlot();
                     if (free < 0) return false;
-                    return LootSystem.TryTransfer(playerInv, src,
-                        lootable.Inventory, InventorySlotRef.BackpackSlot(free));
+                    return ConfirmMove(LootSystem.TryTransfer(playerInv, src,
+                        lootable.Inventory, InventorySlotRef.BackpackSlot(free)), src, null);
                 }
                 case InventorySlotElement.SlotSource.Stash:
                     return PushToStash(playerInv, src);
@@ -1747,7 +1797,7 @@ namespace View.UI.Inventory
             var player = App.Instance?.Player;
             if (player == null) return false;
             if (StashSystem.TryDeposit(playerInv, player.Stash, src, BuildingSystem.GetLevel(player, BuildingKind.Stash), destination))
-                return true;
+                return ConfirmMove(true, src, null);
             if (StashSystem.IsFull(player))
                 NotificationOverlay.Instance?.Push(NotificationKind.Danger, "Storage", "Stash full",
                     BuildingSystem.IsMaxLevel(player, BuildingKind.Stash)
@@ -1757,7 +1807,7 @@ namespace View.UI.Inventory
         }
 
         static bool PullFromStash(int stashIndex, InventoryState playerInv, InventorySlotRef tgt) =>
-            StashSystem.TryWithdraw(App.Instance?.Player?.Stash, stashIndex, playerInv, tgt);
+            ConfirmMove(StashSystem.TryWithdraw(App.Instance?.Player?.Stash, stashIndex, playerInv, tgt), null, tgt);
 
         bool PickUpFloorTo(int floorIndex, InventorySlotRef tgt)
         {
@@ -1769,8 +1819,8 @@ namespace View.UI.Inventory
             var state     = session?.RaidState;
             if (playerInv == null || state == null) return false;
 
-            return ConfirmLootTake(InventorySystem.TryPickUpToSlot(state, playerInv, gi.Id, tgt,
-                session.ConsumeEvents()));
+            return ConfirmMove(InventorySystem.TryPickUpToSlot(state, playerInv, gi.Id, tgt,
+                session.ConsumeEvents()), null, tgt);
         }
 
         void DropOutsideSlot()

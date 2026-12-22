@@ -319,6 +319,22 @@ namespace ApplicationCore
             _audioListenerPresenter.Dispose();
         }
 
+        /// <summary>
+        /// True while leaving the game would cost the player their carried gear: a live combat
+        /// raid whose result is not decided yet. The hideout and the arena are never at risk.
+        /// </summary>
+        public bool LeavingForfeitsGear =>
+            RaidSession != null && !IsInHideout && Arena == null && LastRaidOutcome == RaidOutcome.None;
+
+        /// <summary>
+        /// Leaving mid-raid counts as a death. Only marks the outcome; the shutdown that
+        /// follows wipes the gear and saves through <see cref="EndRaid"/>, exactly once.
+        /// </summary>
+        public void AbandonRaid()
+        {
+            if (LeavingForfeitsGear) LastRaidOutcome = RaidOutcome.KIA;
+        }
+
         public void EndRaid()
         {
             if (RaidSession == null) return;
@@ -332,8 +348,8 @@ namespace ApplicationCore
 
             // Risk loop (M1.1): dying forfeits everything carried into the raid —
             // equipped weapons + armor + backpack. Stash on base is a separate
-            // collection and stays safe. Only KIA wipes; extraction (and the
-            // outcome-None hideout-exit path) preserves the inventory.
+            // collection and stays safe. Only KIA wipes (AbandonRaid counts as one);
+            // extraction (and the outcome-None hideout-exit path) preserves the inventory.
             if (LastRaidOutcome == RaidOutcome.KIA)
                 Player.Inventory.ClearAll();
 

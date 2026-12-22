@@ -60,7 +60,7 @@ namespace Systems
             return true;
         }
 
-        public static void SortBackpack(InventoryState inventory)
+        public static bool SortBackpack(InventoryState inventory)
         {
             var bindings = inventory.QuickSlotBindings;
             var bound = new ItemState[bindings.Length];
@@ -68,7 +68,7 @@ namespace Systems
                 if ((uint)bindings[i] < inventory.Backpack.Length)
                     bound[i] = inventory.Backpack[bindings[i]];
 
-            var sorted = SortAndMerge(inventory.Backpack, bound);
+            var sorted = SortAndMerge(inventory.Backpack, out bool changed, bound);
             System.Array.Clear(inventory.Backpack, 0, inventory.Backpack.Length);
             sorted.CopyTo(inventory.Backpack);
             // If two bound stacks became one, keep the lower hotkey.
@@ -78,14 +78,17 @@ namespace Systems
                 bindings[i] = System.Array.IndexOf(bindings, index, 0, i) < 0 ? index : -1;
             }
             inventory.Version++;
+            return changed;
         }
 
         internal static System.Collections.Generic.List<ItemState> SortAndMerge(
-            System.Collections.Generic.IList<ItemState> slots, ItemState[] bound = null)
+            System.Collections.Generic.IList<ItemState> slots, out bool changed, ItemState[] bound = null)
         {
+            changed = false;
             var result = new System.Collections.Generic.List<ItemState>(slots.Count);
-            foreach (var item in slots)
+            for (int index = 0; index < slots.Count; index++)
             {
+                var item = slots[index];
                 if (item == null) continue;
                 bool merged = false;
                 if (CanStack(item))
@@ -93,6 +96,8 @@ namespace Systems
                     foreach (var target in result)
                     {
                         if (!SameStackType(item, target) || !MergeStacks(item, target)) continue;
+                        // Partial merges can leave both items in their original slots.
+                        changed = true;
                         if (item.StackCount > 0) continue;
                         merged = true;
                         if (bound != null)
@@ -107,6 +112,7 @@ namespace Systems
                 int insert = result.Count;
                 while (insert > 0 && ((int?)result[insert - 1].Definition?.Category ?? int.MaxValue) > category)
                     insert--;
+                if (insert != index) changed = true;
                 result.Insert(insert, item);
             }
             return result;

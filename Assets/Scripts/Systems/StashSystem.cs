@@ -42,11 +42,12 @@ namespace Systems
                 stash.RemoveAt(stash.Count - 1);
         }
 
-        public static void Sort(Player player)
+        public static bool Sort(Player player)
         {
-            var sorted = InventorySystem.SortAndMerge(player.Stash);
+            var sorted = InventorySystem.SortAndMerge(player.Stash, out bool changed);
             player.Stash.Clear();
             player.Stash.AddRange(sorted);
+            return changed;
         }
 
         public static bool TrySplitToStash(Player player, ItemState source, InventoryState owner,

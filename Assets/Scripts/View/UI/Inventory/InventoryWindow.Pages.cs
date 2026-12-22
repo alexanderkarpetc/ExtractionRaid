@@ -245,8 +245,8 @@ namespace View.UI.Inventory
             ClearSelection();
             ClearHoverFeedback();
             _lastClickSlot = null;
-            if (stash) StashSystem.Sort(player);
-            else InventorySystem.SortBackpack(player.Inventory);
+            bool changed = stash ? StashSystem.Sort(player) : InventorySystem.SortBackpack(player.Inventory);
+            if (changed) ReportInventoryAction(Adapters.RaidEventType.InventorySorted);
             RefreshAll();
         }
 
@@ -439,7 +439,7 @@ namespace View.UI.Inventory
             if (item == null) return;
             void Move(InventorySlotRef to)
             {
-                if (inv.GetSlot(slot.SlotRef) == item) InventorySystem.TryMove(inv, slot.SlotRef, to);
+                if (inv.GetSlot(slot.SlotRef) == item) MovePlayerItem(inv, slot.SlotRef, to);
             }
             void Add(string label, System.Action click) =>
                 options.Add(new ContextMenuElement.Option { Label = label, OnClick = click });
@@ -502,8 +502,9 @@ namespace View.UI.Inventory
             _detail.Q<Label>("info").text = $"Split stack  ·  {item.StackCount} items";
             var confirm = new Button(() =>
             {
-                if (inv.GetSlot(slot.SlotRef) == item)
-                    InventorySystem.TrySplitStack(inv, slot.SlotRef.Index, amount.value, App.Instance.AllocateEId);
+                if (inv.GetSlot(slot.SlotRef) == item &&
+                    InventorySystem.TrySplitStack(inv, slot.SlotRef.Index, amount.value, App.Instance.AllocateEId))
+                    ReportInventoryAction(Adapters.RaidEventType.StackSplit);
                 ClearSelection();
             }) { text = inv.FindFreeBackpackSlot() < 0 ? "Backpack full" : "Split stack" };
             confirm.SetEnabled(inv.FindFreeBackpackSlot() >= 0);

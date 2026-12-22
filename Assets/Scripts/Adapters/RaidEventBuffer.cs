@@ -47,6 +47,15 @@ namespace Adapters
         LootTaken,
         LootTakenAll,
         LootDropped,
+        LootDeposited,
+        ItemMoved,
+        StackSplit,
+        StacksMerged,
+        InventorySorted,
+        ArmorEquipped,
+        ArmorUnequipped,
+        InventoryWeaponEquipped,
+        InventoryWeaponUnequipped,
     }
 
     public struct RaidEvent

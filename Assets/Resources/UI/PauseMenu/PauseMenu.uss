@@ -10,6 +10,7 @@
 .pm-panel #resumeBtn:hover { -unity-background-image-tint-color: #acffda; }
 .pm-btn--danger { color: #ffa58a; }
 .pm-btn--danger:hover { -unity-background-image-tint-color: #ff8973; color: #ffe0cb; }
+.pm-warning { white-space: normal; font-size: 23px; -unity-text-align: middle-center; margin: 4px 0 10px 0; }
 
 .pm-row { flex-direction: row; justify-content: space-between; margin-top: 9px; font-size: 25px; }
 .pm-percent { color: var(--atomic-gold); }

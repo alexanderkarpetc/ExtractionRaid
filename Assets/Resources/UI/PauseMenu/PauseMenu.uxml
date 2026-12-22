@@ -16,6 +16,11 @@
                 <ui:Button name="settingsBtn" text="Settings" class="pm-btn"/>
                 <ui:Button name="exitBtn" text="Exit to menu" class="pm-btn pm-btn--danger"/>
             </ui:VisualElement>
+            <ui:VisualElement name="confirm" class="pm-buttons" style="display: none;">
+                <ui:Label text="You will lose everything you are carrying, as if you had died. Your stash is safe." class="pm-warning"/>
+                <ui:Button name="confirmCancelBtn" text="Cancel" class="pm-btn"/>
+                <ui:Button name="confirmLeaveBtn" text="Leave raid" class="pm-btn pm-btn--danger"/>
+            </ui:VisualElement>
             <ui:Instance template="SettingsPanel" name="settings" class="pm-buttons" style="display: none;"/>
         </ui:VisualElement>
 

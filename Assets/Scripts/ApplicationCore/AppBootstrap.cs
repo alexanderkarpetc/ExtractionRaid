@@ -252,11 +252,13 @@ namespace ApplicationCore
         /// Abandons the current session and returns to the main menu. Tears down the
         /// persistent <see cref="App"/> and all DontDestroyOnLoad UI hosts (children of
         /// this GameObject) by destroying the owning bootstrap, then loads the menu
-        /// scene. Called from the pause menu's Exit button.
+        /// scene. Called from the pause menu's Exit button. Leaving a live raid costs the
+        /// carried gear (<see cref="App.AbandonRaid"/>).
         /// </summary>
         public static void QuitToMainMenu()
         {
             Time.timeScale = 1f;
+            if (App.IsInitialized) App.Instance.AbandonRaid();
 
             var owner = Instance;
             // Destroying the bootstrap GO triggers OnDestroy → App.Shutdown() and takes
@@ -269,8 +271,12 @@ namespace ApplicationCore
 
         void OnApplicationQuit()
         {
-            if (_isOwner)
-                App.Shutdown();
+            if (!_isOwner) return;
+#if !UNITY_EDITOR
+            // Stopping Play Mode also lands here; a developer ending a test keeps the gear.
+            if (App.IsInitialized) App.Instance.AbandonRaid();
+#endif
+            App.Shutdown();
         }
 
         void OnDestroy()

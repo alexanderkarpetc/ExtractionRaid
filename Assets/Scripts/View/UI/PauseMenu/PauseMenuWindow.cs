@@ -24,6 +24,9 @@ namespace View.UI.PauseMenu
     /// Esc is shared with every other modal/overlay, so the menu only *opens* when
     /// no other UI surface is up — those windows consume Esc to close themselves
     /// first. Visual language mirrors the MainMenu screen.
+    ///
+    /// Leaving a live raid costs the carried gear, so Exit asks for confirmation first, and
+    /// so does the first attempt to close the game window. A second attempt always closes it.
     /// </summary>
     // Runs BEFORE the modal/overlay presenters (which close themselves on Esc and may
     // flip their open-state the same frame). Reading their state first means one Esc
@@ -39,11 +42,14 @@ namespace View.UI.PauseMenu
         Button _resumeBtn;
         Button _settingsBtn;
         Button _exitBtn;
+        Button _confirmCancelBtn;
 
         SettingsPanel _settingsPanel;
         MenuSounds _sounds;
         bool _leaving;
         bool _settingsOpen;
+        bool _confirmOpen;
+        bool _quitToDesktop;
         bool _isOpen;
         float _savedTimeScale = 1f;
 
@@ -53,10 +59,12 @@ namespace View.UI.PauseMenu
         {
             Instance = this;
             BuildDocument();
+            Application.wantsToQuit += OnWantsToQuit;
         }
 
         void OnDestroy()
         {
+            Application.wantsToQuit -= OnWantsToQuit;
             if (_settingsOpen) PlayerPrefs.Save();
             if (Instance == this) Instance = null;
             // Never leave the game frozen if we're torn down while paused.
@@ -73,7 +81,8 @@ namespace View.UI.PauseMenu
 
             if (_isOpen)
             {
-                if (_settingsOpen) ShowSettings(false);
+                if (_confirmOpen) ShowConfirm(false);
+                else if (_settingsOpen) ShowSettings(false);
                 else Resume();
             }
             else if (CanOpen())
@@ -119,11 +128,14 @@ namespace View.UI.PauseMenu
             _resumeBtn = _root.Q<Button>("resumeBtn");
             _settingsBtn = _root.Q<Button>("settingsBtn");
             _exitBtn = _root.Q<Button>("exitBtn");
+            _confirmCancelBtn = _root.Q<Button>("confirmCancelBtn");
 
             _sounds = new MenuSounds(_root, gameObject.AddComponent<AudioSource>());
             if (_resumeBtn != null) _resumeBtn.clicked += Resume;
             if (_exitBtn != null) _exitBtn.clicked += OnExitClicked;
             _settingsBtn.clicked += () => ShowSettings(true);
+            _confirmCancelBtn.clicked += () => ShowConfirm(false);
+            _root.Q<Button>("confirmLeaveBtn").clicked += Leave;
             _settingsPanel = new SettingsPanel(_root.Q("settings"), () => ShowSettings(false),
                 _sounds.PreviewEffects, _sounds.Bind);
 
@@ -206,7 +218,38 @@ namespace View.UI.PauseMenu
             if (player != null) player.IsPaused = paused;
         }
 
+        static bool LeavingForfeitsGear => App.IsInitialized && App.Instance.LeavingForfeitsGear;
+
+        void ShowConfirm(bool show, bool quitToDesktop = false)
+        {
+            _confirmOpen = show;
+            _quitToDesktop = quitToDesktop;
+            _root.Q("buttons").style.display = show ? DisplayStyle.None : DisplayStyle.Flex;
+            _root.Q("confirm").style.display = show ? DisplayStyle.Flex : DisplayStyle.None;
+            _root.Q<Label>("heading").text = show ? "Leave raid?" : "Paused";
+            _root.Q("subtitle").style.display = show ? DisplayStyle.None : DisplayStyle.Flex;
+            if (show) _confirmCancelBtn.Focus();
+            else _exitBtn.Focus();
+        }
+
+        // Closing the game window (player builds only; Unity does not raise this for Play Mode).
+        bool OnWantsToQuit()
+        {
+            if (_root == null || _leaving || _confirmOpen || !LeavingForfeitsGear) return true;
+
+            Open();
+            if (_settingsOpen) ShowSettings(false);
+            ShowConfirm(true, quitToDesktop: true);
+            return false;
+        }
+
         void OnExitClicked()
+        {
+            if (LeavingForfeitsGear) ShowConfirm(true);
+            else Leave();
+        }
+
+        void Leave()
         {
             if (_leaving) return;
             _leaving = true;
@@ -218,6 +261,12 @@ namespace View.UI.PauseMenu
         {
             // The bootstrap destroys the audio host when changing scenes.
             yield return new WaitForSecondsRealtime(.17f);
+            if (_quitToDesktop)
+            {
+                Application.Quit();
+                yield break;
+            }
+
             // Restore time before tearing the app down so the menu scene runs normally.
             Time.timeScale = 1f;
             _isOpen = false;
