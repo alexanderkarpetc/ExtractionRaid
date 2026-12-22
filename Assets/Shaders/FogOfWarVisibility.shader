@@ -1,7 +1,7 @@
 Shader "FogOfWar/Visibility"
 {
     // Dead-simple shader: outputs pure white. No textures, no keywords, no variants.
-    // Used by FOVMeshBuilder to mark visible areas on the FOV camera's RenderTexture.
+    // Used by FOVMeshBuilder to mark visible areas in the visibility RenderTexture.
     SubShader
     {
         Tags { "RenderPipeline" = "UniversalPipeline" "RenderType" = "Opaque" "Queue" = "Geometry" }
@@ -13,7 +13,7 @@ Shader "FogOfWar/Visibility"
 
             ZWrite On
             ZTest LEqual
-            Cull Back
+            Cull Off // flat fan drawn with explicit matrices; winding must not matter
 
             HLSLPROGRAM
             #pragma vertex Vert
@@ -52,7 +52,7 @@ Shader "FogOfWar/Visibility"
 
             ZWrite On
             ZTest LEqual
-            Cull Back
+            Cull Off // flat fan drawn with explicit matrices; winding must not matter
 
             HLSLPROGRAM
             #pragma vertex Vert

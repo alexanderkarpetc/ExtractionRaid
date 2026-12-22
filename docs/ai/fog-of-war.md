@@ -6,7 +6,7 @@
 player origin + aim/config
     → FOV ray sweep
     → visibility mesh
-    → FOV camera texture
+    → visibility texture (one mesh draw with the main camera matrices)
     → temporal memory + blur
     → fullscreen composite
 ```
@@ -31,7 +31,8 @@ Visibility is visual, not an AI oracle. Bot perception performs its own physics/
 
 ## Rendering
 
-`FogOfWarController` owns cameras and render textures. `FogOfWarFeature` imports those textures into
+`FogOfWarController` owns the render textures and draws the mask through a command buffer; do not
+add a camera for it, since each URP camera costs a full pipeline pass. `FogOfWarFeature` imports those textures into
 URP RenderGraph, applies blur/temporal memory and composites fog over the camera color. The view owns
 all Unity resources and releases/recreates them on resolution or lifecycle changes.
 
@@ -65,7 +66,7 @@ value. Scope visuals must follow the same smoothed/recoiling weapon aim as the c
 
 ## Debugging
 
-- No mask: verify FOV camera, layer mask and imported texture handles.
+- No mask: inspect the `FogOfWar Visibility Mask` draw and imported texture handles.
 - Mask works but composite does not: inspect renderer-feature ordering and camera color handles.
 - Flicker/ghosting: verify temporal buffers reset on scene/resolution change.
 - Scope offset: compare screen projection of `AimVisualPoint` with cursor/camera coordinates.

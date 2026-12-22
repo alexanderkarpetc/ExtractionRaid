@@ -2,19 +2,22 @@ using ApplicationCore;
 using Constants;
 using Dev;
 using UnityEngine;
-using UnityEngine.Rendering.Universal;
+using UnityEngine.Rendering;
 
 namespace View.FogOfWar
 {
     /// <summary>
     /// Orchestrates the Fog of War rendering pipeline:
-    /// 1. Manages FOV camera + RenderTexture
-    /// 2. Drives ray sweep + mesh rebuild each frame
+    /// 1. Drives ray sweep + mesh rebuild each frame
+    /// 2. Draws the mesh into the visibility RenderTexture from the main camera's viewpoint
     /// 3. Exposes visibility RT as global shader texture
     ///
     /// Created by PlayerPresenter.SpawnView(), destroyed in Dispose().
     /// No singleton (architecture rule 12).
+    ///
+    /// Runs after AppBootstrap (1000) and the camera, so the mask matches this frame's view.
     /// </summary>
+    [DefaultExecutionOrder(1100)]
     public class FogOfWarController : MonoBehaviour
     {
         const string GlobalTextureName = "_FoWVisibility";
@@ -31,9 +34,8 @@ namespace View.FogOfWar
 
         // Scope reticle visuals live in DevCheats.Scope (friendly grouped editor).
 
-        Camera _fovCamera;
-        RenderTexture _rawRT;         // FOV camera target (has depth for URP)
-        RenderTexture _rawColorRT;    // color-only copy for RenderGraph import (no depth)
+        CommandBuffer _maskCmd;
+        RenderTexture _rawRT;         // visibility mask; no depth, RenderGraph import rejects color + depth
         RenderTexture _blurredRT;     // persistent for temporal blend
         FOVMeshBuilder _meshBuilder;
         Material _fovMeshMaterial;
@@ -48,7 +50,7 @@ namespace View.FogOfWar
             _playerColliders = playerTransform.GetComponentsInChildren<Collider>();
 
             CreateRenderTexture(DevCheats.FoWRTScale);
-            CreateFOVCamera();
+            _maskCmd = new CommandBuffer { name = "FogOfWar Visibility Mask" };
             CreateMeshBuilder();
             ExcludeFOVLayerFromMainCamera();
 
@@ -57,11 +59,7 @@ namespace View.FogOfWar
 
         void CreateRenderTexture(int scale)
         {
-            if (_rawRT != null)
-            {
-                _fovCamera.targetTexture = null;
-                _rawRT.Release();
-            }
+            if (_rawRT != null) _rawRT.Release();
 
             // Match screen aspect ratio so UV mapping aligns 1:1 with main camera
             var mainCam = Camera.main;
@@ -71,21 +69,11 @@ namespace View.FogOfWar
             // Force Linear (not sRGB!) — visibility mask must stay in linear space.
             // R8 may not be supported on all GPUs; Unity auto-falls back to ARGB32,
             // but without Linear flag the fallback would be sRGB → broken visibility values.
-            _rawRT = new RenderTexture(w, h, 16, RenderTextureFormat.R8, RenderTextureReadWrite.Linear)
+            _rawRT = new RenderTexture(w, h, 0, RenderTextureFormat.R8, RenderTextureReadWrite.Linear)
             {
                 filterMode = FilterMode.Bilinear,
                 wrapMode = TextureWrapMode.Clamp,
                 name = "FOW_RawVisibility"
-            };
-
-            // Color-only copy of rawRT (depth=0) for RenderGraph ImportTexture.
-            // ImportTexture rejects textures with both color + depth formats.
-            if (_rawColorRT != null) _rawColorRT.Release();
-            _rawColorRT = new RenderTexture(w, h, 0, RenderTextureFormat.R8, RenderTextureReadWrite.Linear)
-            {
-                filterMode = FilterMode.Bilinear,
-                wrapMode = TextureWrapMode.Clamp,
-                name = "FOW_RawColor"
             };
 
             if (_blurredRT != null) _blurredRT.Release();
@@ -97,27 +85,6 @@ namespace View.FogOfWar
             };
 
             _currentRTScale = scale;
-
-            if (_fovCamera != null)
-                _fovCamera.targetTexture = _rawRT;
-        }
-
-        void CreateFOVCamera()
-        {
-            var go = new GameObject("FOV Camera");
-            go.transform.SetParent(transform, false);
-
-            _fovCamera = go.AddComponent<Camera>();
-            _fovCamera.cullingMask = 1 << LayerMask.NameToLayer("FOV");
-            _fovCamera.clearFlags = CameraClearFlags.SolidColor;
-            _fovCamera.backgroundColor = Color.black;
-            _fovCamera.targetTexture = _rawRT;
-            _fovCamera.depth = -10;
-
-            // URP camera data — no post processing, no shadows
-            var urpData = go.AddComponent<UniversalAdditionalCameraData>();
-            urpData.renderPostProcessing = false;
-            urpData.renderShadows = false;
         }
 
         void CreateMeshBuilder()
@@ -189,15 +156,14 @@ namespace View.FogOfWar
         {
             if (!_initialized) return;
             // Fog of war is a combat-map mechanic. In the safe hub it only darkens the
-            // scene, so disable it there — reuse the same "off" path (FOV camera off +
-            // white mask = composite no-op) as the DevCheats gate, letting bunker lighting
+            // scene, so disable it there — reuse the same "off" path (white mask =
+            // no fog pass recorded) as the DevCheats gate, letting bunker lighting
             // read at full brightness.
             bool inHideout = App.IsInitialized && App.Instance.IsInHideout;
             if (inHideout || !DevCheats.FOVEnabled || !DevCheats.FogOfWarEnabled)
             {
-                ToggleFOVCamera(false);
                 Shader.SetGlobalFloat(ScopeBlackoutId, 0f);
-                // Set white texture so composite has no effect
+                // Not a RenderTexture, so FogOfWarFeature records no pass
                 Shader.SetGlobalTexture(GlobalTextureName, Texture2D.whiteTexture);
                 return;
             }
@@ -208,34 +174,11 @@ namespace View.FogOfWar
 
             var player = App.Instance?.RaidSession?.RaidState?.PlayerEntity;
 
-            ToggleFOVCamera(true);
-            SyncFOVCamera();
             RebuildVisibilityMesh();
+            DrawVisibilityMask();
             UpdateScopeUniforms(player);
-            // Copy camera output (has depth) to color-only RT (no depth) for RenderGraph import.
-            Graphics.Blit(_rawRT, _rawColorRT);
-            Shader.SetGlobalTexture(GlobalTextureName, _rawColorRT);
+            Shader.SetGlobalTexture(GlobalTextureName, _rawRT);
             Shader.SetGlobalTexture(FoWPrevBlurredId, _blurredRT);
-        }
-
-        void ToggleFOVCamera(bool on)
-        {
-            if (_fovCamera != null && _fovCamera.enabled != on)
-                _fovCamera.enabled = on;
-        }
-
-        void SyncFOVCamera()
-        {
-            var mainCam = Camera.main;
-            if (mainCam == null || _fovCamera == null) return;
-
-            var t = mainCam.transform;
-            _fovCamera.transform.SetPositionAndRotation(t.position, t.rotation);
-            _fovCamera.orthographic = mainCam.orthographic;
-            _fovCamera.orthographicSize = mainCam.orthographicSize;
-            _fovCamera.fieldOfView = mainCam.fieldOfView;
-            _fovCamera.nearClipPlane = mainCam.nearClipPlane;
-            _fovCamera.farClipPlane = mainCam.farClipPlane;
         }
 
         void RebuildVisibilityMesh()
@@ -255,18 +198,30 @@ namespace View.FogOfWar
             _meshBuilder.RebuildMesh(endpoints);
         }
 
+        // One mesh draw. A second URP camera for this mask cost a full pipeline pass per frame.
+        void DrawVisibilityMask()
+        {
+            var mainCam = Camera.main;
+            if (mainCam == null || _meshBuilder == null) return;
+
+            _maskCmd.Clear();
+            _maskCmd.SetRenderTarget(_rawRT);
+            _maskCmd.ClearRenderTarget(false, true, Color.black);
+            _maskCmd.SetViewProjectionMatrices(mainCam.worldToCameraMatrix, mainCam.projectionMatrix);
+            _maskCmd.DrawMesh(_meshBuilder.Mesh, _meshBuilder.transform.localToWorldMatrix,
+                _fovMeshMaterial, 0, 0);
+            Graphics.ExecuteCommandBuffer(_maskCmd);
+        }
+
         void OnDestroy()
         {
+            _maskCmd?.Release();
+            _maskCmd = null;
+
             if (_rawRT != null)
             {
                 _rawRT.Release();
                 _rawRT = null;
-            }
-
-            if (_rawColorRT != null)
-            {
-                _rawColorRT.Release();
-                _rawColorRT = null;
             }
 
             if (_blurredRT != null)

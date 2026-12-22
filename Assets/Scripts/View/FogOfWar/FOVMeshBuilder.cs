@@ -11,6 +11,7 @@ namespace View.FogOfWar
     public class FOVMeshBuilder : MonoBehaviour
     {
         Mesh _mesh;
+        public Mesh Mesh => _mesh;
         MeshFilter _filter;
         Vector3[] _verts;
         int[] _tris;
