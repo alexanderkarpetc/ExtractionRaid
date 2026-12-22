@@ -701,6 +701,13 @@ namespace Session
                     ViewportEnterMargin = DevCheats.Config.BotEngagement.ViewportEnterMargin,
                     ViewportExitMargin  = DevCheats.Config.BotEngagement.ViewportExitMargin,
                 },
+                botDormancyConfig: new BotDormancyConfig
+                {
+                    // Arena bots also matter to players in other processes.
+                    Enabled       = DevCheats.Config.BotEngagement.DormancyEnabled && Arena == null,
+                    SleepDistance = DevCheats.Config.BotEngagement.DormancySleepDistance,
+                    WakeDistance  = DevCheats.Config.BotEngagement.DormancyWakeDistance,
+                },
                 laserConfig: new LaserConfig
                 {
                     ChargeTimeOverrideSeconds = DevCheats.Config.Laser.ChargeTimeOverrideSeconds,
@@ -828,6 +835,7 @@ namespace Session
 
             PlayerVisionSystem.Tick(RaidState, in context); // resolve sniper-scope reveal before FOV
             PlayerFOVSystem.Tick(RaidState, in context);
+            BotDormancySystem.Tick(RaidState, in context);
             BotPerceptionSystem.Tick(RaidState, in context);
             BotBrainSystem.Tick(RaidState, in context);
             BotMovementSystem.Tick(RaidState, in context);

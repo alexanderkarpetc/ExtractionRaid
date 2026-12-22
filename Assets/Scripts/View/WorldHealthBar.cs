@@ -47,6 +47,7 @@ namespace View
         Material _material;
         bool _playerStyle;
         CanvasGroup _canvasGroup;
+        bool _visible = true;
         RectTransform _canvasRect;
         RectTransform _fillRect;
         TMP_Text _hpText;
@@ -291,6 +292,17 @@ namespace View
             float target = visible ? 1f : 0f;
             if (!Mathf.Approximately(_canvasGroup.alpha, target))
                 _canvasGroup.alpha = target;
+
+            if (_visible == visible) return;
+            _visible = visible;
+            if (!visible) return;
+
+            // Hidden bars do not animate. Drop effects of damage taken while hidden and
+            // bring the pose up to date before the first visible frame.
+            _trailFill = _fill;
+            _flashTimer = 1f;
+            _shakeTimer = float.MaxValue;
+            LateUpdate();
         }
 
         public void UpdateHealth(float current, float max)
@@ -342,6 +354,8 @@ namespace View
 
         void LateUpdate()
         {
+            if (!_visible) return;
+
             // Billboard. Compare against our own *world* rotation rather than a cached
             // camera rotation: the bar is parented to the character, so a bot turning in
             // place changes this transform's world rotation even when the camera hasn't

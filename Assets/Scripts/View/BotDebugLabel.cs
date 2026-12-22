@@ -55,7 +55,11 @@ namespace View
                 return;
             }
 
-            if (!_renderer.enabled) _renderer.enabled = true;
+            if (!_renderer.enabled)
+            {
+                _renderer.enabled = true;
+                FaceCamera();
+            }
 
             _sb.Clear();
             if (showStatus)
@@ -77,6 +81,11 @@ namespace View
         }
 
         void LateUpdate()
+        {
+            if (_renderer.enabled) FaceCamera();
+        }
+
+        void FaceCamera()
         {
             var cam = Camera.main;
             if (cam == null) return;

@@ -293,6 +293,7 @@ namespace Editor
                 Field("Velocity", bot.Velocity);
                 Field("Aim Dir", bot.AimDirection);
                 Field("Visible", $"{bot.IsVisibleToPlayer} ({bot.VisibilityFactor:F2})");
+                Field("Dormant", bot.IsDormant);
                 Field("Is Rolling", bot.IsRolling);
                 if (bot.IsRolling)
                 {

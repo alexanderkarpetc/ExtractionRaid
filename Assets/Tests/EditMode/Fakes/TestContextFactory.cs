@@ -31,7 +31,8 @@ namespace Tests.EditMode.Fakes
             BarrelHeatConfig? barrelHeatConfig = null,
             CheatsConfig? cheatsConfig = null,
             PlayerProgressionConfig? playerProgressionConfig = null,
-            float deltaTime = 1f / 60f)
+            float deltaTime = 1f / 60f,
+            BotDormancyConfig? botDormancyConfig = null)
         {
             return new RaidContext(
                 deltaTime: deltaTime,
@@ -51,7 +52,8 @@ namespace Tests.EditMode.Fakes
                 laserConfig: laserConfig,
                 barrelHeatConfig: barrelHeatConfig,
                 cheatsConfig: cheatsConfig,
-                playerProgressionConfig: playerProgressionConfig);
+                playerProgressionConfig: playerProgressionConfig,
+                botDormancyConfig: botDormancyConfig);
         }
     }
 }

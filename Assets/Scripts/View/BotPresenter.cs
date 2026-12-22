@@ -76,6 +76,9 @@ namespace View
             {
                 if (_views.TryGetValue(bot.Id, out var view))
                 {
+                    view.SetDormant(bot.IsDormant);
+                    if (bot.IsDormant) continue;
+
                     float hp = 0f, maxHp = 0f;
                     if (session.RaidState.HealthMap.TryGetValue(bot.Id, out var health))
                     {

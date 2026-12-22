@@ -12,6 +12,11 @@ Perception updates observations and memory. The behavior tree selects intent. Mo
 execute that intent through adapters and domain events. Nodes do not move transforms, spawn Unity
 objects or call App.
 
+`BotDormancySystem` runs first. Idle bots far from the player (and from an open scope) sleep: the
+systems above skip them and `BotPresenter` deactivates their view, colliders included, so bullets
+pass through. A target, damage or an action in progress keeps a bot awake at any distance. Keep the
+sleep distance above gunshot hearing range. Dormancy is off in the arena.
+
 ## Decision model
 
 The tree is a priority selector. Survival actions pre-empt offensive actions; combat requires alert

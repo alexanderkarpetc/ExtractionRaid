@@ -39,6 +39,10 @@ namespace State
         // shader's screen-door dissolve. IsVisibleToPlayer stays the hard bool for gameplay.
         public float VisibilityFactor = 1f;
 
+        // Too far from the player to matter: AI systems skip the bot and its view is inactive.
+        // Written by BotDormancySystem.
+        public bool IsDormant;
+
         // Stagger (hit reaction). EndTime у scaled Time.time. Bot can't fire while staggered.
         // Applied by DamageSystem on damage tick; consumed by BotShootingSystem (fire lockout)
         // and FlinchPresenter (visual spine lean).

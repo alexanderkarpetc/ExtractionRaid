@@ -12,7 +12,7 @@ namespace Systems.Bot
             for (int i = 0; i < state.Bots.Count; i++)
             {
                 var bot = state.Bots[i];
-                if (bot.IsRemote) continue;
+                if (bot.IsRemote || bot.IsDormant) continue;
                 var bb = bot.Blackboard;
 
                 bb.PerceptionTimer -= ctx.DeltaTime;

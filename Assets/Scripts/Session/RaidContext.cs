@@ -213,6 +213,24 @@ namespace Session
     }
 
     /// <summary>
+    /// Suspends idle bots far from the player. Separate sleep/wake distances provide hysteresis.
+    /// Default is disabled so isolated tests opt in explicitly.
+    /// </summary>
+    public struct BotDormancyConfig
+    {
+        public bool  Enabled;
+        public float SleepDistance;
+        public float WakeDistance;
+
+        public static BotDormancyConfig Default => new BotDormancyConfig
+        {
+            Enabled = false,
+            SleepDistance = 70f,
+            WakeDistance = 60f,
+        };
+    }
+
+    /// <summary>
     /// Laser-archetype tunables. Two concerns:
     /// 1. Parabolic charge → damage curve (all lasers): <c>dmg = min + (1-min) × chargeRatio^power</c>.
     /// 2. Laser+Scatter signature mechanic: charge ratio modulates both spread cone and projectile
@@ -417,6 +435,7 @@ namespace Session
         public readonly FOVConfig FOVConfig;
         public readonly MovementConfig MovementConfig;
         public readonly BotEngagementConfig BotEngagementConfig;
+        public readonly BotDormancyConfig BotDormancyConfig;
         public readonly LaserConfig LaserConfig;
         public readonly BarrelHeatConfig BarrelHeatConfig;
         public readonly CheatsConfig CheatsConfig;
@@ -441,7 +460,8 @@ namespace Session
             CheatsConfig? cheatsConfig = null,
             RaidTimerConfig? raidTimerConfig = null,
             PlayerProgressionConfig? playerProgressionConfig = null,
-            SlotConfig? slotConfig = null)
+            SlotConfig? slotConfig = null,
+            BotDormancyConfig? botDormancyConfig = null)
         {
             SlotConfig = slotConfig ?? SlotConfig.Default;
             DeltaTime = deltaTime;
@@ -461,6 +481,7 @@ namespace Session
             FOVConfig = fovConfig ?? FOVConfig.Default;
             MovementConfig = movementConfig ?? MovementConfig.Default;
             BotEngagementConfig = botEngagementConfig ?? BotEngagementConfig.Default;
+            BotDormancyConfig = botDormancyConfig ?? BotDormancyConfig.Default;
             LaserConfig = laserConfig ?? LaserConfig.Default;
             BarrelHeatConfig = barrelHeatConfig ?? BarrelHeatConfig.Default;
             CheatsConfig = cheatsConfig ?? CheatsConfig.Default;

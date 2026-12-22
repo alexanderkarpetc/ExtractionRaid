@@ -28,10 +28,26 @@ namespace View
         static readonly int FoWRevealId = Shader.PropertyToID("_FoWReveal");
         MaterialPropertyBlock _fowMpb;
 
+        // Renderer lookup and property writes are too expensive to repeat per bot per frame.
+        // Dropped whenever a model is attached or removed; values are written only on change.
+        Renderer[] _renderers;
+        float _appliedDissolve;
+        float _appliedReveal;
+
         /// <summary>Bind a CharacterBody at runtime (shell+body composition).</summary>
         public void BindBody(CharacterBody body)
         {
             _body = body;
+            InvalidateRenderers();
+        }
+
+        void InvalidateRenderers() => _renderers = null;
+
+        /// <summary>Switches the whole bot off: scripts, animation, bone rigidbodies and bars.</summary>
+        public void SetDormant(bool dormant)
+        {
+            if (gameObject.activeSelf == dormant)
+                gameObject.SetActive(!dormant);
         }
 
         /// <summary>
@@ -52,6 +68,7 @@ namespace View
             _shownWeapon = weapon;
             if (weapon != null && _body != null && weapon.BasePrefab != null)
                 _body.SwapWeaponModel(weapon.BasePrefab, weapon.BarrelPrefab, weapon.PrefabId);
+            InvalidateRenderers();
         }
 
         WeaponEntityState _shownWeapon;
@@ -61,6 +78,7 @@ namespace View
         {
             if (_body == null || ReferenceEquals(_shownWeapon, weapon)) return;
             _shownWeapon = weapon;
+            InvalidateRenderers();
 
             if (weapon?.BasePrefab == null)
             {
@@ -109,16 +127,7 @@ namespace View
             float reveal = fovActive ? state.VisibilityFactor : 1f;
             // Shadow + through-wall silhouette dissolve in-shader too (all passes read _FoWReveal),
             // so they fade in sync with the mesh — no need to hard-toggle shadowCastingMode.
-            _fowMpb ??= new MaterialPropertyBlock();
-            foreach (var r in GetComponentsInChildren<Renderer>(true))
-            {
-                r.enabled = true;
-                r.GetPropertyBlock(_fowMpb);
-                _fowMpb.SetFloat(FoWDissolveId, dissolve);
-                _fowMpb.SetFloat(FoWRevealId, reveal);
-                r.SetPropertyBlock(_fowMpb);
-            }
-            _body?.SetArmorRenderersVisible(!fovActive || reveal > 0.001f);
+            ApplyReveal(dissolve, reveal);
             if (_healthBar != null)
                 _healthBar.SetVisible(state.IsVisibleToPlayer || !fovActive);
 
@@ -145,6 +154,33 @@ namespace View
             GizmoTargetPos = bb.LastKnownTargetPos;
             GizmoPatrolWaypoints = bb.PatrolWaypoints;
             GizmoPatrolIndex = bb.PatrolWaypointIndex;
+        }
+
+        void ApplyReveal(float dissolve, float reveal)
+        {
+            bool rebuilt = _renderers == null;
+            if (rebuilt)
+            {
+                _renderers = GetComponentsInChildren<Renderer>(true);
+                foreach (var r in _renderers) r.enabled = true;
+            }
+            else if (dissolve.Equals(_appliedDissolve) && reveal.Equals(_appliedReveal))
+            {
+                return;
+            }
+
+            _appliedDissolve = dissolve;
+            _appliedReveal = reveal;
+            _fowMpb ??= new MaterialPropertyBlock();
+            foreach (var r in _renderers)
+            {
+                if (r == null) continue;
+                r.GetPropertyBlock(_fowMpb);
+                _fowMpb.SetFloat(FoWDissolveId, dissolve);
+                _fowMpb.SetFloat(FoWRevealId, reveal);
+                r.SetPropertyBlock(_fowMpb);
+            }
+            _body?.SetArmorRenderersVisible(dissolve <= 0f || reveal > 0.001f);
         }
 
         // ── Hit feedback (delegates to CharacterHitFx on body) ──────
@@ -179,11 +215,46 @@ namespace View
 
         // ── Armor delegation ────────────────────────────────
 
-        public void SwapHelmetModel(string prefabId) => _body?.SwapHelmetModel(prefabId);
-        public void SwapArmorModel(string prefabId) => _body?.SwapArmorModel(prefabId);
-        public void ClearHelmetModel() => _body?.ClearHelmetModel();
-        public void ClearArmorModel() => _body?.ClearArmorModel();
-        public GameObject DetachHelmetModel() => _body?.DetachHelmetModel();
+        string _helmetPrefabId;
+        string _armorPrefabId;
+
+        // Arena calls the swaps every frame for remote players; only a real change drops the cache.
+        public void SwapHelmetModel(string prefabId)
+        {
+            if (prefabId == _helmetPrefabId) return;
+            _helmetPrefabId = prefabId;
+            _body?.SwapHelmetModel(prefabId);
+            InvalidateRenderers();
+        }
+
+        public void SwapArmorModel(string prefabId)
+        {
+            if (prefabId == _armorPrefabId) return;
+            _armorPrefabId = prefabId;
+            _body?.SwapArmorModel(prefabId);
+            InvalidateRenderers();
+        }
+
+        public void ClearHelmetModel()
+        {
+            _helmetPrefabId = null;
+            _body?.ClearHelmetModel();
+            InvalidateRenderers();
+        }
+
+        public void ClearArmorModel()
+        {
+            _armorPrefabId = null;
+            _body?.ClearArmorModel();
+            InvalidateRenderers();
+        }
+
+        public GameObject DetachHelmetModel()
+        {
+            _helmetPrefabId = null;
+            InvalidateRenderers();
+            return _body?.DetachHelmetModel();
+        }
 
 #if UNITY_EDITOR
         void OnDrawGizmos()

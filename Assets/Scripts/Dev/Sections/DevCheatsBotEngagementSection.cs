@@ -16,5 +16,15 @@ namespace Dev
 
         [Tooltip("Smaller inset used after entry; creates hysteresis near the screen edge.")]
         [Range(0f, 0.49f)] public float ViewportExitMargin = 0.05f;
+
+        [Header("Dormancy")]
+        [Tooltip("Suspend AI, animation and physics of idle bots far from the player. Never applies in the arena.")]
+        public bool DormancyEnabled = true;
+
+        [Tooltip("Idle bots farther than this fall asleep. Keep well above gunshot hearing range; sleeping bots cannot be hit by bullets.")]
+        [Min(0f)] public float DormancySleepDistance = 70f;
+
+        [Tooltip("Sleeping bots closer than this wake up. Below the sleep distance, so bots do not flicker at the edge.")]
+        [Min(0f)] public float DormancyWakeDistance = 60f;
     }
 }
