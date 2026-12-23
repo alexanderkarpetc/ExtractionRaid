@@ -126,7 +126,7 @@ namespace View.Audio
         }
     }
 
-    public sealed class GameAudioPresenter
+    public sealed partial class GameAudioPresenter
     {
         const int PoolSize = 32;
         const float PistolMaxDistance = 55f;
@@ -229,7 +229,7 @@ namespace View.Audio
         int _lastBird = -1;
         float _lastEffectsGain;
         float _stepProgress = 1f;
-        bool _rollSoundPlayed;
+        bool _arenaRollPlayed;
         BackpackLatch _backpack;
         readonly HashSet<WorkbenchState> _activeTerminals = new();
         bool _canOfferBotVoice;
@@ -261,6 +261,8 @@ namespace View.Audio
             if (session == null || session.RaidState == null)
             {
                 TickMedicine(null, MedicineCue.None);
+                ResetConditions();
+                _arenaRollPlayed = false;
                 if (_chargeSource.isPlaying) _chargeSource.Stop();
                 StopReload();
                 _delayed.Clear();
@@ -298,12 +300,15 @@ namespace View.Audio
                 HandleEvent(e, state, player, listenerPosition);
             }
 
-            bool canHearMedicine = session.IsActive && session.Arena == null && player != null
-                && state.HealthMap.TryGetValue(player.Id, out var health) && health.IsAlive;
-            TickMedicine(canHearMedicine ? player : null, completion);
+            HealthState health = null;
+            bool localAlive = session.IsActive && session.Arena == null && player != null
+                && state.HealthMap.TryGetValue(player.Id, out health) && health.IsAlive;
+            TickMedicine(localAlive ? player : null, completion);
+            if (localAlive) TickConditions(state, player, health);
+            else ResetConditions();
             TickBotVoices(state, player, events, listenerPosition);
             TickBackpack(session.IsActive ? player : null, session.Arena == null);
-            TickFootsteps(player);
+            TickFootsteps(player, session.Arena != null);
         }
 
         void HandleEvent(RaidEvent e, RaidState state, PlayerEntityState player, Vector3 listenerPosition)
@@ -959,27 +964,28 @@ namespace View.Audio
                     Mathf.Lerp(WalkStepInterval, AimStepInterval, adsBlend));
         }
 
-        void TickFootsteps(PlayerEntityState player)
+        void TickFootsteps(PlayerEntityState player, bool arena)
         {
             if (player == null || player.IsInMenu)
             {
                 _stepProgress = 1f;
-                _rollSoundPlayed = false;
+                _arenaRollPlayed = false;
                 return;
             }
             if (player.IsRolling)
             {
                 _stepProgress = 1f;
-                if (!_rollSoundPlayed)
+                // Solo rolls have their own pausable source. Keep arena audio unchanged.
+                if (arena && !_arenaRollPlayed)
                 {
                     PlaySpatial(_clips.Footsteps, player.Position,
                         Volume(1f, Audio.SprintFootsteps), 22f, 0.88f, 0.94f);
-                    _rollSoundPlayed = true;
+                    _arenaRollPlayed = true;
                 }
                 return;
             }
 
-            _rollSoundPlayed = false;
+            _arenaRollPlayed = false;
             bool sprinting = player.IsSprinting;
             var (gain, interval) = FootstepMix(sprinting, player.AdsBlend);
             // Preserve the fraction of the current stride when entering or leaving ADS.
@@ -1355,6 +1361,7 @@ namespace View.Audio
             _medicineSource.spatialBlend = 0f;
             _medicineSource.reverbZoneMix = 0f;
             _medicineSource.outputAudioMixerGroup = sfxGroup;
+            CreateConditionSources(root, sfxGroup);
             for (int i = 0; i < PoolSize; i++)
             {
                 var go = new GameObject($"Voice_{i:00}");
@@ -1419,6 +1426,9 @@ namespace View.Audio
             _voices.Clear();
             _botVoiceMemories.Clear();
             _staleBotVoiceIds.Clear();
+            ResetConditions();
+            _rollSource = _breathSource = _pulseSource = null;
+            _arenaRollPlayed = false;
             if (_root != null) Object.Destroy(_root.gameObject);
             _root = null;
             _musicSource = null;

@@ -128,6 +128,10 @@ namespace View.Audio
         public readonly AudioClip[] Bleeding = Load("Audio/Status/Bleeding");
         public readonly AudioClip[] BodyFalls = Load("Audio/Characters/BodyFall");
         public readonly AudioClip[] Footsteps = Load("Audio/Movement/Footsteps");
+        public readonly AudioClip[] Rolls = Load("Audio/PlayerCondition/Roll");
+        public readonly AudioClip[] Exhales = Load("Audio/PlayerCondition/Exhale");
+        public readonly AudioClip Breathing = Resources.Load<AudioClip>("Audio/PlayerCondition/Breathing/Recovery");
+        public readonly AudioClip Heartbeat = Resources.Load<AudioClip>("Audio/PlayerCondition/Heartbeat/Pulse");
         readonly Dictionary<(FootstepSurface, bool), AudioClip[]> _surfaceSteps = LoadSteps();
 
         public AudioClip[] Steps(FootstepSurface surface, bool sprint) =>
