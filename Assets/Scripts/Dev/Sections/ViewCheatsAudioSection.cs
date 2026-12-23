@@ -68,5 +68,8 @@ namespace Dev
         [Range(0f, 1f)] public float Trade = 1f;
         [Range(0f, 1f)] public float Craft = 1f;
         [Range(0f, 1f)] public float BuildingUpgrade = 1f;
+        [Range(0f, 1f)] public float Workbench = 1f;
+        [Range(0f, 1f)] public float Quests = 1f;
+        [Range(0f, 1f)] public float Progression = 1f;
     }
 }

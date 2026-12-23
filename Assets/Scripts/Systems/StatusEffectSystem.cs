@@ -67,9 +67,9 @@ namespace Systems
             }
 
             if (health.IsAlive)
-                context.Events.EntityDamaged(entityId, health.CurrentHp, health.MaxHp);
+                context.Events.EntityDamaged(entityId, health.CurrentHp, health.MaxHp, isBleed: true);
             else
-                context.Events.EntityDied(entityId);
+                context.Events.EntityDied(entityId, effect.SourceId);
         }
 
         static Vector3 ResolveEntityPosition(RaidState state, EId entityId)

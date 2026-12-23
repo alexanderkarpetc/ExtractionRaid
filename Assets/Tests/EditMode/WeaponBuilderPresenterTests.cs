@@ -165,6 +165,23 @@ namespace Tests.EditMode
         // ── TryBuild commits to inventory ─────────────────────
 
         [Test]
+        public void Build_OnlyCompletedAssemblyEmitsOnceIncludingAmmoGrant()
+        {
+            var events = new RaidEventBuffer();
+            PlaceModulesInBackpack("BallisticRound", "SingleAction");
+            var p = MakePresenter();
+            p.SelectPayload("BallisticRound");
+            Assert.IsFalse(p.TryBuild(out _, events));
+            p.SelectDelivery("SingleAction");
+            Assert.IsTrue(p.CanBuild);
+            Assert.IsEmpty(events.All);
+            Assert.IsTrue(p.TryBuild(out _, events));
+            Assert.IsFalse(p.TryBuild(out _, events));
+            Assert.AreEqual(1, events.All.Count);
+            Assert.AreEqual(RaidEventType.WeaponBuilt, events.All[0].Type);
+        }
+
+        [Test]
         public void TryBuild_Success_ItemLandsInBackpack_WithWeaponConfiguration()
         {
             PlaceModulesInBackpack("BallisticRound", "SingleAction");

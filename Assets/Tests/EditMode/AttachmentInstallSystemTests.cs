@@ -156,6 +156,21 @@ namespace Tests.EditMode
         }
 
         [Test]
+        public void SwapThenRemove_OnlyChangesEmitEvenWhenReturningRounds()
+        {
+            var (w, reg) = MagazineFixture(loaded: 30);
+            var events = new RaidEventBuffer();
+            _inv.Backpack[0] = ItemState.Create(Alloc(), "QuickMag");
+            Assert.IsTrue(AttachmentInstallSystem.Install(w, reg, _inv, Alloc, "QuickMag", out _, events));
+            Assert.IsFalse(AttachmentInstallSystem.Install(w, reg, _inv, Alloc, "QuickMag", out _, events));
+            Assert.IsTrue(AttachmentInstallSystem.Remove(w, reg, _inv, Alloc, AttachmentSlot.Magazine, out _, events));
+            Assert.IsFalse(AttachmentInstallSystem.Remove(w, reg, _inv, Alloc, AttachmentSlot.Magazine, out _, events));
+            Assert.AreEqual(2, events.All.Count);
+            Assert.AreEqual(RaidEventType.AttachmentInstalled, events.All[0].Type);
+            Assert.AreEqual(RaidEventType.AttachmentRemoved, events.All[1].Type);
+        }
+
+        [Test]
         public void Install_SmallerMagazine_ReturnsRoundsThatNoLongerFit()
         {
             var (w, reg) = MagazineFixture(loaded: 30);
@@ -177,11 +192,13 @@ namespace Tests.EditMode
                 _inv.Backpack[i] = ItemState.Create(Alloc(), "Medkit");
             if (!remove) _inv.Backpack[0] = ItemState.Create(Alloc(), "QuickMag");
 
+            var events = new RaidEventBuffer();
             bool ok = remove
-                ? AttachmentInstallSystem.Remove(w, reg, _inv, Alloc, AttachmentSlot.Magazine, out var err)
-                : AttachmentInstallSystem.Install(w, reg, _inv, Alloc, "QuickMag", out err);
+                ? AttachmentInstallSystem.Remove(w, reg, _inv, Alloc, AttachmentSlot.Magazine, out var err, events)
+                : AttachmentInstallSystem.Install(w, reg, _inv, Alloc, "QuickMag", out err, events);
 
             Assert.IsFalse(ok);
+            Assert.IsEmpty(events.All);
             Assert.IsNotNull(err);
             Assert.AreEqual(30, w.WeaponConfiguration.AmmoInMagazine);
             Assert.AreEqual(Mag, AttachmentInstallSystem.InstalledIn(w, AttachmentSlot.Magazine).Value.DefinitionId);

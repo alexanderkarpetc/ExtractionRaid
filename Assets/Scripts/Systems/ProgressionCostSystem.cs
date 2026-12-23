@@ -1,4 +1,5 @@
 ﻿using System.Collections.Generic;
+using Adapters;
 using Progression;
 using Session;
 using State;
@@ -64,7 +65,8 @@ namespace Systems
         /// Charge the items, then allocate. All-or-nothing: nothing is consumed unless every
         /// line is covered. Permanent — there is no refund path.
         /// </summary>
-        public static bool TryUnlock(ProgressionTreeConfig cfg, Player player, string nodeId)
+        public static bool TryUnlock(ProgressionTreeConfig cfg, Player player, string nodeId,
+            IRaidEvents events = null)
         {
             if (!CanUnlock(cfg, player, nodeId)) return false;
             cfg.TryFind(nodeId, out _, out _, out var node);
@@ -83,6 +85,7 @@ namespace Systems
 
             if (useDevPoint)
                 player.Progression.DevUnlockPoints--;
+            events?.ProgressionUnlocked();
             return true;
         }
 

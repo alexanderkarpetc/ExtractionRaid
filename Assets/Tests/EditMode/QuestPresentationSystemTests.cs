@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Adapters;
 using NUnit.Framework;
 using Quests;
 using Session;
@@ -8,6 +9,42 @@ using UnityEngine;
 
 namespace Tests.EditMode
 {
+    public class QuestRewardCapacityTests
+    {
+        [Test]
+        public void RepeatedRewards_SharePartialStackAndOverflow()
+        {
+            var inventory = new InventoryState();
+            for (int i = 0; i < inventory.Backpack.Length; i++)
+                inventory.Backpack[i] = ItemState.Create(new EId(i + 1), "Bandage", 3);
+            inventory.Backpack[0].StackCount = 2;
+            var rewards = new List<QuestReward>
+            {
+                new QuestReward { ItemId = "Bandage", Count = 1 },
+                new QuestReward { ItemId = "Bandage", Count = 1 }
+            };
+            Assert.IsFalse(QuestSystem.CanFitRewards(rewards, inventory, out int needed, out int free));
+            Assert.AreEqual(1, needed);
+            Assert.AreEqual(0, free);
+            Assert.AreEqual(2, inventory.Backpack[0].StackCount);
+            inventory.Backpack[1] = null;
+            Assert.IsTrue(QuestSystem.CanFitRewards(rewards, inventory));
+            inventory.Backpack[0].StackCount = 3;
+            Assert.IsTrue(QuestSystem.CanFitRewards(rewards, inventory));
+        }
+
+        [Test]
+        public void UnknownReward_BlocksEntireGrant()
+        {
+            var rewards = new List<QuestReward>
+            {
+                new QuestReward { ItemId = "Cloth", Count = 2 },
+                new QuestReward { ItemId = "missing-definition", Count = 1 }
+            };
+            Assert.IsFalse(QuestSystem.CanFitRewards(rewards, new InventoryState()));
+        }
+    }
+
     [TestFixture]
     public class QuestPresentationSystemTests
     {
@@ -28,6 +65,40 @@ namespace Tests.EditMode
             for (int i = 0; i < _quests.Count; i++)
                 Object.DestroyImmediate(_quests[i]);
             Object.DestroyImmediate(_database);
+        }
+
+        [Test]
+        public void QuestEvents_OnlyAcceptAndFullGrantEmit()
+        {
+            var events = new RaidEventBuffer();
+            var state = RaidState.Create(EditModeTestsUtils.NewAllocator());
+            var quest = AddQuest("feedback", false);
+            quest.Tasks.Add(new FindItemTask { ItemId = "Cloth", RequiredCount = 1 });
+            quest.Rewards.Add(new QuestReward { ItemId = "Bandage", Count = 2 });
+            quest.Rewards.Add(new QuestReward { ItemId = "Adhesive", Count = 1 });
+            var progress = _player.QuestProgress;
+            var inv = _player.Inventory;
+            bool Claim() => QuestSystem.TryCompleteAndGrantRewards(progress, quest, state, inv, events);
+
+            Assert.IsTrue(QuestSystem.TryAccept(progress, quest, _player, events));
+            Assert.IsFalse(QuestSystem.TryAccept(progress, quest, _player, events));
+            Assert.IsFalse(Claim());
+            progress.IncrementTask(quest.Id, 0);
+            for (int i = 1; i < inv.Backpack.Length; i++)
+                inv.Backpack[i] = ItemState.Create(state.AllocateEId(), "Cloth");
+            Assert.IsFalse(Claim());
+            Assert.IsNull(inv.Backpack[0]);
+            Assert.AreEqual(QuestStatus.Active, progress.GetStatus(quest.Id));
+            Assert.AreEqual(1, events.All.Count);
+            Assert.AreEqual(RaidEventType.QuestAccepted, events.All[0].Type);
+            inv.Backpack[1] = null;
+            Assert.IsTrue(Claim());
+            Assert.IsFalse(Claim());
+            Assert.AreEqual(QuestStatus.Completed, progress.GetStatus(quest.Id));
+            Assert.AreEqual(2, CraftingSystem.CountIngredient(inv, "Bandage"));
+            Assert.AreEqual(1, CraftingSystem.CountIngredient(inv, "Adhesive"));
+            Assert.AreEqual(2, events.All.Count);
+            Assert.AreEqual(RaidEventType.QuestClaimed, events.All[1].Type);
         }
 
         [Test]

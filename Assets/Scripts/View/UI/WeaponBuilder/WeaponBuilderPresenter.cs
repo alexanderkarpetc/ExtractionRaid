@@ -186,7 +186,7 @@ namespace View.UI.WeaponBuilder
         /// module items from the backpack (Tier 6 G6). Magazine starts full.
         /// Returns false on any failure (no selection, invalid config, missing module).
         /// </summary>
-        public bool TryBuild(out string failReason)
+        public bool TryBuild(out string failReason, IRaidEvents events = null)
         {
             if (!State.HasPayload)
             {
@@ -252,6 +252,7 @@ namespace View.UI.WeaponBuilder
                     State.SelectedPayload.DefinitionId, State.SelectedDelivery.DefinitionId);
             }
 
+            events?.WeaponBuilt();
             failReason = null;
             return true;
         }

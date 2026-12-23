@@ -80,6 +80,9 @@ silently consumed when persistent storage covers the cost.
 Quest definitions are immutable data; player quest state stores accepted/completed progress and
 reward status. Gameplay systems emit progress signals; `QuestSystem` interprets them and grants
 rewards. NPC/UI code only presents offers and routes accept/hand-in actions.
+Claiming rechecks active status, task completion and room for the full reward before
+granting anything. Repeated reward lines share the same stack capacity. Unknown items
+block the claim. A successful claim emits one confirmation for the whole quest.
 
 ## UI contract
 

@@ -178,6 +178,12 @@ namespace View.Audio
         public readonly AudioClip[] Craft = Load("Audio/Hideout/Craft");
         public readonly AudioClip[] Rejected = Load("Audio/Hideout/Rejected");
         public readonly AudioClip[] BuildingUpgrade = Load("Audio/Hideout/Upgrade");
+        public readonly AudioClip[] Assembly = Load("Audio/Hideout/Assembly");
+        public readonly AudioClip[] Attach = Load("Audio/Hideout/Attach");
+        public readonly AudioClip[] Detach = Load("Audio/Hideout/Detach");
+        public readonly AudioClip[] QuestAccept = Load("Audio/Hideout/QuestAccept");
+        public readonly AudioClip[] QuestClaim = Load("Audio/Hideout/QuestClaim");
+        public readonly AudioClip[] Unlock = Load("Audio/Hideout/Unlock");
         public readonly AudioClip[] EquipArmor = Load("Audio/Inventory/Equip");
         public readonly AudioClip[] UnequipArmor = Load("Audio/Inventory/Unequip");
         public readonly AudioClip[] MedkitOpen = Load("Audio/Medicine/Medkit/Open");

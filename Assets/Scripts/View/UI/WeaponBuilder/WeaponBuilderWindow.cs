@@ -624,7 +624,7 @@ namespace View.UI.WeaponBuilder
             }
 
             bool canBuild = _presenter.CanBuild;
-            _buildBtn.SetEnabled(canBuild);
+            _buildBtn.EnableInClassList("wb-btn-build--unavailable", !canBuild);
             _buildBtn.tooltip = canBuild ? string.Empty : _presenter.DisabledReason;
             _errorLabel.text  = string.Empty;
         }
@@ -664,13 +664,16 @@ namespace View.UI.WeaponBuilder
 
         void OnBuildClicked()
         {
-            if (_presenter == null) return;
-            if (_presenter.TryBuild(out var reason))
+            if (!_isVisible || _presenter == null) return;
+            if (_presenter.TryBuild(out var reason, App.Instance?.RaidSession?.TransactionEvents))
             {
+                HideoutFeedback.Success("Weapon assembled", _presenter.PreviewArchetype, "Added to your backpack.");
                 Close();
                 return;
             }
             _errorLabel.text = reason ?? "Build failed.";
+            HideoutFeedback.Reject(Adapters.RaidEventType.WorkbenchRejected,
+                "Workbench", "Cannot assemble weapon", _errorLabel.text);
         }
 
         // ── Helpers ───────────────────────────────────────────

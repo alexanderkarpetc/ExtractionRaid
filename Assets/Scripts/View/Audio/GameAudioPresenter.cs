@@ -359,6 +359,33 @@ namespace View.Audio
                 case RaidEventType.BuildingUpgraded:
                     PlayLocal(_clips.BuildingUpgrade, Volume(.66f, Audio.BuildingUpgrade), 1f, 0f);
                     break;
+                case RaidEventType.WeaponBuilt:
+                    PlayLocal(_clips.Assembly, Volume(.62f, Audio.Workbench), 1f, 0f);
+                    break;
+                case RaidEventType.AttachmentInstalled:
+                    PlayLocal(_clips.Attach, Volume(.48f, Audio.Workbench), 1f, 0f);
+                    break;
+                case RaidEventType.AttachmentRemoved:
+                    PlayLocal(_clips.Detach, Volume(.46f, Audio.Workbench), 1f, 0f);
+                    break;
+                case RaidEventType.QuestAccepted:
+                    PlayLocal(_clips.QuestAccept, Volume(.51f, Audio.Quests), 1f, 0f);
+                    break;
+                case RaidEventType.QuestClaimed:
+                    PlayLocal(_clips.QuestClaim, Volume(.59f, Audio.Quests), 1f, 0f);
+                    break;
+                case RaidEventType.ProgressionUnlocked:
+                    PlayLocal(_clips.Unlock, Volume(.57f, Audio.Progression), 1f, 0f);
+                    break;
+                case RaidEventType.WorkbenchRejected:
+                    PlayLocal(_clips.Rejected, Volume(.48f, Audio.Workbench), 1f, 0f);
+                    break;
+                case RaidEventType.QuestRejected:
+                    PlayLocal(_clips.Rejected, Volume(.48f, Audio.Quests), 1f, 0f);
+                    break;
+                case RaidEventType.ProgressionRejected:
+                    PlayLocal(_clips.Rejected, Volume(.48f, Audio.Progression), 1f, 0f);
+                    break;
                 case RaidEventType.ArmorEquipped:
                     PlayLocal(_clips.EquipArmor, Volume(.55f, Audio.Loot), 1f, 0f);
                     break;

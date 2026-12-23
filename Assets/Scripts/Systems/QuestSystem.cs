@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Adapters;
 using Quests;
 using State;
 using UnityEngine;
@@ -418,9 +419,9 @@ namespace Systems
         }
 
         public static bool TryAccept(QuestProgressState progress, QuestDefinition quest,
-            Session.Player player = null)
+            Session.Player player = null, IRaidEvents events = null)
         {
-            if (quest == null || string.IsNullOrEmpty(quest.Id)) return false;
+            if (progress == null || quest == null || string.IsNullOrEmpty(quest.Id)) return false;
             if (progress.GetStatus(quest.Id) != QuestStatus.NotStarted) return false;
 
             progress.StartQuest(quest.Id, quest.Tasks?.Count ?? 0);
@@ -444,6 +445,7 @@ namespace Systems
                     }
                 }
             }
+            events?.QuestAccepted();
             return true;
         }
 
@@ -480,16 +482,17 @@ namespace Systems
         /// </summary>
         public static bool TryCompleteAndGrantRewards(
             QuestProgressState progress, QuestDefinition quest,
-            RaidState raidState, InventoryState inventory)
+            RaidState raidState, InventoryState inventory, IRaidEvents events = null)
         {
-            if (quest == null || string.IsNullOrEmpty(quest.Id)) return false;
+            if (progress == null || quest == null || string.IsNullOrEmpty(quest.Id)) return false;
             var p = progress.GetProgress(quest.Id);
-            if (p == null || p.Status != QuestStatus.Active) return false;
+            if (p == null || p.Status != QuestStatus.Active || !AreAllTasksDone(quest, p)) return false;
 
             if (!CanFitRewards(quest.Rewards, inventory)) return false;
 
             GrantRewards(quest.Rewards, raidState, inventory);
             progress.CompleteQuest(quest.Id);
+            events?.QuestClaimed();
             return true;
         }
 
@@ -510,30 +513,32 @@ namespace Systems
 
             if (rewards == null || rewards.Count == 0) return true;
 
+            // Repeated reward lines share partial stacks and any newly opened slots.
+            var totals = new Dictionary<string, int>();
             foreach (var reward in rewards)
             {
-                var def = ItemDefinition.Get(reward.ItemId);
-                if (def == null) continue;
-
-                int remaining = reward.Count;
-
+                if (reward.Count <= 0) continue;
+                if (string.IsNullOrEmpty(reward.ItemId)) return false;
+                totals.TryGetValue(reward.ItemId, out int count);
+                totals[reward.ItemId] = count + reward.Count;
+            }
+            foreach (var pair in totals)
+            {
+                var def = ItemDefinition.Get(pair.Key);
+                if (def == null) return false;
+                int remaining = pair.Value;
                 if (def.IsStackable)
                 {
                     for (int i = 0; i < InventoryState.BackpackSize && remaining > 0; i++)
                     {
                         var slot = inventory.Backpack[i];
-                        if (slot != null && slot.DefinitionId == reward.ItemId)
-                            remaining -= (def.MaxStackSize - slot.StackCount);
+                        if (slot != null && slot.DefinitionId == pair.Key && InventorySystem.CanStack(slot))
+                            remaining -= System.Math.Max(0, def.MaxStackSize - slot.StackCount);
                     }
                 }
 
                 if (remaining > 0)
-                {
-                    if (def.IsStackable)
-                        slotsNeeded += Mathf.CeilToInt((float)remaining / def.MaxStackSize);
-                    else
-                        slotsNeeded += remaining;
-                }
+                    slotsNeeded += def.IsStackable ? 1 + (remaining - 1) / def.MaxStackSize : remaining;
             }
 
             return freeSlots >= slotsNeeded;
@@ -545,6 +550,7 @@ namespace Systems
 
             foreach (var reward in rewards)
             {
+                if (reward.Count <= 0) continue;
                 var def = ItemDefinition.Get(reward.ItemId);
                 if (def == null) continue;
 
@@ -555,7 +561,7 @@ namespace Systems
                     for (int i = 0; i < InventoryState.BackpackSize && remaining > 0; i++)
                     {
                         var slot = inventory.Backpack[i];
-                        if (slot == null || slot.DefinitionId != reward.ItemId) continue;
+                        if (slot == null || slot.DefinitionId != reward.ItemId || !InventorySystem.CanStack(slot)) continue;
                         int canAdd = def.MaxStackSize - slot.StackCount;
                         if (canAdd <= 0) continue;
                         int add = remaining < canAdd ? remaining : canAdd;

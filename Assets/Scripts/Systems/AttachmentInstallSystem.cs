@@ -99,7 +99,7 @@ namespace Systems
         /// </summary>
         public static bool Install(ItemState weapon, ICoreDefinitionRegistry registry,
                                    InventoryState inventory, Func<EId> allocateEId,
-                                   string modId, out string error)
+                                   string modId, out string error, IRaidEvents events = null)
         {
             error = null;
             if (weapon == null || !weapon.HasWeaponConfiguration) return false;
@@ -145,6 +145,7 @@ namespace Systems
 
             weapon.WeaponConfiguration.Attachments = next;
             weapon.WeaponConfigVersion++;
+            events?.AttachmentInstalled();
             return true;
         }
 
@@ -153,7 +154,8 @@ namespace Systems
         /// (recoverable). Returns false when the slot is empty or the backpack is full.
         /// </summary>
         public static bool Remove(ItemState weapon, ICoreDefinitionRegistry registry,
-                                  InventoryState inventory, Func<EId> allocateEId, AttachmentSlot slot, out string error)
+                                  InventoryState inventory, Func<EId> allocateEId, AttachmentSlot slot, out string error,
+                                  IRaidEvents events = null)
         {
             error = null;
             if (weapon == null || !weapon.HasWeaponConfiguration) return false;
@@ -178,6 +180,7 @@ namespace Systems
 
             weapon.WeaponConfiguration.Attachments = next;
             weapon.WeaponConfigVersion++;
+            events?.AttachmentRemoved();
             return true;
         }
 

@@ -31,7 +31,7 @@ namespace Tests.EditMode.Fakes
         public EId EntityDiedId;
         public EId EntityDiedKillerId;
 
-        public void EntityDamaged(EId id, float currentHp, float maxHp)
+        public void EntityDamaged(EId id, float currentHp, float maxHp, bool isBleed = false)
         {
             EntityDamagedCalled = true;
             EntityDamagedId = id;
@@ -187,6 +187,12 @@ namespace Tests.EditMode.Fakes
         public void ItemSold() { }
         public void ItemCrafted() { }
         public void BuildingUpgraded() { }
+        public void WeaponBuilt() { }
+        public void AttachmentInstalled() { }
+        public void AttachmentRemoved() { }
+        public void QuestAccepted() { }
+        public void QuestClaimed() { }
+        public void ProgressionUnlocked() { }
 
         public bool HitConfirmedCalled;
         public bool HitConfirmedIsKill;

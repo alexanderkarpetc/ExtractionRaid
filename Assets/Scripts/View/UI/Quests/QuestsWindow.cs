@@ -6,7 +6,6 @@ using State;
 using Systems;
 using UnityEngine;
 using UnityEngine.UIElements;
-using View.UI.Notifications;
 
 namespace View.UI.Quests
 {
@@ -565,7 +564,11 @@ namespace View.UI.Quests
                 accept.AddToClassList("qp-btn--primary");
                 accept.clicked += () =>
                 {
-                    QuestSystem.TryAccept(App.Instance?.Player?.QuestProgress, quest, App.Instance?.Player);
+                    if (!_isVisible || accept.panel == null) return;
+                    var app = App.Instance;
+                    if (QuestSystem.TryAccept(app?.Player?.QuestProgress, quest, app?.Player,
+                            app?.RaidSession?.TransactionEvents))
+                        HideoutFeedback.Success("Quest accepted", quest.DisplayName);
                     Refresh();
                 };
                 actions.Add(accept);
@@ -579,27 +582,29 @@ namespace View.UI.Quests
                 claim.clicked += () =>
                 {
                     var session = App.Instance?.RaidSession;
-                    if (session == null) return;
+                    if (!_isVisible || claim.panel == null || session == null) return;
                     var inventory = App.Instance.Player.Inventory;
+                    var progress = App.Instance.Player.QuestProgress;
+                    if (progress.GetStatus(quest.Id) != QuestStatus.Active) return;
 
-                    // Full backpack: nothing is granted and the quest stays claimable, so
-                    // the button stays live — just tell the player why the click did nothing.
-                    if (!QuestSystem.CanFitRewards(quest.Rewards, inventory,
-                            out int slotsNeeded, out int freeSlots))
+                    if (QuestSystem.TryCompleteAndGrantRewards(progress, quest,
+                            session.RaidState, inventory, session.TransactionEvents))
                     {
-                        int missing = Mathf.Max(1, slotsNeeded - freeSlots);
+                        var detail = !string.IsNullOrEmpty(quest.UnlockNote) ? quest.UnlockNote
+                            : quest.Rewards?.Count > 0 ? "Rewards added to your backpack." : null;
+                        HideoutFeedback.Success("Quest completed", quest.DisplayName, detail);
+                    }
+                    else if (!QuestSystem.CanFitRewards(quest.Rewards, inventory,
+                                 out int slotsNeeded, out int freeSlots) && slotsNeeded > freeSlots)
+                    {
+                        int missing = slotsNeeded - freeSlots;
                         string desc = $"Free up {missing} slot{(missing == 1 ? "" : "s")} to claim {quest.DisplayName}.";
-                        if (NotificationOverlay.Instance != null)
-                            NotificationOverlay.Instance.Push(
-                                NotificationKind.Danger, "Not enough space", "Backpack full", desc);
-                        else
-                            Debug.LogWarning($"[QuestsWindow] No NotificationOverlay to warn on: {desc}");
+                        HideoutFeedback.Reject(Adapters.RaidEventType.QuestRejected, "Quest reward", "Backpack full", desc);
                         return;
                     }
-
-                    QuestSystem.TryCompleteAndGrantRewards(
-                        App.Instance.Player.QuestProgress, quest,
-                        session.RaidState, inventory);
+                    else
+                        HideoutFeedback.Reject(Adapters.RaidEventType.QuestRejected, "Quest reward",
+                            quest.DisplayName, "Reward unavailable. Check your quest journal.");
                     Refresh();
                 };
                 actions.Add(claim);

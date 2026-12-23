@@ -29,6 +29,8 @@ code/config and are intentionally not mirrored here.
 - Bleeding has two severity levels and is rolled independently from penetration.
 - Reapplying L1 upgrades it to L2; L2 does not stack further.
 - Bleed ticks bypass armor and emit ordinary damage feedback.
+- A bleed-out death credits the source of the current effect. Bleed ticks do not alert bots or reset
+  their time since the last hit.
 - One bandage removes one severity level after its cast completes.
 
 ## Raid results

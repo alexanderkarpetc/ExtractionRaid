@@ -899,7 +899,7 @@ namespace Session
                     RaidState, RaidState.PlayerEntity.Id, App.Instance.Player.Inventory);
             ProcessCollisions(in context);
             _collisionInbox.Clear();
-            ProcessDamageAlerts();
+            BotPerceptionSystem.ProcessDamageAlerts(RaidState, _eventBuffer.All);
             ProcessDeathEvents(timedOut);
             LootSystem.RemoveEmptyCorpseLootables(RaidState, _eventBuffer);
 
@@ -952,24 +952,6 @@ namespace Session
         {
             foreach (var col in _collisionInbox)
                 ProjectileSystem.ResolveCollision(RaidState, in col, in context);
-        }
-
-        void ProcessDamageAlerts()
-        {
-            foreach (var e in _eventBuffer.All)
-            {
-                if (e.Type != RaidEventType.EntityDamaged) continue;
-
-                for (int i = 0; i < RaidState.Bots.Count; i++)
-                {
-                    if (RaidState.Bots[i].Id == e.Id)
-                    {
-                        RaidState.Bots[i].Blackboard.WasDamaged = true;
-                        RaidState.Bots[i].Blackboard.LastDamageTime = RaidState.ElapsedTime;
-                        break;
-                    }
-                }
-            }
         }
 
         void ProcessDeathEvents(bool timedOut)

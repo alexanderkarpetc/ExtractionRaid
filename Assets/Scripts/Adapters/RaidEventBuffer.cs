@@ -64,6 +64,15 @@ namespace Adapters
         BuildingUpgraded,
         PurchaseRejected,
         CraftRejected,
+        WeaponBuilt,
+        AttachmentInstalled,
+        AttachmentRemoved,
+        QuestAccepted,
+        QuestClaimed,
+        ProgressionUnlocked,
+        WorkbenchRejected,
+        QuestRejected,
+        ProgressionRejected,
     }
 
     public struct RaidEvent
@@ -102,6 +111,12 @@ namespace Adapters
         public void ItemSold() => _events.Add(new RaidEvent { Type = RaidEventType.ItemSold });
         public void ItemCrafted() => _events.Add(new RaidEvent { Type = RaidEventType.ItemCrafted });
         public void BuildingUpgraded() => _events.Add(new RaidEvent { Type = RaidEventType.BuildingUpgraded });
+        public void WeaponBuilt() => _events.Add(new RaidEvent { Type = RaidEventType.WeaponBuilt });
+        public void AttachmentInstalled() => _events.Add(new RaidEvent { Type = RaidEventType.AttachmentInstalled });
+        public void AttachmentRemoved() => _events.Add(new RaidEvent { Type = RaidEventType.AttachmentRemoved });
+        public void QuestAccepted() => _events.Add(new RaidEvent { Type = RaidEventType.QuestAccepted });
+        public void QuestClaimed() => _events.Add(new RaidEvent { Type = RaidEventType.QuestClaimed });
+        public void ProgressionUnlocked() => _events.Add(new RaidEvent { Type = RaidEventType.ProgressionUnlocked });
 
         // Partial pickup is a success even when the ground item survives.
         public bool ConfirmLootTake(bool moved, bool batch = false)
@@ -176,11 +191,12 @@ namespace Adapters
             });
         }
 
-        public void EntityDamaged(EId id, float currentHp, float maxHp)
+        public void EntityDamaged(EId id, float currentHp, float maxHp, bool isBleed = false)
         {
             _events.Add(new RaidEvent
             {
                 Type = RaidEventType.EntityDamaged,
+                KillerId = new EId(isBleed ? 2 : 0), // same bleed bit as DamageNumberSpawned
                 Id = id,
                 CurrentHp = currentHp,
                 MaxHp = maxHp,

@@ -1,4 +1,6 @@
+using Adapters;
 using NUnit.Framework;
+using State;
 using Progression;
 using Session;
 using Systems;
@@ -23,6 +25,27 @@ namespace Tests.EditMode
         public void TearDown()
         {
             if (_cfg != null) Object.DestroyImmediate(_cfg);
+        }
+
+        [Test]
+        public void Unlock_MultipleCostsAndRetry_EmitOneConfirmation()
+        {
+            var events = new RaidEventBuffer();
+            const string id = "predator.0.0";
+            Assert.IsTrue(_cfg.TryFind(id, out _, out _, out var node));
+            node.Cost.Clear();
+            node.Cost.Add(ProgressionCostEntry.Item_("Cloth", 2));
+            node.Cost.Add(ProgressionCostEntry.Item_("Adhesive", 1));
+            _player.Stash.Add(ItemState.Create(new EId(1), "Cloth", 2));
+            Assert.IsFalse(ProgressionCostSystem.TryUnlock(_cfg, _player, id, events));
+            _player.Inventory.Backpack[0] = ItemState.Create(new EId(2), "Adhesive");
+            Assert.IsFalse(ProgressionCostSystem.TryUnlock(_cfg, _player, "predator.0.1", events));
+            Assert.IsTrue(ProgressionCostSystem.CanUnlock(_cfg, _player, id));
+            Assert.IsEmpty(events.All);
+            Assert.IsTrue(ProgressionCostSystem.TryUnlock(_cfg, _player, id, events));
+            Assert.IsFalse(ProgressionCostSystem.TryUnlock(_cfg, _player, id, events));
+            Assert.AreEqual(1, events.All.Count);
+            Assert.AreEqual(RaidEventType.ProgressionUnlocked, events.All[0].Type);
         }
 
         [Test]

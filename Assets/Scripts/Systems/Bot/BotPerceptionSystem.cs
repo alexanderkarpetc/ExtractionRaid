@@ -1,3 +1,5 @@
+using System.Collections.Generic;
+using Adapters;
 using Constants;
 using Session;
 using State;
@@ -7,6 +9,27 @@ namespace Systems.Bot
 {
     public static class BotPerceptionSystem
     {
+        /// <summary>
+        /// Alerts bots that were hit this tick. Bleed ticks are skipped: the hit that caused the
+        /// bleed already alerted the bot, and later ticks say nothing about where the shooter is.
+        /// </summary>
+        public static void ProcessDamageAlerts(RaidState state, IReadOnlyList<RaidEvent> events)
+        {
+            for (int e = 0; e < events.Count; e++)
+            {
+                var evt = events[e];
+                if (evt.Type != RaidEventType.EntityDamaged || (evt.KillerId.Value & 2) != 0) continue;
+
+                for (int i = 0; i < state.Bots.Count; i++)
+                {
+                    if (state.Bots[i].Id != evt.Id) continue;
+                    state.Bots[i].Blackboard.WasDamaged = true;
+                    state.Bots[i].Blackboard.LastDamageTime = state.ElapsedTime;
+                    break;
+                }
+            }
+        }
+
         public static void Tick(RaidState state, in RaidContext ctx)
         {
             for (int i = 0; i < state.Bots.Count; i++)

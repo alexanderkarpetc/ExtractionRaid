@@ -285,9 +285,29 @@ namespace View.UI.Progression
         {
             if (_cfg == null) return;
             var player = App.Instance?.Player;
-            if (player == null) return;
-            if (ProgressionCostSystem.TryUnlock(_cfg, player, id))
+            if (player == null || Prog.ProgressionSystem.IsAllocated(player.Progression, id) ||
+                !_cfg.TryFind(id, out _, out _, out var node)) return;
+            string title = string.IsNullOrEmpty(node.DisplayName) ? node.StatLabel : node.DisplayName;
+            if (ProgressionCostSystem.TryUnlock(_cfg, player, id, App.Instance.RaidSession?.TransactionEvents))
+            {
+                HideoutFeedback.Success("Node unlocked", title);
+                HideTip();
                 Refresh();
+                return;
+            }
+
+            string reason = "Unlock a connected node first.";
+            if (Prog.ProgressionSystem.CanAllocate(_cfg, player.Progression, id) && node.Cost != null)
+            {
+                var missing = new List<string>();
+                foreach (var entry in node.Cost)
+                {
+                    int need = entry.Quantity - ProgressionCostSystem.Owned(player, entry);
+                    if (need > 0) missing.Add($"{entry.Label} ×{need}");
+                }
+                reason = "Missing " + string.Join(", ", missing);
+            }
+            HideoutFeedback.Reject(Adapters.RaidEventType.ProgressionRejected, "Progression", title, reason);
         }
 
         PlayerProgressionState ProgressionState => App.Instance?.Player?.Progression;

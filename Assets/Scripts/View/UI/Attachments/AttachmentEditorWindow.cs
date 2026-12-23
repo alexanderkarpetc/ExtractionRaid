@@ -343,8 +343,11 @@ namespace View.UI.Attachments
             {
                 // Success fires StateChanged → RebuildAll (which clears the status line).
                 // On failure nothing rebuilds, so surface the reason inline here.
-                bool ok = isInstalled ? _presenter.Remove(slot) : _presenter.Install(slot, modId);
+                if (!_visible || row.panel == null) return;
+                var events = App.Instance?.RaidSession?.TransactionEvents;
+                bool ok = isInstalled ? _presenter.Remove(slot, events) : _presenter.Install(slot, modId, events);
                 if (!ok && _modStatus != null) _modStatus.text = _presenter.LastError ?? string.Empty;
+                HideoutFeedback.Attachment(ok, isInstalled, def.DisplayName, _presenter.LastError);
             });
             return row;
         }

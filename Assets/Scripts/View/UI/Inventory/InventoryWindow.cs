@@ -1642,7 +1642,10 @@ namespace View.UI.Inventory
                 if (installMod)
                 {
                     ok = AttachmentInstallSystem.Install(installWeapon,
-                        App.Instance.CoreDefinitions, inv, App.Instance.AllocateEId, installModId, out _);
+                        App.Instance.CoreDefinitions, inv, App.Instance.AllocateEId, installModId, out var error,
+                        App.Instance.RaidSession?.TransactionEvents);
+                    var mod = AttachmentInstallSystem.Resolve(App.Instance.CoreDefinitions, installModId);
+                    HideoutFeedback.Attachment(ok, false, mod?.DisplayName ?? installModId, error);
                 }
                 else if (inv != null && weaponSwap && state?.PlayerEntity != null)
                 {

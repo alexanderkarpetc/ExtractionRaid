@@ -14,7 +14,7 @@ namespace Adapters
         void ProjectileHit(EId id, Vector3 position, Vector3 normal, string hitType = "surface",
             PayloadArchetypeKey archetype = PayloadArchetypeKey.Ballistic, Vector3 impactImpulse = default,
             string audioSurface = null);
-        void EntityDamaged(EId id, float currentHp, float maxHp);
+        void EntityDamaged(EId id, float currentHp, float maxHp, bool isBleed = false);
         void EntityDied(EId id, EId killerId = default,
             Vector3 hitPoint = default, Vector3 hitDirection = default, float damage = 0f,
             bool isHeadshot = false, Vector3 victimVelocity = default);
@@ -47,6 +47,12 @@ namespace Adapters
         void ItemSold();
         void ItemCrafted();
         void BuildingUpgraded();
+        void WeaponBuilt();
+        void AttachmentInstalled();
+        void AttachmentRemoved();
+        void QuestAccepted();
+        void QuestClaimed();
+        void ProgressionUnlocked();
 
         void HitConfirmed(bool isKill, bool isHeadshot = false,
             float absorptionRatio = 0f, bool isRicochet = false);

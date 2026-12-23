@@ -125,14 +125,14 @@ namespace View.UI.Attachments
         /// <see cref="AttachmentInstallSystem"/> (consume + swap-return). The editor installs
         /// into the focused slot, so a mod that belongs to a different slot is ignored.
         /// </summary>
-        public bool Install(AttachmentSlot slot, string modId)
+        public bool Install(AttachmentSlot slot, string modId, IRaidEvents events = null)
         {
             LastError = null;
             if (!HasWeapon || string.IsNullOrEmpty(modId) || _registry == null) return false;
             // Editor installs into the focused slot — ignore a mod that belongs elsewhere.
             if (!_registry.TryGetAttachment(modId, out var def) || def == null || def.Slot != slot) return false;
 
-            bool ok = AttachmentInstallSystem.Install(_weapon, _registry, _inventory, _allocateEId, modId, out var err);
+            bool ok = AttachmentInstallSystem.Install(_weapon, _registry, _inventory, _allocateEId, modId, out var err, events);
             LastError = err;
             if (ok) StateChanged?.Invoke();
             return ok;
@@ -142,10 +142,10 @@ namespace View.UI.Attachments
         /// Removes the mod in <paramref name="slot"/> (returns it to the backpack, recoverable).
         /// Returns false when the slot is empty or the backpack is full.
         /// </summary>
-        public bool Remove(AttachmentSlot slot)
+        public bool Remove(AttachmentSlot slot, IRaidEvents events = null)
         {
             LastError = null;
-            bool ok = AttachmentInstallSystem.Remove(_weapon, _registry, _inventory, _allocateEId, slot, out var err);
+            bool ok = AttachmentInstallSystem.Remove(_weapon, _registry, _inventory, _allocateEId, slot, out var err, events);
             LastError = err;
             if (ok) StateChanged?.Invoke();
             return ok;
