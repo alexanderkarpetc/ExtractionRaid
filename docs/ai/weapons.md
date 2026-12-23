@@ -24,6 +24,8 @@ cooldown timing.
 
 - Single/Scatter fire once per press.
 - Auto may fire while held subject to cadence.
+- The player's fire interval runs from shot to shot and carries at most one frame of overshoot, so
+  cadence matches `FireInterval` at any frame rate; a frame never fires more than one shot.
 - Charge payloads capture charge on release; burst delivery owns its remaining-shot state until done.
 - Empty magazines dry-fire and require reload; switching weapons preserves the source item state.
 - Manual and automatic reloads publish the effective duration, including progression modifiers.

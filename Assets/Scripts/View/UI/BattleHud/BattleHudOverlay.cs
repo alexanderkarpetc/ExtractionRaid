@@ -166,12 +166,9 @@ namespace View.UI.BattleHud
                 _raidTimerValue.text = $"{minutes}:{seconds:00}";
             }
 
-            float warnAt     = DevCheats.RaidWarnAtSeconds;
-            float criticalAt = DevCheats.RaidCriticalAtSeconds;
-            bool critical = remaining <= criticalAt;
-            bool warn     = !critical && remaining <= warnAt;
-            _raidTimer.EnableInClassList("is-warn", warn);
-            _raidTimer.EnableInClassList("is-critical", critical);
+            var band = RaidTimerSystem.Band(remaining, DevCheats.RaidWarnAtSeconds, DevCheats.RaidCriticalAtSeconds);
+            _raidTimer.EnableInClassList("is-warn", band == RaidClockBand.Warning);
+            _raidTimer.EnableInClassList("is-critical", band == RaidClockBand.Critical);
         }
 
         // ── Ammo counter (Stage 7) ─────────────────────────────────────────

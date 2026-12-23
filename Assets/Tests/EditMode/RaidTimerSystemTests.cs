@@ -48,7 +48,7 @@ namespace Tests.EditMode
             var (state, events) = MakeState(duration: Duration, elapsed: Duration);
             var context = MakeContext(events);
 
-            RaidTimerSystem.Tick(state, in context);
+            Assert.IsTrue(RaidTimerSystem.Tick(state, in context));
 
             var health = state.HealthMap[state.PlayerEntity.Id];
             Assert.IsTrue(events.EntityDiedCalled, "The KIA outcome is driven by EntityDied downstream.");
@@ -65,7 +65,7 @@ namespace Tests.EditMode
             RaidTimerSystem.Tick(state, in context);
             events.EntityDiedCalled = false;
 
-            RaidTimerSystem.Tick(state, in context);
+            Assert.IsFalse(RaidTimerSystem.Tick(state, in context));
 
             Assert.IsFalse(events.EntityDiedCalled, "A corpse must not re-emit EntityDied every frame.");
         }
@@ -77,7 +77,7 @@ namespace Tests.EditMode
             state.PlayerEntity.ExtractionProgress01 = 1f;
             var context = MakeContext(events);
 
-            RaidTimerSystem.Tick(state, in context);
+            Assert.IsFalse(RaidTimerSystem.Tick(state, in context));
 
             Assert.IsFalse(events.EntityDiedCalled,
                 "Extraction ticks earlier in the frame — a completed run must not flip to KIA.");

@@ -132,6 +132,13 @@ namespace View.Audio
         public readonly AudioClip[] Exhales = Load("Audio/PlayerCondition/Exhale");
         public readonly AudioClip Breathing = Resources.Load<AudioClip>("Audio/PlayerCondition/Breathing/Recovery");
         public readonly AudioClip Heartbeat = Resources.Load<AudioClip>("Audio/PlayerCondition/Heartbeat/Pulse");
+        public readonly AudioClip ExtractionEnter = Resources.Load<AudioClip>("Audio/Extraction/Enter");
+        public readonly AudioClip ExtractionInterrupted = Resources.Load<AudioClip>("Audio/Extraction/Interrupted");
+        public readonly AudioClip RaidWarning = Resources.Load<AudioClip>("Audio/Extraction/Warning");
+        public readonly AudioClip RaidCritical = Resources.Load<AudioClip>("Audio/Extraction/Critical");
+        public readonly AudioClip RaidExtracted = Resources.Load<AudioClip>("Audio/Extraction/Extracted");
+        public readonly AudioClip RaidKilled = Resources.Load<AudioClip>("Audio/Extraction/Killed");
+        public readonly AudioClip RaidTimeout = Resources.Load<AudioClip>("Audio/Extraction/Timeout");
         readonly Dictionary<(FootstepSurface, bool), AudioClip[]> _surfaceSteps = LoadSteps();
 
         public AudioClip[] Steps(FootstepSurface surface, bool sprint) =>

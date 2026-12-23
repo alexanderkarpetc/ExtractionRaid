@@ -88,6 +88,128 @@ namespace Tests.EditMode
             Assert.AreEqual(WeaponPhase.Cooldown, weapon.Phase);
         }
 
+        // ── Fire cadence (player weapon) ──────────────────────────
+
+        // Runs the weapon and shooting systems the way RaidSession.Tick orders them.
+        static void RunFrame(RaidState state, FakeInputAdapter input, float dt)
+        {
+            var context = TestContextFactory.Create(input, deltaTime: dt);
+            WeaponStateMachineSystem.Tick(state, in context);
+            ShootingSystem.Tick(state, in context);
+            state.ElapsedTime += dt;
+        }
+
+        static void MakeAutomatic(WeaponEntityState weapon, float fireInterval)
+        {
+            weapon.Stats.FireInterval = fireInterval;
+            weapon.Stats.MagazineSize = 100000;
+            weapon.AmmoInMagazine = 100000;
+        }
+
+        [TestCase(0.07f, 30)]
+        [TestCase(0.07f, 60)]
+        [TestCase(0.035f, 60)]
+        [TestCase(0.035f, 144)]
+        [TestCase(0.05f, 240)]
+        public void HeldTrigger_FiresAtStatedRate_RegardlessOfFps(float interval, int fps)
+        {
+            var (state, weapon) = Setup();
+            MakeAutomatic(weapon, interval);
+            var input = new FakeInputAdapter { AttackPressed = true };
+
+            for (int i = 0; i < fps * 10; i++) RunFrame(state, input, 1f / fps);
+
+            float expected = 10f / interval;
+            Assert.AreEqual(expected, state.Projectiles.Count, expected * 0.02f);
+        }
+
+        [Test]
+        public void HeldTrigger_IntervalShorterThanFrame_FiresOncePerFrame()
+        {
+            var (state, weapon) = Setup();
+            MakeAutomatic(weapon, 0.035f);
+            var input = new FakeInputAdapter { AttackPressed = true };
+
+            for (int i = 0; i < 20; i++)
+            {
+                int before = state.Projectiles.Count;
+                RunFrame(state, input, 0.1f);
+                Assert.AreEqual(before + 1, state.Projectiles.Count);
+            }
+        }
+
+        [TestCase(false)]
+        [TestCase(true)]
+        public void PauseInFire_DoesNotBankExtraShots(bool inMenu)
+        {
+            const float dt = 1f / 60f;
+            var (state, weapon) = Setup();
+            MakeAutomatic(weapon, 0.07f);
+            var input = new FakeInputAdapter { AttackPressed = true };
+            RunFrame(state, input, dt);
+
+            // Two seconds with the trigger released, or with a menu open mid-cooldown.
+            input.AttackPressed = inMenu;
+            state.PlayerEntity.IsQuestLogOpen = inMenu;
+            for (int i = 0; i < 120; i++) RunFrame(state, input, dt);
+            Assert.AreEqual(1, state.Projectiles.Count);
+
+            input.AttackPressed = true;
+            state.PlayerEntity.IsQuestLogOpen = false;
+            int before = state.Projectiles.Count;
+            for (int i = 0; i < 30; i++) RunFrame(state, input, dt); // 0.5 s: 7 intervals
+
+            Assert.That(state.Projectiles.Count - before, Is.InRange(7, 8));
+        }
+
+        [Test]
+        public void ShotAfterIdle_WaitsTheFullInterval()
+        {
+            const float dt = 1f / 60f;
+            var (state, weapon) = Setup(elapsedTime: 5f);
+            MakeAutomatic(weapon, 0.2f);
+            var input = new FakeInputAdapter { AttackPressed = true };
+
+            RunFrame(state, input, dt);
+            float firstShot = weapon.LastFireTime;
+            while (state.Projectiles.Count < 2) RunFrame(state, input, dt);
+
+            Assert.GreaterOrEqual(weapon.LastFireTime - firstShot, 0.2f - 1e-3f);
+        }
+
+        [Test]
+        public void Burst_KeepsItsIntervalOnAverage()
+        {
+            const float dt = 1f / 60f;
+            var (state, weapon) = Setup(phase: WeaponPhase.Bursting, elapsedTime: 1f);
+            weapon.AmmoInMagazine = 200;
+            weapon.BurstShotsRemaining = 100;
+            weapon.BurstChargeRatio = 1f;
+            weapon.LastBurstShotTime = 1f;
+            var input = new FakeInputAdapter();
+            state.PlayerEntity.WeaponAimPoint = Vector3.forward * 5f;
+
+            for (int i = 0; i < 252; i++) RunFrame(state, input, dt); // 4.2 s: 60 shots at 0.07 s
+
+            Assert.AreEqual(60, state.Projectiles.Count, 1);
+        }
+
+        [Test]
+        public void Burst_AfterMenuPause_DoesNotDumpRemainingShots()
+        {
+            const float dt = 1f / 60f;
+            var (state, weapon) = Setup(phase: WeaponPhase.Bursting, elapsedTime: 10f);
+            weapon.BurstShotsRemaining = 5;
+            weapon.BurstChargeRatio = 1f;
+            weapon.LastBurstShotTime = 1f; // nine seconds in a menu
+            state.PlayerEntity.WeaponAimPoint = Vector3.forward * 5f;
+            var input = new FakeInputAdapter();
+
+            for (int i = 0; i < 3; i++) RunFrame(state, input, dt);
+
+            Assert.AreEqual(1, state.Projectiles.Count, "Follow-up shots still wait for the interval");
+        }
+
         // ── Equipping → Ready ─────────────────────────────────────
 
         [Test]

@@ -363,7 +363,8 @@ namespace Systems
             {
                 weapon.Phase = WeaponPhase.Firing;
             }
-            weapon.PhaseStartTime = state.ElapsedTime;
+            weapon.PhaseStartTime = state.ElapsedTime - weapon.ShotTimeCarry;
+            weapon.ShotTimeCarry = 0f;
             weapon.LastFireTime = state.ElapsedTime;
 
             // Apply recoil — forward kick + sideways scatter
@@ -403,7 +404,8 @@ namespace Systems
                 weapon.PhaseStartTime = state.ElapsedTime;
                 return;
             }
-            if (state.ElapsedTime - weapon.LastBurstShotTime < LaserBurstInterval) return;
+            float overshoot = state.ElapsedTime - weapon.LastBurstShotTime - LaserBurstInterval;
+            if (overshoot < 0f) return;
 
             bool usesAmmo = !string.IsNullOrEmpty(weapon.AmmoType);
             if (usesAmmo && weapon.AmmoInMagazine <= 0)
@@ -417,7 +419,8 @@ namespace Systems
 
             FireBurstShot(state, weapon, player, in context);
 
-            weapon.LastBurstShotTime = state.ElapsedTime;
+            // Carry the frame overshoot into the next shot; at most one frame, so a pause can't bank shots.
+            weapon.LastBurstShotTime = state.ElapsedTime - Mathf.Min(overshoot, context.DeltaTime);
             weapon.BurstShotsRemaining--;
             if (weapon.BurstShotsRemaining <= 0)
             {

@@ -248,6 +248,8 @@ namespace View.Audio
         public void LateTick(RaidSession session, LootSearchFeedback search = default)
         {
             EnsurePool();
+            // A confirmed extraction already cleared the session by this point.
+            TickRaidSignals(session?.IsActive == true && session.Arena == null ? session.RaidState : null);
             TickLootSearch(session?.IsActive == true ? session.RaidState.PlayerEntity : null, search);
             TickMusic(session);
             // AmbiencePresenter plays the raid background; the built-in map wind/birds would double it.
@@ -1361,6 +1363,11 @@ namespace View.Audio
             _medicineSource.spatialBlend = 0f;
             _medicineSource.reverbZoneMix = 0f;
             _medicineSource.outputAudioMixerGroup = sfxGroup;
+            _raidSignalSource = root.AddComponent<AudioSource>();
+            _raidSignalSource.playOnAwake = false;
+            _raidSignalSource.spatialBlend = 0f;
+            _raidSignalSource.reverbZoneMix = 0f;
+            _raidSignalSource.outputAudioMixerGroup = sfxGroup;
             CreateConditionSources(root, sfxGroup);
             for (int i = 0; i < PoolSize; i++)
             {
@@ -1436,6 +1443,9 @@ namespace View.Audio
             _searchLoop = null;
             _medicineSource = null;
             _medicine = default;
+            _raidSignalSource = null;
+            _raidSignals = default;
+            _playingSignal = RaidCue.None;
             _latch = default;
             _searchTarget = EId.None;
             _searchPaused = false;

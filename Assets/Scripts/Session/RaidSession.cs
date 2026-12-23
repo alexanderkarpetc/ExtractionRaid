@@ -888,7 +888,7 @@ namespace Session
             ExtractionSystem.Tick(RaidState, in context);
             // After extraction (a run that just completed wins the tie), before DamageSystem so the
             // timeout death lands in the same frame's death processing as any other kill.
-            RaidTimerSystem.Tick(RaidState, in context);
+            bool timedOut = RaidTimerSystem.Tick(RaidState, in context);
             Arena?.FilterHits(_hitInbox);
             DamageSystem.Tick(RaidState, _hitInbox, in context);
             _hitInbox.Clear();
@@ -899,7 +899,7 @@ namespace Session
             ProcessCollisions(in context);
             _collisionInbox.Clear();
             ProcessDamageAlerts();
-            ProcessDeathEvents();
+            ProcessDeathEvents(timedOut);
             LootSystem.RemoveEmptyCorpseLootables(RaidState, _eventBuffer);
 
             if (context.Input.PickUpPressed && RaidState.PlayerEntity != null && !RaidState.PlayerEntity.IsInventoryOpen)
@@ -971,7 +971,7 @@ namespace Session
             }
         }
 
-        void ProcessDeathEvents()
+        void ProcessDeathEvents(bool timedOut)
         {
             int count = _eventBuffer.All.Count;
             for (int idx = 0; idx < count; idx++)
@@ -1013,7 +1013,7 @@ namespace Session
                     else
                     {
                         if (App.IsInitialized)
-                            App.Instance.LastRaidOutcome = RaidOutcome.KIA;
+                            App.Instance.ConfirmPlayerDeath(timedOut);
                         End();
                     }
                 }

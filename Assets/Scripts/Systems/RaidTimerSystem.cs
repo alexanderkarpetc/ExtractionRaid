@@ -3,6 +3,8 @@ using State;
 
 namespace Systems
 {
+    public enum RaidClockBand { Normal, Warning, Critical }
+
     /// <summary>
     /// The raid clock (M1.2). Runs out → the player is KIA'd, which is the genre's time pressure:
     /// looting one more room has to cost something.
@@ -17,21 +19,25 @@ namespace Systems
     /// </summary>
     public static class RaidTimerSystem
     {
-        public static void Tick(RaidState state, in RaidContext context)
+        // True only when this tick actually caused the player's death.
+        public static bool Tick(RaidState state, in RaidContext context)
         {
-            if (state.RaidDurationSeconds <= 0f) return;          // no clock on this level
-            if (state.ElapsedTime < state.RaidDurationSeconds) return;
+            if (!HasClock(state) || state.ElapsedTime < state.RaidDurationSeconds) return false;
 
             var player = state.PlayerEntity;
-            if (player == null) return;
+            if (player == null) return false;
 
             // Extraction that completed this frame wins the tie: ExtractionSystem ticks earlier in
             // the frame, so a player who reached 1.0 is already on their way out — killing them here
             // would turn a successful run into a KIA on the last tick.
-            if (player.ExtractionProgress01 >= 1f) return;
+            if (player.ExtractionProgress01 >= 1f) return false;
 
-            DamageSystem.KillEntity(state, player.Id, in context);
+            return DamageSystem.KillEntity(state, player.Id, in context);
         }
+
+        public static RaidClockBand Band(float remaining, float warnAt, float criticalAt) =>
+            remaining <= criticalAt ? RaidClockBand.Critical :
+            remaining <= warnAt ? RaidClockBand.Warning : RaidClockBand.Normal;
 
         /// <summary>
         /// Seconds left on the clock, floored at 0. Returns 0 when the level has no clock — callers

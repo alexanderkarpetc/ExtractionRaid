@@ -36,7 +36,8 @@ namespace ApplicationCore
         // Set when a raid ends (death from ProcessDeathEvents, or RequestExtraction).
         // Consumed by the end-of-raid screen; reset to None once the player returns
         // to the hideout via ReturnToHideout().
-        public RaidOutcome LastRaidOutcome { get; internal set; }
+        public RaidOutcome LastRaidOutcome { get; private set; }
+        public bool LastRaidTimedOut { get; private set; }
         // Extraction disposes the session before the result screen opens. KIA leaves it stopped.
         RaidStats _extractedStats;
         public RaidStats LastRaidStats => LastRaidOutcome == RaidOutcome.Extracted
@@ -257,9 +258,19 @@ namespace ApplicationCore
         /// </summary>
         public void RequestExtraction()
         {
-            _extractedStats = RaidSession?.RaidState.Stats ?? default;
+            if (LastRaidOutcome != RaidOutcome.None || RaidSession?.IsActive != true) return;
+            _extractedStats = RaidSession.RaidState.Stats;
             LastRaidOutcome = RaidOutcome.Extracted;
             EndRaid();
+            if (Arena == null) _gameAudioPresenter.QueueRaidResult(LastRaidOutcome, false);
+        }
+
+        internal void ConfirmPlayerDeath(bool timedOut)
+        {
+            if (LastRaidOutcome != RaidOutcome.None) return;
+            LastRaidOutcome = RaidOutcome.KIA;
+            LastRaidTimedOut = timedOut;
+            _gameAudioPresenter.QueueRaidResult(LastRaidOutcome, timedOut);
         }
 
         /// <summary>
@@ -286,6 +297,7 @@ namespace ApplicationCore
 
             EnterHideout();
             LastRaidOutcome = RaidOutcome.None;
+            LastRaidTimedOut = false;
             _extractedStats = default;
         }
 

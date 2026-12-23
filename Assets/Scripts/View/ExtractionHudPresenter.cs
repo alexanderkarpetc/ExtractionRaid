@@ -36,8 +36,8 @@ namespace View
             var session = app.RaidSession;
             var player = session?.RaidState?.PlayerEntity;
 
-            // Out of raid — clear any leftover HUD state.
-            if (player == null)
+            // KIA keeps the stopped session alive for the results screen.
+            if (player == null || !session.IsActive)
             {
                 ClearWidget();
                 return;

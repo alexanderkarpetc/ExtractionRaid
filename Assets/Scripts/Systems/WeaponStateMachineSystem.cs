@@ -2,6 +2,7 @@ using ApplicationCore;
 using Dev;
 using Session;
 using State;
+using UnityEngine;
 
 namespace Systems
 {
@@ -23,6 +24,7 @@ namespace Systems
 
             var elapsed = state.ElapsedTime;
             var phaseDuration = elapsed - weapon.PhaseStartTime;
+            weapon.ShotTimeCarry = 0f;
 
             switch (weapon.Phase)
             {
@@ -39,9 +41,9 @@ namespace Systems
                     break;
 
                 case WeaponPhase.Firing:
+                    // The interval runs from the shot, not from this tick, so keep PhaseStartTime.
                     weapon.Phase = WeaponPhase.Cooldown;
-                    weapon.PhaseStartTime = elapsed;
-                    break;
+                    goto case WeaponPhase.Cooldown;
 
                 case WeaponPhase.Charging:
                     // Swap request cancels charge and starts unequip (consistent with Ready-like phases).
@@ -79,6 +81,8 @@ namespace Systems
                     float effectiveInterval = weapon.Stats.FireInterval / DevCheats.FireRateMultiplier;
                     if (phaseDuration >= effectiveInterval)
                     {
+                        // At most one frame, so a pause (menu, healing) can't bank extra shots.
+                        weapon.ShotTimeCarry = Mathf.Min(phaseDuration - effectiveInterval, context.DeltaTime);
                         weapon.Phase = WeaponPhase.Ready;
                         weapon.PhaseStartTime = elapsed;
                     }

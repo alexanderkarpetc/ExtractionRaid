@@ -99,6 +99,12 @@ namespace State
         public float       LastFireTime;
         public WeaponPhase Phase;
         public float       PhaseStartTime;
+        /// <summary>
+        /// Time by which the fire interval was overshot on the tick the weapon became Ready.
+        /// A shot on that same tick starts its interval this much earlier, so frame rounding
+        /// does not lower the rate of fire. Cleared on every weapon tick.
+        /// </summary>
+        public float       ShotTimeCarry;
         public Vector3     RecoilOffset;
         /// <summary>
         /// Time at which the current <see cref="WeaponPhase.Charging"/> window began.

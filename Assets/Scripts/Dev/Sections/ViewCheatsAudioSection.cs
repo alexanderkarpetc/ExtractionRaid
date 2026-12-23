@@ -60,5 +60,8 @@ namespace Dev
         [Header("UI")]
         [Range(0f, 1f)] public float BackpackOpen = 1f;
         [Range(0f, 1f)] public float Loot = 1f;
+        [Range(0f, 1f)] public float Extraction = 1f;
+        [Range(0f, 1f)] public float RaidTimer = 1f;
+        [Range(0f, 1f)] public float RaidResult = 1f;
     }
 }
