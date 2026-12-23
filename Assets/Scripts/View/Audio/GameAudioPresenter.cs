@@ -9,6 +9,40 @@ using View.UI.Inventory;
 
 namespace View.Audio
 {
+    public enum MedicineCue { None, Open, Work, Close, Tear, Wrap, Tie }
+
+    public struct MedicinePlayback
+    {
+        public MedicineCue Cue { get; private set; }
+        public bool Paused { get; private set; }
+
+        // Keep Open latched during the preparation delay, even after the clip ends.
+        // IsPlaying is false on a paused source, so resume before testing for clip end.
+        public void Update(PlayerEntityState player, bool playing, MedicineCue completion)
+        {
+            if (player == null)
+            {
+                this = default;
+                return;
+            }
+            bool stillPlaying = playing || Paused;
+            Paused = player.IsPaused;
+            if (completion != MedicineCue.None)
+                Cue = completion;
+            else if (Paused)
+                return;
+            else if (player.IsUsingMedkit)
+                Cue = player.MedkitHealingActive ? MedicineCue.Work : MedicineCue.Open;
+            else if (player.IsUsingBandage)
+            {
+                if (Cue == MedicineCue.Tear && !stillPlaying) Cue = MedicineCue.Wrap;
+                else if (Cue != MedicineCue.Wrap) Cue = MedicineCue.Tear;
+            }
+            else if (!stillPlaying || (Cue != MedicineCue.Close && Cue != MedicineCue.Tie))
+                Cue = MedicineCue.None;
+        }
+    }
+
     public struct BackpackLatch
     {
         bool _open;
@@ -205,6 +239,8 @@ namespace View.Audio
         float _nextBotVoiceTime;
 
         AudioSource _searchLoop;
+        AudioSource _medicineSource;
+        MedicinePlayback _medicine;
         ContainerLatch _latch;
         EId _searchTarget;
         bool _searchPaused;
@@ -224,6 +260,7 @@ namespace View.Audio
             }
             if (session == null || session.RaidState == null)
             {
+                TickMedicine(null, MedicineCue.None);
                 if (_chargeSource.isPlaying) _chargeSource.Stop();
                 StopReload();
                 _delayed.Clear();
@@ -251,13 +288,19 @@ namespace View.Audio
             }
 
             var events = session.ConsumeEvents().All;
+            var completion = MedicineCue.None;
             _laserImpactsThisFrame.Clear();
             foreach (var e in events)
             {
+                if (e.Type == RaidEventType.MedkitCompleted) completion = MedicineCue.Close;
+                if (e.Type == RaidEventType.BandageApplied) completion = MedicineCue.Tie;
                 _shotgunImpacts.Track(e);
                 HandleEvent(e, state, player, listenerPosition);
             }
 
+            bool canHearMedicine = session.IsActive && session.Arena == null && player != null
+                && state.HealthMap.TryGetValue(player.Id, out var health) && health.IsAlive;
+            TickMedicine(canHearMedicine ? player : null, completion);
             TickBotVoices(state, player, events, listenerPosition);
             TickBackpack(session.IsActive ? player : null, session.Arena == null);
             TickFootsteps(player);
@@ -951,6 +994,49 @@ namespace View.Audio
             _stepProgress = 0f;
         }
 
+        void TickMedicine(PlayerEntityState player, MedicineCue completion)
+        {
+            var source = _medicineSource;
+            var previous = _medicine;
+            _medicine.Update(player, source.isPlaying, completion);
+            var cue = _medicine.Cue;
+            if (cue == MedicineCue.None)
+            {
+                if (source.clip == null) return;
+                if (player != null && source.isPlaying && !previous.Paused)
+                {
+                    source.volume = Mathf.MoveTowards(source.volume, 0f, Time.unscaledDeltaTime * 12f);
+                    if (source.volume > 0f) return;
+                }
+                source.Stop();
+                source.clip = null;
+                return;
+            }
+
+            bool changed = previous.Cue != cue;
+            if (changed)
+            {
+                source.Stop();
+                var clips = cue switch
+                {
+                    MedicineCue.Open => _clips.MedkitOpen,
+                    MedicineCue.Work => _clips.MedkitWork,
+                    MedicineCue.Close => _clips.MedkitClose,
+                    MedicineCue.Tear => _clips.BandageTear,
+                    MedicineCue.Wrap => _clips.BandageWrap,
+                    _ => _clips.BandageTie
+                };
+                source.clip = clips.Length > 0 ? PickClip(clips) : null;
+                source.loop = cue == MedicineCue.Work || cue == MedicineCue.Wrap;
+                source.volume = 0f;
+            }
+            float gain = Volume(source.loop ? .23f : .52f, Audio.Medicine) * AudioPreferences.EffectsGain;
+            source.volume = source.loop ? Mathf.Min(gain, source.volume + Time.unscaledDeltaTime * 3f) : gain;
+            if (changed && source.clip != null) source.Play();
+            if (_medicine.Paused && (changed || !previous.Paused)) source.Pause();
+            else if (!_medicine.Paused && previous.Paused && !changed) source.UnPause();
+        }
+
         void TickLootSearch(PlayerEntityState player, LootSearchFeedback search)
         {
             if (player == null)
@@ -1264,6 +1350,11 @@ namespace View.Audio
             _searchLoop.clip = _clips.SearchLoop;
             _searchLoop.reverbZoneMix = 0f;
             _searchLoop.outputAudioMixerGroup = sfxGroup;
+            _medicineSource = root.AddComponent<AudioSource>();
+            _medicineSource.playOnAwake = false;
+            _medicineSource.spatialBlend = 0f;
+            _medicineSource.reverbZoneMix = 0f;
+            _medicineSource.outputAudioMixerGroup = sfxGroup;
             for (int i = 0; i < PoolSize; i++)
             {
                 var go = new GameObject($"Voice_{i:00}");
@@ -1333,6 +1424,8 @@ namespace View.Audio
             _musicSource = null;
             _chargeSource = null;
             _searchLoop = null;
+            _medicineSource = null;
+            _medicine = default;
             _latch = default;
             _searchTarget = EId.None;
             _searchPaused = false;

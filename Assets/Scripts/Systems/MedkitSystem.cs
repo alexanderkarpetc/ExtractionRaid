@@ -1,4 +1,3 @@
-using ApplicationCore;
 using Adapters;
 using Constants;
 using Session;
@@ -9,14 +8,13 @@ namespace Systems
 {
     public static class MedkitSystem
     {
-        public static void Tick(RaidState state, in RaidContext context)
+        public static void Tick(RaidState state, InventoryState inventory, in RaidContext context)
         {
             var player = state.PlayerEntity;
             if (player == null) return;
 
             if (!state.HealthMap.TryGetValue(player.Id, out var health)) return;
 
-            var inventory = App.Instance.Player.Inventory;
             var activeMedkit = GetActiveMedkit(player, inventory);
             bool wantsHeal = QuickSlotRules.IsMedkit(
                     QuickSlotSystem.GetActiveDefinitionId(player, inventory)) && player.QuickSlotHeld;
@@ -26,9 +24,9 @@ namespace Systems
             if (player.IsUsingMedkit)
             {
                 var medkit = activeMedkit;
-                if (!wantsHeal || !health.IsAlive || medkit == null)
+                if (!wantsHeal || !health.IsAlive || !QuickSlotRules.IsMedkit(medkit?.DefinitionId))
                 {
-                    StopMedkit(state, player, context);
+                    StopMedkit(player, context);
                     return;
                 }
 
@@ -54,16 +52,13 @@ namespace Systems
                 player.MedkitHealFraction -= drain;
                 context.Events.EntityDamaged(player.Id, health.CurrentHp, health.MaxHp);
 
-                if (medkit.Resource <= 0)
+                if (medkit.Resource <= 0 || health.CurrentHp >= health.MaxHp)
                 {
-                    inventory.Backpack[player.ActiveMedkitSlot] = null;
-                    player.ActiveMedkitSlot = -1;
-                    StopMedkit(state, player, context);
-                    return;
+                    if (medkit.Resource <= 0)
+                        inventory.Backpack[player.ActiveMedkitSlot] = null;
+                    if (actualHeal > 0f) context.Events.MedkitCompleted();
+                    StopMedkit(player, context);
                 }
-
-                if (health.CurrentHp >= health.MaxHp)
-                    StopMedkit(state, player, context);
 
                 return;
             }
@@ -113,7 +108,7 @@ namespace Systems
             return inventory.Backpack[player.ActiveMedkitSlot];
         }
 
-        static void StopMedkit(RaidState state, PlayerEntityState player, in RaidContext context)
+        static void StopMedkit(PlayerEntityState player, in RaidContext context)
         {
             player.IsUsingMedkit = false;
             player.MedkitHealingActive = false;

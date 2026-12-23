@@ -179,6 +179,10 @@ namespace Tests.EditMode.Fakes
 
         public bool MedkitUseStoppedCalled;
         public void MedkitUseStopped() { MedkitUseStoppedCalled = true; }
+        public int MedkitCompletions;
+        public int BandagesApplied;
+        public void MedkitCompleted() => MedkitCompletions++;
+        public void BandageApplied() => BandagesApplied++;
 
         public bool HitConfirmedCalled;
         public bool HitConfirmedIsKill;

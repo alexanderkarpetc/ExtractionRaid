@@ -14,6 +14,11 @@ namespace State
         // by dropping it. -1 = full/uninitialized.
         public int Resource = -1;
 
+        // Armor durability, preserved the same way so dropping worn armor doesn't
+        // repair it. -1 = ItemDefinition defaults (full).
+        public float CurrentDurability = -1f;
+        public float MaxDurability = -1f;
+
         // Weapon-builder composition (only populated for weapon items).
         // Preserved through inventory → ground → inventory cycles so dropped
         // weapons keep their build.
@@ -46,6 +51,18 @@ namespace State
                 HasWeaponConfiguration = true,
                 WeaponConfiguration = configuration,
             };
+        }
+
+        /// <summary>The inventory item this ground item stands for, with all its instance data.</summary>
+        public ItemState ToItem()
+        {
+            var item = HasWeaponConfiguration
+                ? ItemState.CreateWeapon(Id, DefinitionId, WeaponConfiguration)
+                : ItemState.Create(Id, DefinitionId, StackCount);
+            if (!HasWeaponConfiguration) item.Resource = Resource;
+            item.CurrentDurability = CurrentDurability;
+            item.MaxDurability = MaxDurability;
+            return item;
         }
     }
 }

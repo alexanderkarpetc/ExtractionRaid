@@ -857,11 +857,16 @@ namespace Session
             WeaponEquipSystem.Tick(RaidState, in context);
             WeaponStateMachineSystem.Tick(RaidState, in context);
             AimingSystem.Tick(RaidState, in context);
-            QuickSlotSystem.Tick(RaidState, in context);
+            // Esc masks held input while the solo simulation is paused. Recheck the
+            // actual key on resume instead of treating the mask as a release.
+            bool medicinePaused = Arena == null && actor?.IsPaused == true
+                && (actor.IsUsingMedkit || actor.IsUsingBandage);
+            if (!medicinePaused) QuickSlotSystem.Tick(RaidState, in context);
             GrenadeSystem.Tick(RaidState, in context);
-            MedkitSystem.Tick(RaidState, in context);
+            var medicineInventory = App.Instance.Player.Inventory;
+            if (!medicinePaused) MedkitSystem.Tick(RaidState, medicineInventory, in context);
             StatusEffectSystem.Tick(RaidState, in context);
-            BandageSystem.Tick(RaidState, in context);
+            if (!medicinePaused) BandageSystem.Tick(RaidState, medicineInventory, in context);
             // Heat decay BEFORE ShootingSystem — same-frame increment net positive під час
             // sustained fire, decay leads коли player не стріляє.
             WeaponHeatSystem.Tick(RaidState, in context);

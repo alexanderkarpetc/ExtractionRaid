@@ -47,6 +47,7 @@ namespace Dev
 
         [Header("Characters")]
         [Range(0f, 1f)] public float Bleeding = 1f;
+        [Range(0f, 1f)] public float Medicine = 1f;
         [Range(0f, 1f)] public float BodyFall = 1f;
         [Range(0f, 1f)] public float WalkFootsteps = 0.4f;
         [Range(0f, 1f)] public float SprintFootsteps = 0.4f;

@@ -41,6 +41,8 @@ namespace Adapters
 
         void MedkitUseStarted();
         void MedkitUseStopped();
+        void MedkitCompleted();
+        void BandageApplied();
 
         void HitConfirmed(bool isKill, bool isHeadshot = false,
             float absorptionRatio = 0f, bool isRicochet = false);

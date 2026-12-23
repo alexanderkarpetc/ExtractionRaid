@@ -629,13 +629,9 @@ namespace View.UI.Inventory
             for (int i = 0; i < _floorItems.Count; i++)
             {
                 var gi = _floorItems[i];
-                var synth = gi.HasWeaponConfiguration
-                    ? ItemState.CreateWeapon(gi.Id, gi.DefinitionId, gi.WeaponConfiguration)
-                    : ItemState.Create(gi.Id, gi.DefinitionId, gi.StackCount);
-
                 var slot = panel.Slots[i];
                 slot.RightIndex = i;
-                slot.Bind(InventorySlotRef.BackpackSlot(i), synth, -1, registry);
+                slot.Bind(InventorySlotRef.BackpackSlot(i), gi.ToItem(), -1, registry);
             }
         }
 

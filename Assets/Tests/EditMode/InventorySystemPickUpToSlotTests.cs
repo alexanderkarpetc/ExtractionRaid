@@ -122,5 +122,39 @@ namespace Tests.EditMode
             Assert.IsFalse(InventorySystem.TryPickUpToSlot(_state, null, gi.Id,
                 InventorySlotRef.BackpackSlot(0), _events));
         }
+
+        [TestCase(37f)]
+        [TestCase(0f)]
+        public void DropAndPickUp_KeepsArmorWear(float durability)
+        {
+            foreach (bool toSlot in new[] { false, true })
+            {
+                _playerInv.HelmetSlot = ItemState.Create(_state.AllocateEId(), "Helmet_Steel");
+                _playerInv.HelmetSlot.CurrentDurability = durability;
+                _playerInv.HelmetSlot.MaxDurability = 140f;
+                var id = _playerInv.HelmetSlot.Id;
+
+                Assert.IsTrue(InventorySystem.TryDrop(_state, _playerInv, InventorySlotRef.Helmet(), Vector3.zero, _events));
+                Assert.IsTrue(toSlot
+                    ? InventorySystem.TryPickUpToSlot(_state, _playerInv, id, InventorySlotRef.BackpackSlot(1), _events)
+                    : InventorySystem.TryPickUp(_state, _playerInv, id, _events));
+
+                var item = _playerInv.Backpack[toSlot ? 1 : 0];
+                Assert.AreEqual(durability, item.CurrentDurability, 0.001f);
+                Assert.AreEqual(140f, item.MaxDurability, 0.001f);
+            }
+        }
+
+        [Test]
+        public void DropAndPickUp_UnwornArmor_StaysUnworn()
+        {
+            _playerInv.HelmetSlot = ItemState.Create(_state.AllocateEId(), "Helmet_Steel");
+            var id = _playerInv.HelmetSlot.Id;
+
+            InventorySystem.TryDrop(_state, _playerInv, InventorySlotRef.Helmet(), Vector3.zero, _events);
+            InventorySystem.TryPickUp(_state, _playerInv, id, _events);
+
+            Assert.IsFalse(_playerInv.Backpack[0].HasCustomDurability);
+        }
     }
 }

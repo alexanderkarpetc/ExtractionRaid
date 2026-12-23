@@ -58,6 +58,8 @@ namespace Adapters
         InventoryWeaponUnequipped,
         ItemSold,
         ItemPurchased,
+        MedkitCompleted,
+        BandageApplied,
     }
 
     public struct RaidEvent
@@ -330,6 +332,9 @@ namespace Adapters
         {
             _events.Add(new RaidEvent { Type = RaidEventType.MedkitUseStopped });
         }
+
+        public void MedkitCompleted() => _events.Add(new RaidEvent { Type = RaidEventType.MedkitCompleted });
+        public void BandageApplied() => _events.Add(new RaidEvent { Type = RaidEventType.BandageApplied });
 
         public void HitConfirmed(bool isKill, bool isHeadshot = false,
             float absorptionRatio = 0f, bool isRicochet = false)

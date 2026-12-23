@@ -216,12 +216,7 @@ namespace Systems
             int free = FreeSlot(inventory, preferredSlot);
             if (free < 0) return false;
 
-            // Preserve WeaponConfiguration when picking up a weapon from ground.
-            var item = groundItem.HasWeaponConfiguration
-                ? ItemState.CreateWeapon(groundItem.Id, groundItem.DefinitionId, groundItem.WeaponConfiguration)
-                : ItemState.Create(groundItem.Id, groundItem.DefinitionId);
-            if (!groundItem.HasWeaponConfiguration) item.Resource = groundItem.Resource;
-            inventory.Backpack[free] = item;
+            inventory.Backpack[free] = groundItem.ToItem();
             state.GroundItems.RemoveAt(groundIndex);
             events.GroundItemDespawned(groundItemId);
             inventory.Version++;
@@ -312,12 +307,7 @@ namespace Systems
             if ((def.AllowedSlots & slotType) == 0) return false;
             if (inventory.GetSlot(targetSlot) != null) return false;
 
-            var item = groundItem.HasWeaponConfiguration
-                ? ItemState.CreateWeapon(groundItem.Id, groundItem.DefinitionId, groundItem.WeaponConfiguration)
-                : ItemState.Create(groundItem.Id, groundItem.DefinitionId, groundItem.StackCount);
-            if (!groundItem.HasWeaponConfiguration) item.Resource = groundItem.Resource;
-
-            inventory.SetSlot(targetSlot, item);
+            inventory.SetSlot(targetSlot, groundItem.ToItem());
             state.GroundItems.RemoveAt(groundIndex);
             events.GroundItemDespawned(groundItemId);
             return true;
@@ -334,6 +324,8 @@ namespace Systems
             var groundItem = item.HasWeaponConfiguration
                 ? GroundItemState.CreateWeapon(item.Id, item.DefinitionId, dropPosition, item.WeaponConfiguration)
                 : GroundItemState.Create(item.Id, item.DefinitionId, dropPosition, item.StackCount, item.Resource);
+            groundItem.CurrentDurability = item.CurrentDurability;
+            groundItem.MaxDurability = item.MaxDurability;
             state.GroundItems.Add(groundItem);
             events.GroundItemSpawned(groundItem.Id, groundItem.Position, groundItem.DefinitionId);
             return true;

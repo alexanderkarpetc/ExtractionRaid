@@ -166,6 +166,12 @@ namespace View.Audio
         public readonly AudioClip[] Purchase = Load("Audio/Inventory/Purchase");
         public readonly AudioClip[] EquipArmor = Load("Audio/Inventory/Equip");
         public readonly AudioClip[] UnequipArmor = Load("Audio/Inventory/Unequip");
+        public readonly AudioClip[] MedkitOpen = Load("Audio/Medicine/Medkit/Open");
+        public readonly AudioClip[] MedkitWork = Load("Audio/Medicine/Medkit/Work");
+        public readonly AudioClip[] MedkitClose = Load("Audio/Medicine/Medkit/Close");
+        public readonly AudioClip[] BandageTear = Load("Audio/Medicine/Bandage/Tear");
+        public readonly AudioClip[] BandageWrap = Load("Audio/Medicine/Bandage/Wrap");
+        public readonly AudioClip[] BandageTie = Load("Audio/Medicine/Bandage/Tie");
         public readonly AudioClip MapWind = Resources.Load<AudioClip>("Audio/Station/Wind");
         public readonly AudioClip[] MapBirds = LoadNamed("Audio/Station", "Birds0", "Birds1", "Birds2");
         public readonly AudioClip[] HideoutMusic = Load("Audio/Music/Hideout");

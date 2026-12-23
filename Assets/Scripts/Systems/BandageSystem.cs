@@ -1,4 +1,3 @@
-using ApplicationCore;
 using Adapters;
 using Constants;
 using Session;
@@ -9,29 +8,25 @@ namespace Systems
 {
     public static class BandageSystem
     {
-        public static void Tick(RaidState state, in RaidContext context)
+        public static void Tick(RaidState state, InventoryState inventory, in RaidContext context)
         {
             var player = state.PlayerEntity;
             if (player == null) return;
 
             if (!state.HealthMap.TryGetValue(player.Id, out var health)) return;
 
-            var inventory = App.Instance.Player.Inventory;
             bool wantsBandage = QuickSlotRules.IsBandage(
                     QuickSlotSystem.GetActiveDefinitionId(player, inventory)) && player.QuickSlotHeld;
-            if (player.ActiveQuickSlot == PlayerEntityState.InventoryUseQuickSlot)
-            {
-                var active = player.ActiveBandageSlot >= 0 && player.ActiveBandageSlot < inventory.Backpack.Length
-                    ? inventory.Backpack[player.ActiveBandageSlot]
-                    : null;
-                wantsBandage = player.IsUsingBandage && QuickSlotRules.IsBandage(active?.DefinitionId);
-            }
-
             if (player.IsUsingBandage)
             {
+                var slotIndex = player.ActiveBandageSlot;
+                var active = slotIndex >= 0 && slotIndex < inventory.Backpack.Length
+                    ? inventory.Backpack[slotIndex] : null;
+                bool fromInventory = player.ActiveQuickSlot == PlayerEntityState.InventoryUseQuickSlot;
                 // Cancel if released, dead, or interrupted by a roll. Note we no longer
                 // cancel when bleeding clears — a bandage also heals, so it stays useful.
-                if (!wantsBandage || !health.IsAlive || player.IsRolling)
+                if ((!fromInventory && !wantsBandage) || !health.IsAlive || player.IsRolling
+                    || !QuickSlotRules.IsBandage(active?.DefinitionId))
                 {
                     StopBandage(player, context);
                     return;
@@ -40,7 +35,8 @@ namespace Systems
                 float elapsed = state.ElapsedTime - player.BandageUseStartTime;
                 if (elapsed >= StatusEffectConstants.BandageUseTime)
                 {
-                    ApplyBandage(state, player, health, inventory, context);
+                    ApplyBandage(state, player, health, inventory, active, context);
+                    context.Events.BandageApplied();
                     StopBandage(player, context);
                 }
 
@@ -93,7 +89,7 @@ namespace Systems
         }
 
         static void ApplyBandage(RaidState state, PlayerEntityState player, HealthState health,
-            InventoryState inventory, in RaidContext context)
+            InventoryState inventory, ItemState item, in RaidContext context)
         {
             // 1. Reduce bleeding if present.
             if (StatusEffectSystem.HasEffect(state, player.Id, StatusEffectType.Bleeding))
@@ -115,18 +111,10 @@ namespace Systems
             }
 
             // 3. Consume one bandage from the stack (only clear the slot when empty).
-            int activeSlot = player.ActiveBandageSlot;
-            if (activeSlot >= 0)
-            {
-                var item = inventory.Backpack[activeSlot];
-                if (item != null)
-                {
-                    item.StackCount--;
-                    if (item.StackCount <= 0)
-                        inventory.Backpack[activeSlot] = null;
-                    inventory.Version++;
-                }
-            }
+            item.StackCount--;
+            if (item.StackCount <= 0)
+                inventory.Backpack[player.ActiveBandageSlot] = null;
+            inventory.Version++;
         }
 
         static void StopBandage(PlayerEntityState player, in RaidContext context)

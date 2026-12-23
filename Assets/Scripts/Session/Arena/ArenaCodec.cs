@@ -136,6 +136,8 @@ namespace Session
             w.WriteVector(item.Position);
             w.Write(item.StackCount);
             w.Write(item.Resource);
+            w.Write(item.CurrentDurability);
+            w.Write(item.MaxDurability);
             w.Write(item.HasWeaponConfiguration);
             if (item.HasWeaponConfiguration) w.WriteWeapon(in item.WeaponConfiguration);
         }
@@ -149,6 +151,8 @@ namespace Session
                 Position = r.ReadVector(),
                 StackCount = r.ReadInt32(),
                 Resource = r.ReadInt32(),
+                CurrentDurability = r.ReadSingle(),
+                MaxDurability = r.ReadSingle(),
                 HasWeaponConfiguration = r.ReadBoolean(),
             };
             if (item.HasWeaponConfiguration) item.WeaponConfiguration = r.ReadWeapon();

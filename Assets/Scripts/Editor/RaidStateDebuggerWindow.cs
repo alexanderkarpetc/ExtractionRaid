@@ -469,6 +469,8 @@ namespace Editor
             foreach (var item in state.GroundItems)
             {
                 Field(item.DisplayName, item.Position);
+                if (item.CurrentDurability >= 0f)
+                    Field("  Durability", $"{item.CurrentDurability:0.#} / {item.MaxDurability:0.#}");
             }
 
             EditorGUI.indentLevel--;
