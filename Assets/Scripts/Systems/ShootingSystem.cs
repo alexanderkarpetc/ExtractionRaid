@@ -140,47 +140,7 @@ namespace Systems
             // Lower projectile to near-ground level — drastically reduces camera parallax
             spawnPos.y = cfg.ProjectileSpawnHeight;
 
-            // --- Solution 2: Pre-fire muzzle block ---
-            // Raycast from the player's XZ (at projectile flight height) to the muzzle point.
-            // If a wall blocks the line, clamp the projectile spawn to the player-side of the wall.
-            // Prevents bullets from spawning behind cover when the barrel clips through geometry.
-            //
-            // Ray endpoints are both at ProjectileSpawnHeight so the check matches the Y the
-            // bullet will actually travel — detects waist-high walls that a chest-height ray would miss.
-            // Hierarchy filter (IsChildOf) inside RaycastFirstWallHit skips the player's own colliders
-            // robustly even for tiled brick walls where proximity-based filters would misclassify bricks.
-            if (cfg.MuzzleBlockEnabled && context.Physics != null)
-            {
-                var playerAtSpawnY = new Vector3(player.Position.x, cfg.ProjectileSpawnHeight, player.Position.z);
-                if (context.Physics.RaycastFirstWallHit(
-                        playerAtSpawnY, spawnPos,
-                        BotConstants.VisionBlockingMask,
-                        input.IgnoreCollisionRoot,
-                        out var wallHitPoint))
-                {
-                    var toMuzzle = spawnPos - playerAtSpawnY;
-                    float distToMuzzle = toMuzzle.magnitude;
-                    float distToWall = Vector3.Distance(playerAtSpawnY, wallHitPoint);
-
-                    // P1-5 safety: if the wall is touching the player (no clearance for a bullet),
-                    // skip the shot silently. Prevents a projectile from being spawned at/inside
-                    // the wall for one frame before the collision system despawns it — that looks
-                    // like a misfire (bullet appears then disappears immediately).
-                    const float minClearance = 0.03f;
-                    if (distToWall < minClearance) return;
-
-                    if (distToMuzzle > 0.001f)
-                    {
-                        var rayDir = toMuzzle / distToMuzzle;
-                        // Bound backoff so clamped spawn never ends up BEHIND the player origin
-                        // (would produce bullets coming out of the player's back).
-                        float maxBackoff = Mathf.Max(0f, distToWall - 0.02f);
-                        float safeBackoff = Mathf.Min(cfg.MuzzleBlockBackoff, maxBackoff);
-                        spawnPos = wallHitPoint - rayDir * safeBackoff;
-                        spawnPos.y = cfg.ProjectileSpawnHeight;
-                    }
-                }
-            }
+            if (!TryClampToWall(ref spawnPos, player, in context)) return;
 
             // --- Compute two independent directions, then blend ---
             var groundAim = player.WeaponAimPoint;
@@ -429,6 +389,45 @@ namespace Systems
             }
         }
 
+        /// <summary>
+        /// Pre-fire muzzle block, shared by every player shot. Raycasts from the player's XZ to the
+        /// muzzle, both at projectile height so waist-high walls count. If a wall is in between, moves
+        /// the spawn point to the player's side of it, so bullets never start behind cover when the
+        /// barrel clips through. RaycastFirstWallHit skips the player's own colliders by hierarchy.
+        /// Returns false when the wall touches the player and there is no room for a projectile.
+        /// </summary>
+        static bool TryClampToWall(ref Vector3 spawnPos, PlayerEntityState player, in RaidContext context)
+        {
+            var cfg = context.ShootingConfig;
+            if (!cfg.MuzzleBlockEnabled || context.Physics == null) return true;
+
+            var playerAtSpawnY = new Vector3(player.Position.x, cfg.ProjectileSpawnHeight, player.Position.z);
+            if (!context.Physics.RaycastFirstWallHit(
+                    playerAtSpawnY, spawnPos,
+                    BotConstants.VisionBlockingMask,
+                    context.Input.IgnoreCollisionRoot,
+                    out var wallHitPoint)) return true;
+
+            var toMuzzle = spawnPos - playerAtSpawnY;
+            float distToMuzzle = toMuzzle.magnitude;
+            float distToWall = Vector3.Distance(playerAtSpawnY, wallHitPoint);
+
+            // Without clearance the projectile would appear inside the wall for one frame.
+            const float minClearance = 0.03f;
+            if (distToWall < minClearance) return false;
+
+            if (distToMuzzle > 0.001f)
+            {
+                var rayDir = toMuzzle / distToMuzzle;
+                // Bound backoff so the clamped spawn never ends up behind the player.
+                float maxBackoff = Mathf.Max(0f, distToWall - 0.02f);
+                float safeBackoff = Mathf.Min(cfg.MuzzleBlockBackoff, maxBackoff);
+                spawnPos = wallHitPoint - rayDir * safeBackoff;
+                spawnPos.y = cfg.ProjectileSpawnHeight;
+            }
+            return true;
+        }
+
         static void FireBurstShot(RaidState state, WeaponEntityState weapon,
             PlayerEntityState player, in RaidContext context)
         {
@@ -440,6 +439,8 @@ namespace Systems
             // player rotation during the volley.
             var spawnPos = input.MuzzleWorldPoint;
             spawnPos.y = cfg.ProjectileSpawnHeight;
+            // A blocked follow-up is skipped like a blocked first shot: no round spent, no projectile.
+            if (!TryClampToWall(ref spawnPos, player, in context)) return;
             var aimPoint = player.WeaponAimPoint;
             aimPoint.y = cfg.ProjectileSpawnHeight;
             var toAim = aimPoint - spawnPos;

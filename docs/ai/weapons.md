@@ -44,6 +44,7 @@ caliber is usable and restockable.
 
 - Ignore the projectile owner in start-overlap and sweep paths.
 - Probe initial overlap before sphere-casting so point-blank shots cannot tunnel from inside a body.
+- Every player shot, burst follow-ups included, spawns on the player's side of a wall the muzzle clips through.
 - Resolve the earliest valid hit and emit one authoritative hit result.
 - Systems calculate damage; projectile views/adapters report geometry and render the outcome.
 
