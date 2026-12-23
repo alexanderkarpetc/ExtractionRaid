@@ -1,6 +1,3 @@
-/* Attachment editor — Variant A (two-pane). Tokens from _tokens.uss (global via Theme.tss).
- * Slots-left + mods/stats-right. Built in C# by AttachmentEditorWindow. */
-
 .ae-backdrop {
     position: absolute;
     left: 0; right: 0; top: 0; bottom: 0;
@@ -9,156 +6,96 @@
     justify-content: center;
 }
 
+/* Shared Atomic surfaces, typography and button states come from Windows.uss. */
 .ae-window {
-    width: 880px;
-    background-color: var(--color-window-bg);
-    border-color: var(--color-border);
-    border-width: var(--border-window);
-    border-radius: var(--radius-window);
+    width: 1040px;
+    max-width: 94%;
+    max-height: 90%;
     padding: var(--space-modal-pad-y) var(--space-modal-pad-x);
 }
-
-.ae-header {
-    flex-direction: row;
-    align-items: center;
-    justify-content: space-between;
-    margin-bottom: 14px;
-}
-
-.ae-title {
-    font-size: var(--font-section-heading);
-    -unity-font-style: bold;
-    color: var(--color-accent);
-}
-
-.ae-cores {
+.ae-header, .ae-footer, .ae-columns, .ae-cores, .ae-slot-row, .ae-mod-row, .ae-mod-tags, .ae-stat-row {
     flex-direction: row;
 }
-
+.ae-header, .ae-slot-row, .ae-mod-row, .ae-stat-row { align-items: center; }
+.ae-header, .ae-footer { flex-shrink: 0; }
+.ae-header { justify-content: space-between; margin-bottom: 16px; flex-wrap: wrap; }
+.ae-title { color: var(--atomic-gold); white-space: normal; }
+.ae-cores { flex-wrap: wrap; }
 .ae-core-chip {
-    font-size: var(--font-card-kind);
-    color: var(--color-text-secondary);
-    background-color: var(--color-card-bg);
+    font-size: 19px;
+    color: var(--atomic-cream);
+    background-color: var(--atomic-line);
     border-left-width: 3px;
-    border-radius: 4px;
-    padding: 3px 9px;
+    border-radius: 6px;
+    padding: 4px 10px;
     margin-left: 8px;
 }
 
-.ae-body {
-    flex-direction: row;
-}
-
+.ae-body { min-height: 0; flex-shrink: 1; }
+.ae-columns { flex-shrink: 0; }
 .ae-pane {
-    background-color: var(--color-inset-bg);
-    border-color: var(--color-border-inset);
-    border-width: var(--border-inset);
-    border-radius: var(--radius-inset);
-    padding: 10px 12px;
+    background-color: rgba(9, 19, 18, 0.55);
+    border-color: var(--atomic-line);
+    border-width: 1px;
+    border-radius: 14px;
+    padding: 14px;
 }
-
-.ae-pane-left  { width: 320px; margin-right: 12px; }
-.ae-pane-right { flex-grow: 1; }
-
+.ae-pane-left { width: 36%; margin-right: 14px; flex-shrink: 0; }
+.ae-pane-right { flex-grow: 1; flex-basis: 0; min-width: 0; }
 .ae-section-heading {
-    font-size: var(--font-tooltip-flavor);
-    color: var(--color-text-stat-label);
-    margin-bottom: 6px;
-    margin-top: 10px;
+    font-size: 21px;
+    color: var(--atomic-gold);
+    margin: 16px 0 8px 0;
+    padding-left: 10px;
+    border-left-width: 3px;
+    border-left-color: var(--atomic-mint);
+    white-space: normal;
 }
 .ae-section-heading.first { margin-top: 0; }
 
-/* ── Slot rows (left) ─────────────────────────────── */
-.ae-slot-row {
-    flex-direction: row;
-    align-items: center;
-    padding: 7px 9px;
-    margin-bottom: 5px;
-    border-radius: var(--radius-inset);
-    background-color: var(--color-card-bg);
+.ae-slot-row, .ae-mod-row {
+    padding: 10px;
+    margin-bottom: 6px;
+    border-radius: 10px;
+    background-color: rgba(126, 220, 191, 0.06);
     border-width: 1px;
-    border-color: var(--color-card-bg);
+    border-color: var(--atomic-line);
+    flex-wrap: wrap;
 }
-.ae-slot-row:hover { background-color: var(--color-card-bg-hover); }
-.ae-slot-row--focused {
-    border-color: var(--color-hint);
-    background-color: var(--color-state-fill-bg);
+.ae-slot-row:hover, .ae-mod-row:hover {
+    background-color: rgba(126, 220, 191, 0.13);
+    border-color: var(--atomic-border);
 }
-.ae-slot-row--empty { background-color: var(--color-card-bg-disabled); }
-
-.ae-slot-name  { font-size: var(--font-card-kind); color: var(--color-text-secondary); }
-.ae-slot-value { font-size: var(--font-card-kind); -unity-font-style: bold; color: var(--color-text-body-strong); margin-left: auto; }
-.ae-slot-value--empty { -unity-font-style: italic; color: var(--color-text-empty); }
-
-/* ── Mod rows (right) ─────────────────────────────── */
-.ae-mod-row {
-    flex-direction: row;
-    align-items: center;
-    padding: 7px 9px;
-    margin-bottom: 5px;
-    border-radius: var(--radius-inset);
-    background-color: var(--color-card-bg);
-    border-width: 1px;
-    border-color: var(--color-card-bg);
+.ae-slot-row--focused, .ae-mod-row--installed {
+    border-color: var(--atomic-mint);
+    background-color: rgba(52, 165, 143, 0.22);
 }
-.ae-mod-row:hover { background-color: var(--color-card-bg-hover); border-color: var(--color-hint); }
-.ae-mod-row--installed { border-color: var(--color-state-fill-border); background-color: var(--color-state-fill-bg); }
-
-.ae-mod-name { font-size: var(--font-card-kind); -unity-font-style: bold; color: var(--color-text-body-strong); }
-.ae-mod-tags { flex-direction: row; margin-left: auto; }
-.ae-tag { font-size: 12px; padding: 1px 6px; border-radius: 4px; margin-left: 4px; }
-.ae-tag--up   { color: rgb(80, 200, 120); }
-.ae-tag--down { color: rgb(220, 100, 100); }
-
-.ae-empty-note { font-size: var(--font-card-kind); color: var(--color-text-empty); -unity-font-style: italic; padding: 6px 2px; }
-
-/* Owned count badge ("x3") next to a mod name in the candidate list. */
-.ae-mod-count { font-size: 12px; color: var(--color-text-muted); margin-left: 8px; }
-
-/* Transient action feedback (e.g. "Backpack full — …") below the mod list. */
-.ae-mod-status { font-size: var(--font-card-kind); color: rgb(220, 100, 100); -unity-font-style: italic; padding: 4px 2px; min-height: 16px; }
-
-/* ── Stats panel (right, below mods) ──────────────── */
-.ae-divider { height: 1px; background-color: var(--color-border-inset); margin-top: 12px; margin-bottom: 10px; }
-
-.ae-stat-row {
-    flex-direction: row;
-    align-items: center;
-    min-height: var(--size-stat-row-mh);
-    padding: 2px 0;
-}
-.ae-stat-label { font-size: var(--font-tooltip-row); color: var(--color-text-stat-label); width: 90px; }
-.ae-stat-value { font-size: var(--font-tooltip-row); -unity-font-style: bold; color: var(--color-text-body-strong); }
-
+.ae-slot-name, .ae-mod-name, .ae-slot-value { font-size: 21px; color: var(--atomic-cream); white-space: normal; }
+.ae-slot-value { margin-left: auto; color: var(--atomic-mint); }
+.ae-slot-value--empty, .ae-empty-note, .ae-mod-count { color: var(--atomic-muted); font-size: 19px; }
+.ae-empty-note { padding: 6px 2px; }
+.ae-mod-count { margin-left: 8px; }
+.ae-mod-tags { flex-wrap: wrap; margin-left: auto; }
+.ae-tag { font-size: 18px; padding: 1px 6px; margin-left: 4px; }
+.ae-mod-status { font-size: 19px; white-space: normal; }
+.ae-divider { height: 1px; background-color: var(--atomic-line); margin: 14px 0 10px 0; }
+.ae-stat-row { min-height: 36px; }
+.ae-stat-label { font-size: 20px; color: var(--atomic-cream); width: 126px; }
+.ae-stat-value { font-size: 21px; color: var(--atomic-cream); }
 .ae-stat-bar {
     flex-grow: 1;
     flex-direction: row;
-    height: 6px;
-    background-color: var(--color-border-inset);
-    border-radius: 3px;
+    height: 8px;
+    background-color: var(--atomic-line);
+    border-radius: 4px;
     overflow: hidden;
 }
-/* Gold base fill — matches the in-menu tooltip stat bars (var(--color-accent)). */
-.ae-stat-bar-fill { height: 100%; background-color: var(--color-accent); }
-/* Compare-mode difference segment: green = improvement, red = worse. */
+.ae-stat-bar-fill { height: 100%; background-color: var(--atomic-gold); }
 .ae-stat-bar-delta { height: 100%; }
-.ae-stat-bar-delta--up   { background-color: rgb(80, 200, 120); }
-.ae-stat-bar-delta--down { background-color: rgb(220, 100, 100); }
-
-.ae-stat-delta { font-size: 12px; width: 46px; -unity-text-align: middle-right; margin-left: 6px; }
-.ae-stat-delta--up   { color: rgb(80, 200, 120); }
-.ae-stat-delta--down { color: rgb(220, 100, 100); }
-
-/* ── Footer ───────────────────────────────────────── */
-.ae-footer { flex-direction: row; justify-content: flex-end; margin-top: 14px; }
-.ae-close-btn {
-    font-size: var(--font-button);
-    height: var(--size-button-height);
-    min-width: var(--size-button-min-width);
-    background-color: var(--color-btn-cancel-bg);
-    border-color: var(--color-btn-cancel-border);
-    border-width: 1px;
-    border-radius: var(--radius-inset);
-    color: var(--color-text-button-cancel);
-}
-.ae-close-btn:hover { background-color: var(--color-btn-cancel-bg-hover); }
+.ae-stat-bar-delta--up { background-color: var(--atomic-mint); }
+.ae-stat-bar-delta--down { background-color: #ef9282; }
+.ae-stat-delta { font-size: 18px; width: 60px; -unity-text-align: middle-right; margin-left: 6px; }
+.ae-stat-delta--up, .ae-tag--up { color: var(--atomic-mint); }
+.ae-stat-delta--down, .ae-tag--down, .ae-mod-status { color: #ef9282; }
+.ae-footer { justify-content: flex-end; margin-top: 16px; }
+.ae-close-btn { min-width: var(--size-button-min-width); height: var(--size-button-height); }

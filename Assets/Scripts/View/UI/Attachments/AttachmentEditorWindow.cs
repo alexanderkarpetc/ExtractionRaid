@@ -96,6 +96,8 @@ namespace View.UI.Attachments
             _doc.sortingOrder = 200; // above inventory / builder
 
             _root = _doc.rootVisualElement;
+            var atomic = Resources.Load<StyleSheet>("UI/Atomic/Windows");
+            if (atomic != null) _root.styleSheets.Add(atomic);
             if (sheet != null && !_root.styleSheets.Contains(sheet)) _root.styleSheets.Add(sheet);
 
             _root.style.position = Position.Absolute;
@@ -123,7 +125,8 @@ namespace View.UI.Attachments
             window.Add(header);
 
             // Body: two panes
-            var body = new VisualElement();
+            var body = new ScrollView(ScrollViewMode.Vertical);
+            body.contentContainer.AddToClassList("ae-columns");
             body.AddToClassList("ae-body");
 
             var left = new VisualElement();
