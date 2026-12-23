@@ -1,5 +1,7 @@
 ﻿using System.Collections.Generic;
+using Adapters;
 using Constants;
+using Quests;
 using Session;
 using State;
 using UnityEngine;
@@ -248,7 +250,7 @@ namespace Systems
         /// rollback. Caller (UI) refuses the drag visually for non-empty targets.
         /// </summary>
         public static bool TryBuy(Player player, LootableContainerState shop,
-            InventorySlotRef shopSlot, InventorySlotRef playerSlot)
+            InventorySlotRef shopSlot, InventorySlotRef playerSlot, IRaidEvents events = null)
         {
             if (player == null || shop == null || !shop.IsShop) return false;
             var inv = player.Inventory;
@@ -266,6 +268,7 @@ namespace Systems
                 player.Credit(price); // rollback — slot-type mismatch etc.
                 return false;
             }
+            events?.ItemPurchased();
             return true;
         }
 
@@ -274,11 +277,13 @@ namespace Systems
         /// The whole lot must fit, since it is paid for as one.
         /// </summary>
         public static bool TryBuyToBackpack(Player player, LootableContainerState shop,
-            InventorySlotRef shopSlot, int preferredSlot = -1)
+            InventorySlotRef shopSlot, int preferredSlot = -1, IRaidEvents events = null)
         {
             if (player == null || shop == null || !shop.IsShop) return false;
-            return Purchase(player, shop.Inventory, shopSlot,
-                GetBuyPrice(shop, shop.Inventory.GetSlot(shopSlot)), preferredSlot);
+            if (!Purchase(player, shop.Inventory, shopSlot,
+                    GetBuyPrice(shop, shop.Inventory.GetSlot(shopSlot)), preferredSlot)) return false;
+            events?.ItemPurchased();
+            return true;
         }
 
         static bool Purchase(Player player, InventoryState source, InventorySlotRef slot, int price, int preferredSlot)
@@ -316,7 +321,8 @@ namespace Systems
         public static int BuybackPrice(VendorSale sale) =>
             (int)System.Math.Min(int.MaxValue, (sale.Paid * 13L + 9L) / 10L);
 
-        public static bool TryBuyback(Player player, LootableContainerState shop, VendorSale sale)
+        public static bool TryBuyback(Player player, LootableContainerState shop, VendorSale sale,
+            IRaidEvents events = null)
         {
             if (player == null || shop == null || !shop.IsShop || sale == null ||
                 sale.Vendor != shop.OwnerNpcId || !player.Buyback.Contains(sale)) return false;
@@ -327,11 +333,12 @@ namespace Systems
             if (!Purchase(player, source, InventorySlotRef.BackpackSlot(0), BuybackPrice(sale), -1))
                 return false;
             player.Buyback.Remove(sale);
+            events?.ItemPurchased();
             return true;
         }
 
         public static bool TrySell(Player player, LootableContainerState shop,
-            InventorySlotRef playerSlot)
+            InventorySlotRef playerSlot, QuestDatabase quests = null, IRaidEvents events = null)
         {
             if (player == null || shop == null || !shop.IsShop) return false;
             var inv = player.Inventory;
@@ -345,9 +352,9 @@ namespace Systems
             inv.SetSlot(playerSlot, null);
             player.Buyback.Insert(0, new VendorSale(shop.OwnerNpcId, item, price));
             player.Credit(price);
-            if (ApplicationCore.App.IsInitialized)
-                QuestSystem.OnItemSold(player.QuestProgress,
-                    ApplicationCore.App.Instance.QuestDatabase, price);
+            if (quests != null)
+                QuestSystem.OnItemSold(player.QuestProgress, quests, price);
+            events?.ItemSold();
             return true;
         }
     }

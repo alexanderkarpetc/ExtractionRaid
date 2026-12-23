@@ -25,7 +25,6 @@ namespace View.UI.Inventory
             {
                 if (!InsufficientFunds) return;
                 button.AddToClassList("insufficient-funds");
-                button.SetEnabled(false);
             }
         }
 

@@ -9,7 +9,7 @@ namespace Systems
     {
         public const float PickUpRange = 3f;
 
-        static bool CanStack(ItemState item) => item?.Definition?.IsStackable == true &&
+        internal static bool CanStack(ItemState item) => item?.Definition?.IsStackable == true &&
             !item.IsResourceItem && item.Resource < 0 && !item.HasWeaponConfiguration && !item.HasCustomDurability;
 
         public static bool SameStackType(ItemState a, ItemState b) =>
@@ -248,7 +248,7 @@ namespace Systems
                 for (int i = 0; i < InventoryState.BackpackSize && remaining > 0; i++)
                 {
                     var slot = inventory.Backpack[i];
-                    if (slot == null || slot.DefinitionId != defId) continue;
+                    if (slot == null || slot.DefinitionId != defId || !CanStack(slot)) continue;
                     int space = maxStack - slot.StackCount;
                     if (space <= 0) continue;
                     int add = remaining < space ? remaining : space;

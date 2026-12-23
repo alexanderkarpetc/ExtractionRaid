@@ -1143,15 +1143,8 @@ namespace View.UI.Inventory
 
         static bool SellItem(LootableContainerState shop, InventorySlotRef slot)
         {
-            if (!ShopSystem.TrySell(App.Instance.Player, shop, slot)) return false;
-            ReportInventoryAction(RaidEventType.ItemSold);
-            return true;
-        }
-
-        static bool ConfirmPurchase(bool purchased)
-        {
-            if (purchased) ReportInventoryAction(RaidEventType.ItemPurchased);
-            return purchased;
+            var app = App.Instance;
+            return ShopSystem.TrySell(app.Player, shop, slot, app.QuestDatabase, app.RaidSession?.TransactionEvents);
         }
 
         // ── Context actions ──────────────────────────────────
@@ -1253,13 +1246,31 @@ namespace View.UI.Inventory
                 session.ConsumeEvents().ConfirmLootTake(moved, batch);
         }
 
+        static void ReportPurchaseFailure(int price, bool targeted = false)
+        {
+            int missing = price - App.Instance.Player.Credits;
+            string title = missing > 0 ? "Not enough credits" : targeted ? "Slot unavailable" : "Backpack full";
+            string detail = missing > 0 ? $"You need {missing}¢ more."
+                : targeted ? "Choose an empty, compatible slot." : "Make room for the entire item or stack.";
+            NotificationOverlay.Instance?.Push(NotificationKind.Danger, "Shop", title, detail, 3f);
+            ReportInventoryAction(RaidEventType.PurchaseRejected);
+        }
+
         bool CtxPickUpFromLoot(InventorySlotElement slot, int preferredSlot = -1, bool batch = false)
         {
             var playerInv = App.Instance?.Player?.Inventory;
             var lootable  = ResolveLootable(slot.SourceLootableId);
             if (playerInv == null || lootable == null || !IsLootableInRange(slot.SourceLootableId)) return false;
             if (lootable.IsShop)
-                return !batch && ConfirmPurchase(ShopSystem.TryBuyToBackpack(App.Instance.Player, lootable, slot.SlotRef, preferredSlot));
+            {
+                if (batch) return false;
+                var stock = lootable.Inventory.GetSlot(slot.SlotRef);
+                if (stock == null) return false;
+                bool bought = ShopSystem.TryBuyToBackpack(App.Instance.Player, lootable, slot.SlotRef,
+                    preferredSlot, App.Instance.RaidSession?.TransactionEvents);
+                if (!bought) ReportPurchaseFailure(ShopSystem.GetBuyPrice(lootable, stock));
+                return bought;
+            }
             bool moved = LootSystem.TryTake(lootable.Inventory, slot.SlotRef, playerInv, preferredSlot);
             return batch ? moved : ConfirmLootTake(moved);
         }
@@ -1705,7 +1716,14 @@ namespace View.UI.Inventory
                         var srcLootable = ResolveLootable(src.SourceLootableId);
                         if (srcLootable == null) return false;
                         if (srcLootable.IsShop)
-                            return ConfirmPurchase(ShopSystem.TryBuy(App.Instance.Player, srcLootable, src.SlotRef, tgt.SlotRef));
+                        {
+                            var stock = srcLootable.Inventory.GetSlot(src.SlotRef);
+                            if (stock == null) return false;
+                            bool bought = ShopSystem.TryBuy(App.Instance.Player, srcLootable, src.SlotRef,
+                                tgt.SlotRef, App.Instance.RaidSession?.TransactionEvents);
+                            if (!bought) ReportPurchaseFailure(ShopSystem.GetBuyPrice(srcLootable, stock), true);
+                            return bought;
+                        }
                         return ConfirmMove(LootSystem.TryTransfer(srcLootable.Inventory, src.SlotRef,
                             playerInv, tgt.SlotRef), null, tgt.SlotRef);
                     }

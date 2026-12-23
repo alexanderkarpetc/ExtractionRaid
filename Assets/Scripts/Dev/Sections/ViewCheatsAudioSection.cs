@@ -63,5 +63,10 @@ namespace Dev
         [Range(0f, 1f)] public float Extraction = 1f;
         [Range(0f, 1f)] public float RaidTimer = 1f;
         [Range(0f, 1f)] public float RaidResult = 1f;
+
+        [Header("Hideout")]
+        [Range(0f, 1f)] public float Trade = 1f;
+        [Range(0f, 1f)] public float Craft = 1f;
+        [Range(0f, 1f)] public float BuildingUpgrade = 1f;
     }
 }

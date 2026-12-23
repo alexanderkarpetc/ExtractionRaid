@@ -235,19 +235,21 @@ namespace View
             {
                 Label = label,
                 EnabledOverride = canAfford,
-                OnClick = canAfford ? () => OnUpgradeClicked(kind) : (System.Action)null,
+                OnClick = canAfford ? () => OnUpgradeClicked(kind, level) : (System.Action)null,
             });
         }
 
-        void OnUpgradeClicked(BuildingKind kind)
+        void OnUpgradeClicked(BuildingKind kind, int level)
         {
             var app = App.Instance;
             if (app?.Player == null) return;
-            if (!BuildingSystem.TryUpgrade(app.Player, kind)) return;
+            var session = app.RaidSession;
+            if (!BuildingSystem.TryUpgrade(app.Player, kind, level, app.QuestDatabase, session?.TransactionEvents))
+                return;
+            Debug.Log($"[BuildingSystem] Upgraded {kind} → Lv. {level + 1}.");
 
             // Re-render so the new level (and the new upgrade cost / unlocked main
             // action) are reflected immediately.
-            var session = app.RaidSession;
             var player = session?.RaidState?.PlayerEntity;
             if (player != null && player.CraftTargetId != EId.None)
                 OpenDialogueFor(session.RaidState, player.CraftTargetId);

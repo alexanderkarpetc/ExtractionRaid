@@ -342,10 +342,22 @@ namespace View.Audio
                     PlayLocal(_clips.Sort, Volume(.4f, Audio.Loot), 1f, 0f);
                     break;
                 case RaidEventType.ItemSold:
-                    PlayLocal(_clips.Sale, Volume(.6f, Audio.Loot), 1f, 0f);
+                    PlayLocal(_clips.Sale, Volume(.54f, Audio.Trade), 1f, 0f);
                     break;
                 case RaidEventType.ItemPurchased:
-                    PlayLocal(_clips.Purchase, Volume(.6f, Audio.Loot), 1f, 0f);
+                    PlayLocal(_clips.Purchase, Volume(.54f, Audio.Trade), 1f, 0f);
+                    break;
+                case RaidEventType.ItemCrafted:
+                    PlayLocal(_clips.Craft, Volume(.56f, Audio.Craft), 1f, 0f);
+                    break;
+                case RaidEventType.PurchaseRejected:
+                    PlayLocal(_clips.Rejected, Volume(.48f, Audio.Trade), 1f, 0f);
+                    break;
+                case RaidEventType.CraftRejected:
+                    PlayLocal(_clips.Rejected, Volume(.48f, Audio.Craft), 1f, 0f);
+                    break;
+                case RaidEventType.BuildingUpgraded:
+                    PlayLocal(_clips.BuildingUpgrade, Volume(.66f, Audio.BuildingUpgrade), 1f, 0f);
                     break;
                 case RaidEventType.ArmorEquipped:
                     PlayLocal(_clips.EquipArmor, Volume(.55f, Audio.Loot), 1f, 0f);

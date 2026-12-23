@@ -1,13 +1,14 @@
 using System.Collections.Generic;
+using Adapters;
 using Constants;
+using Quests;
 using Session;
 using State;
-using UnityEngine;
 
 namespace Systems
 {
     /// <summary>
-    /// Building level + upgrade rules. Pure helpers — no Unity APIs, no events.
+    /// Building level + upgrade rules. Report the upgrade only after the level changes.
     /// Levels live on <see cref="Player.BuildingLevels"/> (persistent across raids);
     /// materials are consumed from <see cref="Player.Stash"/> first and then from
     /// <see cref="Player.Inventory"/>'s backpack, so the player's raid loadout is
@@ -85,8 +86,11 @@ namespace Systems
         /// increments the building's level by 1. Returns false (no state changes) if
         /// at max level or materials are missing.
         /// </summary>
-        public static bool TryUpgrade(Player player, BuildingKind kind)
+        public static bool TryUpgrade(Player player, BuildingKind kind, int? expectedLevel = null,
+            QuestDatabase quests = null, IRaidEvents events = null)
         {
+            // A stale dialogue button must not buy the next tier at a different cost.
+            if (expectedLevel.HasValue && GetLevel(player, kind) != expectedLevel.Value) return false;
             if (!CanAffordUpgrade(player, kind)) return false;
 
             var recipe = GetNextUpgradeRecipe(player, kind);
@@ -96,10 +100,9 @@ namespace Systems
 
             int newLevel = GetLevel(player, kind) + 1;
             player.SetBuildingLevel(kind, newLevel);
-            if (ApplicationCore.App.IsInitialized)
-                QuestSystem.OnBuildingUpgraded(player.QuestProgress,
-                    ApplicationCore.App.Instance.QuestDatabase, kind, newLevel);
-            Debug.Log($"[BuildingSystem] Upgraded {kind} → Lv. {newLevel}.");
+            if (quests != null)
+                QuestSystem.OnBuildingUpgraded(player.QuestProgress, quests, kind, newLevel);
+            events?.BuildingUpgraded();
             return true;
         }
 

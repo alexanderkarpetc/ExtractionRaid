@@ -313,6 +313,43 @@ namespace View.UI.Inventory
             }
         }
 
+        static string CraftProblem(InventoryState inv, CraftRecipe recipe)
+        {
+            switch (CraftingSystem.Check(inv, recipe))
+            {
+                case CraftBlocker.None: return null;
+                case CraftBlocker.BackpackFull: return "Backpack full. Make room for the whole batch.";
+                case CraftBlocker.MissingMaterials:
+                    var missing = new List<string>();
+                    foreach (var part in recipe.Ingredients)
+                    {
+                        int count = part.Count - CraftingSystem.CountIngredient(inv, part.DefinitionId);
+                        if (count <= 0) continue;
+                        var name = ItemDefinition.Get(part.DefinitionId)?.DisplayName ?? part.DefinitionId;
+                        missing.Add($"{name} ×{count}");
+                    }
+                    return "Missing " + string.Join(", ", missing);
+                default: return "Recipe unavailable.";
+            }
+        }
+
+        void Craft(CraftRecipe recipe)
+        {
+            var app = App.Instance;
+            if (_page != "craft" || app?.RaidSession == null) return;
+            if (app.RaidSession.RequestCraft(recipe.RecipeId))
+            {
+                NotificationOverlay.Instance?.Push(NotificationKind.Success, "Crafted",
+                    $"{recipe.DisplayName} ×{recipe.ResultCount}", "Added to your backpack.", 3f);
+                return;
+            }
+
+            var reason = CraftProblem(app.Player.Inventory, recipe) ?? "Recipe unavailable.";
+            NotificationOverlay.Instance?.Push(NotificationKind.Danger, "Crafting",
+                $"Cannot craft {recipe.DisplayName}", reason, 3f);
+            ReportInventoryAction(Adapters.RaidEventType.CraftRejected);
+        }
+
         void RefreshRecipes(InventoryState inv)
         {
             var list = _window.Q<ScrollView>("recipes");
@@ -327,7 +364,8 @@ namespace View.UI.Inventory
                 card.Add(art);
                 var copy = new VisualElement();
                 copy.AddToClassList("copy");
-                var title = new Label(recipe.DisplayName);
+                var title = new Label(recipe.ResultCount > 1
+                    ? $"{recipe.DisplayName} ×{recipe.ResultCount}" : recipe.DisplayName);
                 title.AddToClassList("name");
                 copy.Add(title);
                 var parts = new List<string>();
@@ -339,10 +377,16 @@ namespace View.UI.Inventory
                 var ingredients = new Label(recipe.Description + "\n" + string.Join("  ·  ", parts));
                 ingredients.AddToClassList("ingredients");
                 copy.Add(ingredients);
+                var problem = CraftProblem(inv, recipe);
+                if (problem != null)
+                {
+                    var warning = new Label(problem);
+                    warning.AddToClassList("craft-warning");
+                    copy.Add(warning);
+                }
                 card.Add(copy);
-                var button = new Button(() => App.Instance?.RaidSession?.RequestCraft(recipe.RecipeId)) { text = "Craft" };
-                button.AddToClassList("primary");
-                button.SetEnabled(CraftingSystem.CanCraft(inv, recipe));
+                var button = new Button(() => Craft(recipe)) { text = "Craft" };
+                button.AddToClassList(problem == null ? "primary" : "unavailable");
                 card.Add(button);
                 list.Add(card);
             }
@@ -537,13 +581,12 @@ namespace View.UI.Inventory
                 var button = new Button(() =>
                 {
                     if (!_buybackOpen || _page != "loot" || _vendor != FindNearbyShop()) return;
-                    if (!ConfirmPurchase(ShopSystem.TryBuyback(player, _vendor, sale)))
-                        NotificationOverlay.Instance?.Push(NotificationKind.Danger, "Shop", "Backpack full",
-                            "Make room for the entire item or stack.");
+                    if (!player.Buyback.Contains(sale)) return;
+                    if (!ShopSystem.TryBuyback(player, _vendor, sale, App.Instance.RaidSession?.TransactionEvents))
+                        ReportPurchaseFailure(price);
                 });
                 button.text = affordable ? $"Buy back\n{price}¢" : $"{price}¢\nNeed {price - player.Credits}¢";
-                button.SetEnabled(affordable);
-                if (affordable) button.AddToClassList("primary");
+                button.AddToClassList(affordable ? "primary" : "unavailable");
                 row.Add(button);
                 _soldItems.Add(row);
             }

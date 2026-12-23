@@ -82,6 +82,85 @@ namespace Tests.EditMode
                 "Bots start loaded to their own composed capacity, whatever rarity they rolled.");
         }
 
+        // ── Magazine count follows the item ───────────────────────
+
+        // Equipped weapon with the given loaded rounds, plus its inventory item.
+        (RaidState state, InventoryState inventory, ItemState item) Equip(int authored, int loaded)
+        {
+            var state = EditModeTestsUtils.CreateStateWithPlayer(Vector3.zero);
+            var inventory = new InventoryState();
+            var item = ItemState.CreateWeapon(new EId(900), "Weapon", new WeaponConfiguration(
+                new PayloadCoreInstance("BallisticRound", RarityTier.Common),
+                new DeliveryCoreInstance("SingleAction", RarityTier.Common),
+                exotic: null, ammoInMagazine: authored));
+            inventory.WeaponSlots[0] = item;
+            var weapon = WeaponSyncSystem.BuildWeaponForItem(item, _registry, _events);
+            weapon.AmmoInMagazine = loaded;
+            state.PlayerEntity.Hotbar[0] = weapon;
+            WeaponSyncSystem.WriteBackMagazines(state.PlayerEntity, inventory);
+            return (state, inventory, item);
+        }
+
+        [TestCase(Capacity, 0)]
+        [TestCase(Capacity, 2)]
+        [TestCase(0, 5)]
+        public void StowAndReequip_KeepsLoadedRounds(int authored, int loaded)
+        {
+            var (_, inventory, item) = Equip(authored, loaded);
+
+            Assert.IsTrue(InventorySystem.TryMove(inventory,
+                InventorySlotRef.Weapon(0), InventorySlotRef.BackpackSlot(0)));
+            Assert.IsTrue(InventorySystem.TryMove(inventory,
+                InventorySlotRef.BackpackSlot(0), InventorySlotRef.Weapon(0)));
+
+            Assert.AreEqual(loaded, WeaponSyncSystem.BuildWeaponForItem(item, _registry, _events).AmmoInMagazine);
+        }
+
+        [Test]
+        public void DropAndPickUp_KeepsLoadedRounds()
+        {
+            var (state, inventory, _) = Equip(Capacity, 1);
+
+            Assert.IsTrue(InventorySystem.TryDrop(state, inventory, InventorySlotRef.Weapon(0), Vector3.zero, _events));
+            var pickedUp = state.GroundItems[0].ToItem();
+
+            Assert.AreEqual(1, WeaponSyncSystem.BuildWeaponForItem(pickedUp, _registry, _events).AmmoInMagazine);
+        }
+
+        [Test]
+        public void SaveAndLoad_KeepsLoadedRounds()
+        {
+            var (_, _, item) = Equip(Capacity, 3);
+
+            var loadedItem = Save.ItemSaveData.FromState(item).ToState();
+
+            Assert.AreEqual(3, WeaponSyncSystem.BuildWeaponForItem(loadedItem, _registry, _events).AmmoInMagazine);
+        }
+
+        [Test]
+        public void WriteBack_DoesNotTriggerARebuild()
+        {
+            var (state, inventory, item) = Equip(Capacity, 4);
+
+            Assert.AreEqual(state.PlayerEntity.Hotbar[0].ConfigVersion, item.WeaponConfigVersion);
+            Assert.AreEqual(0, inventory.Version);
+        }
+
+        [Test]
+        public void WriteBack_SkipsAWeaponThatIsNoLongerInTheSlot()
+        {
+            var (state, inventory, _) = Equip(Capacity, 1);
+            var other = ItemState.CreateWeapon(new EId(901), "Weapon", new WeaponConfiguration(
+                new PayloadCoreInstance("BallisticRound", RarityTier.Common),
+                new DeliveryCoreInstance("SingleAction", RarityTier.Common),
+                exotic: null, ammoInMagazine: 5));
+            inventory.WeaponSlots[0] = other;
+
+            WeaponSyncSystem.WriteBackMagazines(state.PlayerEntity, inventory);
+
+            Assert.AreEqual(5, other.WeaponConfiguration.AmmoInMagazine);
+        }
+
         WeaponEntityState Build(int ammoInMagazine)
         {
             var config = new WeaponConfiguration(

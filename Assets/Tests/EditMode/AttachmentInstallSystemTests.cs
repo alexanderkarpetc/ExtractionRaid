@@ -111,6 +111,86 @@ namespace Tests.EditMode
             Assert.IsFalse(AttachmentInstallSystem.InstalledIn(w, AttachmentSlot.Magazine).HasValue);
         }
 
+        // ── Loaded rounds when the magazine shrinks ───────────
+
+        // Weapon with a 20-round base magazine, a +50% mod (30) and a -20% mod (16).
+        (ItemState weapon, ICoreDefinitionRegistry registry) MagazineFixture(int loaded)
+        {
+            var payload  = WeaponBuilderTestFactory.MakeBallistic(id: "p", ammoType: "Ammo_Rifle",
+                commonStats: new CommonPayloadStats { Damage = 10f });
+            var delivery = WeaponBuilderTestFactory.MakeDelivery(id: "d",
+                commonStats: new DeliveryStats { FireInterval = 0.5f, MagazineSize = 20 });
+            var big   = WeaponBuilderTestFactory.MakeAttachment(Mag, Mag, AttachmentSlot.Magazine,
+                (WeaponStatAxis.MagazineSize, 50f));
+            var small = WeaponBuilderTestFactory.MakeAttachment("QuickMag", "QuickMag", AttachmentSlot.Magazine,
+                (WeaponStatAxis.MagazineSize, -20f));
+            var db = WeaponBuilderTestFactory.MakeDatabase(
+                payloads: new[] { payload }, deliveries: new[] { delivery }, attachments: new[] { big, small });
+            _cleanup.Add(payload); _cleanup.Add(delivery); _cleanup.Add(big); _cleanup.Add(small); _cleanup.Add(db);
+
+            var weapon = Weapon();
+            weapon.WeaponConfiguration.AmmoInMagazine = loaded;
+            weapon.WeaponConfiguration.Attachments = new[] { new AttachmentInstance(AttachmentSlot.Magazine, Mag) };
+            return (weapon, WeaponBuilderTestFactory.MakeRegistry(db));
+        }
+
+        int Count(string id)
+        {
+            int total = 0;
+            foreach (var item in _inv.Backpack)
+                if (item != null && item.DefinitionId == id) total += item.StackCount;
+            return total;
+        }
+
+        [TestCase(30, 20, 10)]
+        [TestCase(20, 20, 0)]
+        [TestCase(3, 3, 0)]
+        public void Remove_BigMagazine_ReturnsRoundsThatNoLongerFit(int loaded, int left, int returned)
+        {
+            var (w, reg) = MagazineFixture(loaded);
+
+            Assert.IsTrue(AttachmentInstallSystem.Remove(w, reg, _inv, Alloc, AttachmentSlot.Magazine, out var err), err);
+
+            Assert.AreEqual(left, w.WeaponConfiguration.AmmoInMagazine);
+            Assert.AreEqual(returned, Count("Ammo_Rifle"));
+        }
+
+        [Test]
+        public void Install_SmallerMagazine_ReturnsRoundsThatNoLongerFit()
+        {
+            var (w, reg) = MagazineFixture(loaded: 30);
+            _inv.Backpack[0] = ItemState.Create(Alloc(), "QuickMag");
+
+            Assert.IsTrue(AttachmentInstallSystem.Install(w, reg, _inv, Alloc, "QuickMag", out var err), err);
+
+            Assert.AreEqual(16, w.WeaponConfiguration.AmmoInMagazine);
+            Assert.AreEqual(14, Count("Ammo_Rifle"));
+            Assert.AreEqual(1, Count(Mag));
+        }
+
+        [TestCase(true)]
+        [TestCase(false)]
+        public void MagazineChange_NoRoomForRounds_IsBlockedAndLosesNothing(bool remove)
+        {
+            var (w, reg) = MagazineFixture(loaded: 30);
+            for (int i = 1; i < InventoryState.BackpackSize; i++)
+                _inv.Backpack[i] = ItemState.Create(Alloc(), "Medkit");
+            if (!remove) _inv.Backpack[0] = ItemState.Create(Alloc(), "QuickMag");
+
+            bool ok = remove
+                ? AttachmentInstallSystem.Remove(w, reg, _inv, Alloc, AttachmentSlot.Magazine, out var err)
+                : AttachmentInstallSystem.Install(w, reg, _inv, Alloc, "QuickMag", out err);
+
+            Assert.IsFalse(ok);
+            Assert.IsNotNull(err);
+            Assert.AreEqual(30, w.WeaponConfiguration.AmmoInMagazine);
+            Assert.AreEqual(Mag, AttachmentInstallSystem.InstalledIn(w, AttachmentSlot.Magazine).Value.DefinitionId);
+            Assert.AreEqual(0, w.WeaponConfigVersion);
+            Assert.AreEqual(0, Count(Mag));
+            Assert.AreEqual(remove ? 0 : 1, Count("QuickMag"));
+            Assert.AreEqual(0, Count("Ammo_Rifle"));
+        }
+
         // ── CompatibleArchetype enforcement (P3-2) ────────────
 
         AttachmentDefinition MkArchetypeMod(string id, AttachmentSlot slot, string archetype)

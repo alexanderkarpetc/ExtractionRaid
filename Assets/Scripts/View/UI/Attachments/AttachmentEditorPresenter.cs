@@ -145,7 +145,7 @@ namespace View.UI.Attachments
         public bool Remove(AttachmentSlot slot)
         {
             LastError = null;
-            bool ok = AttachmentInstallSystem.Remove(_weapon, _inventory, _allocateEId, slot, out var err);
+            bool ok = AttachmentInstallSystem.Remove(_weapon, _registry, _inventory, _allocateEId, slot, out var err);
             LastError = err;
             if (ok) StateChanged?.Invoke();
             return ok;

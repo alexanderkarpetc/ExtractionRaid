@@ -175,6 +175,9 @@ namespace View.Audio
         public readonly AudioClip[] Sort = Load("Audio/Inventory/Sort");
         public readonly AudioClip[] Sale = Load("Audio/Inventory/Sale");
         public readonly AudioClip[] Purchase = Load("Audio/Inventory/Purchase");
+        public readonly AudioClip[] Craft = Load("Audio/Hideout/Craft");
+        public readonly AudioClip[] Rejected = Load("Audio/Hideout/Rejected");
+        public readonly AudioClip[] BuildingUpgrade = Load("Audio/Hideout/Upgrade");
         public readonly AudioClip[] EquipArmor = Load("Audio/Inventory/Equip");
         public readonly AudioClip[] UnequipArmor = Load("Audio/Inventory/Unequip");
         public readonly AudioClip[] MedkitOpen = Load("Audio/Medicine/Medkit/Open");

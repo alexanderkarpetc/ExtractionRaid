@@ -116,7 +116,7 @@
 .sale-info Label { white-space: normal; font-size: 23px; }
 .sale-info .paid { font-size: 19px; color: var(--atomic-muted); }
 .sale-row Button { width: 148px; min-height: 58px; flex-shrink: 0; white-space: normal; }
-.sale-row Button:disabled { color: #ff9283; background-color: #3b2422; opacity: 1; }
+.sale-row Button.unavailable, .recipe Button.unavailable { color: #ff9283; background-color: #3b2422; }
 #lootList { flex-grow: 1; min-height: 0; }
 #lootList .inv-subpanel { flex-shrink: 0; padding-bottom: 10px; border-bottom-width: 1px; border-bottom-color: var(--atomic-line); }
 .inv-subpanel { flex-shrink: 1; margin-bottom: 10px; min-height: 0; }
@@ -263,5 +263,6 @@
 
 .tabs .glyph { width: 23px; height: 23px; }
 .with-gear .vital .track { height: 18px; }
-.recipe .primary { min-height: 46px; min-width: 90px; }
+.recipe Button { min-height: 46px; min-width: 90px; flex-shrink: 0; }
+.recipe .craft-warning { color: var(--atomic-gold); font-size: 20px; white-space: normal; margin-top: 6px; }
 .foot Label { font-size: 26px; }

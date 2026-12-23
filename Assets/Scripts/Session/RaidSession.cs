@@ -871,6 +871,7 @@ namespace Session
             // sustained fire, decay leads коли player не стріляє.
             WeaponHeatSystem.Tick(RaidState, in context);
             ShootingSystem.Tick(RaidState, in context);
+            WeaponSyncSystem.WriteBackMagazines(RaidState.PlayerEntity, App.Instance.Player.Inventory);
 
             PlayerVisionSystem.Tick(RaidState, in context); // resolve sniper-scope reveal before FOV
             PlayerFOVSystem.Tick(RaidState, in context);
@@ -1024,6 +1025,8 @@ namespace Session
 
         public RaidEventBuffer ConsumeEvents() => _eventBuffer;
 
+        public IRaidEvents TransactionEvents => IsActive && Arena == null ? _eventBuffer : null;
+
         public void ClearEvents() => _eventBuffer.Clear();
 
         public void ReportHit(HitSignal signal)
@@ -1038,7 +1041,7 @@ namespace Session
 
         public bool RequestCraft(string recipeId)
         {
-            return CraftingSystem.TryCraft(RaidState, App.Instance.Player.Inventory, recipeId);
+            return CraftingSystem.TryCraft(RaidState, App.Instance.Player.Inventory, recipeId, TransactionEvents);
         }
 
         public void End()

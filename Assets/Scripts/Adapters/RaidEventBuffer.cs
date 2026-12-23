@@ -60,6 +60,10 @@ namespace Adapters
         ItemPurchased,
         MedkitCompleted,
         BandageApplied,
+        ItemCrafted,
+        BuildingUpgraded,
+        PurchaseRejected,
+        CraftRejected,
     }
 
     public struct RaidEvent
@@ -93,6 +97,11 @@ namespace Adapters
         readonly List<RaidEvent> _events = new();
 
         public IReadOnlyList<RaidEvent> All => _events;
+
+        public void ItemPurchased() => _events.Add(new RaidEvent { Type = RaidEventType.ItemPurchased });
+        public void ItemSold() => _events.Add(new RaidEvent { Type = RaidEventType.ItemSold });
+        public void ItemCrafted() => _events.Add(new RaidEvent { Type = RaidEventType.ItemCrafted });
+        public void BuildingUpgraded() => _events.Add(new RaidEvent { Type = RaidEventType.BuildingUpgraded });
 
         // Partial pickup is a success even when the ground item survives.
         public bool ConfirmLootTake(bool moved, bool batch = false)

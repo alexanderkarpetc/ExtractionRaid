@@ -43,6 +43,10 @@ namespace Adapters
         void MedkitUseStopped();
         void MedkitCompleted();
         void BandageApplied();
+        void ItemPurchased();
+        void ItemSold();
+        void ItemCrafted();
+        void BuildingUpgraded();
 
         void HitConfirmed(bool isKill, bool isHeadshot = false,
             float absorptionRatio = 0f, bool isRicochet = false);

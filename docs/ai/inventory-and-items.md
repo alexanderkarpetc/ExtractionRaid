@@ -56,6 +56,12 @@ items and allow withdrawals, with deposits blocked until space is available.
 
 ## Crafting, shop and building
 
+Crafting previews and commits the same backpack payment in slot order. Check capacity
+after the planned payment, including slots freed by ingredients. The whole output must
+fit before spending anything. Clear consumed quick bindings before reusing slots, then
+fill compatible stacks before putting the remainder in empty slots. Recipe cards show
+shortages. An attempt reports the failure or the actual batch added to the backpack.
+
 Buyback belongs to the player profile and is scoped to the vendor ID. Keep the sold
 item and the amount paid separately from normal vendor stock. Reopening trade or
 reloading the hideout retains sales. Starting a raid expires them for every vendor.

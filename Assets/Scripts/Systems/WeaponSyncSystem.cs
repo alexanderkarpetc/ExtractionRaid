@@ -69,6 +69,27 @@ namespace Systems
         }
 
         /// <summary>
+        /// Copies live magazine counts back to the equipped items, so a weapon keeps its rounds when
+        /// it is stowed, dropped, modified, saved or taken into the next raid. Runs every tick after
+        /// shooting. Does not bump WeaponConfigVersion: that would rebuild the weapon on every shot.
+        /// </summary>
+        public static void WriteBackMagazines(PlayerEntityState player, InventoryState inventory)
+        {
+            if (player == null || inventory == null) return;
+
+            for (int i = 0; i < PlayerEntityState.HotbarSize; i++)
+            {
+                var item = inventory.WeaponSlots[i];
+                var weapon = player.Hotbar[i];
+                if (item == null || weapon == null || !item.HasWeaponConfiguration) continue;
+                // A stale pair (item swapped or modified this tick) is rebuilt by the next Tick.
+                if (weapon.Id != item.Id || weapon.ConfigVersion != item.WeaponConfigVersion) continue;
+
+                item.WeaponConfiguration.AmmoInMagazine = weapon.AmmoInMagazine;
+            }
+        }
+
+        /// <summary>
         /// Builds a <see cref="WeaponEntityState"/> for an inventory weapon item via the
         /// assembly pipeline. Returns null on failure (ghost-weapon path per D7): caller
         /// should leave the inventory item in place and treat the hotbar slot as empty.

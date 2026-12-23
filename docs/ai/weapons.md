@@ -28,6 +28,8 @@ cooldown timing.
   cadence matches `FireInterval` at any frame rate; a frame never fires more than one shot.
 - Charge payloads capture charge on release; burst delivery owns its remaining-shot state until done.
 - Empty magazines dry-fire and require reload; switching weapons preserves the source item state.
+- The live magazine count is written back to the equipped item every tick, without bumping its config
+  version. Attachments that shrink the magazine return the extra rounds to the backpack.
 - Manual and automatic reloads publish the effective duration, including progression modifiers.
   The audio presenter uses that duration and stops playback when the reload ends or is interrupted.
 

@@ -183,6 +183,10 @@ namespace Tests.EditMode.Fakes
         public int BandagesApplied;
         public void MedkitCompleted() => MedkitCompletions++;
         public void BandageApplied() => BandagesApplied++;
+        public void ItemPurchased() { }
+        public void ItemSold() { }
+        public void ItemCrafted() { }
+        public void BuildingUpgraded() { }
 
         public bool HitConfirmedCalled;
         public bool HitConfirmedIsKill;

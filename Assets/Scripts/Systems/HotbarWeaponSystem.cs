@@ -14,10 +14,9 @@ namespace Systems
     {
         /// <summary>
         /// Swaps two weapon hotbar slots. Exchanges BOTH the inventory item references and the
-        /// live runtime <see cref="WeaponEntityState"/> entities so magazines / heat / phase are
+        /// live runtime <see cref="WeaponEntityState"/> entities so heat / phase are
         /// preserved — if only the inventory refs were swapped, <see cref="WeaponSyncSystem"/>
-        /// would see mismatched Ids next tick and rebuild both weapons, resetting AmmoInMagazine
-        /// to the config's spawn value.
+        /// would see mismatched Ids next tick and rebuild both weapons.
         ///
         /// Selection follows the equipped weapon to its new slot (so the weapon stays in hand,
         /// just changes position). A holstered selection (-1) is left untouched.

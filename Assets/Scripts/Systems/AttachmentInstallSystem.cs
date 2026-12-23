@@ -133,8 +133,17 @@ namespace Systems
                 }
             }
 
-            weapon.WeaponConfiguration.Attachments =
-                WithSlot(weapon.WeaponConfiguration.Attachments, slot, new AttachmentInstance(slot, modId));
+            var next = WithSlot(weapon.WeaponConfiguration.Attachments, slot, new AttachmentInstance(slot, modId));
+            if (!UnloadExcessRounds(weapon, next, registry, inventory, allocateEId))
+            {
+                // Undo the swap, so neither mods nor rounds are lost.
+                if (prev.HasValue) ConsumeFromBackpack(inventory, prev.Value.DefinitionId);
+                ReturnToBackpack(inventory, modId, allocateEId);
+                error = NoRoomForRounds;
+                return false;
+            }
+
+            weapon.WeaponConfiguration.Attachments = next;
             weapon.WeaponConfigVersion++;
             return true;
         }
@@ -143,8 +152,8 @@ namespace Systems
         /// Removes the mod in <paramref name="slot"/> and returns it to the backpack
         /// (recoverable). Returns false when the slot is empty or the backpack is full.
         /// </summary>
-        public static bool Remove(ItemState weapon, InventoryState inventory,
-                                  Func<EId> allocateEId, AttachmentSlot slot, out string error)
+        public static bool Remove(ItemState weapon, ICoreDefinitionRegistry registry,
+                                  InventoryState inventory, Func<EId> allocateEId, AttachmentSlot slot, out string error)
         {
             error = null;
             if (weapon == null || !weapon.HasWeaponConfiguration) return false;
@@ -159,9 +168,49 @@ namespace Systems
                 return false;
             }
 
-            weapon.WeaponConfiguration.Attachments =
-                WithSlot(weapon.WeaponConfiguration.Attachments, slot, null);
+            var next = WithSlot(weapon.WeaponConfiguration.Attachments, slot, null);
+            if (!UnloadExcessRounds(weapon, next, registry, inventory, allocateEId))
+            {
+                ConsumeFromBackpack(inventory, prev.Value.DefinitionId);
+                error = NoRoomForRounds;
+                return false;
+            }
+
+            weapon.WeaponConfiguration.Attachments = next;
             weapon.WeaponConfigVersion++;
+            return true;
+        }
+
+        const string NoRoomForRounds = "Backpack full — free a slot for the rounds in the magazine.";
+
+        // When the new attachments shrink the magazine, moves the loaded rounds that no longer fit
+        // to the backpack. Returns false, changing nothing, when they don't all fit there.
+        static bool UnloadExcessRounds(ItemState weapon, AttachmentInstance[] next,
+            ICoreDefinitionRegistry registry, InventoryState inventory, Func<EId> allocateEId)
+        {
+            var config = weapon.WeaponConfiguration;
+            if (!WeaponAssemblySystem.TryAssemble(config, registry, out var before, out _)) return true;
+            config.Attachments = next;
+            if (!WeaponAssemblySystem.TryAssemble(config, registry, out var after, out _)) return true;
+
+            string ammoId = after.PayloadDefinition.AmmoType;
+            var ammo = string.IsNullOrEmpty(ammoId) ? null : ItemDefinition.Get(ammoId);
+            // Authored counts can exceed the capacity; those extra rounds were never loaded.
+            int loaded = Math.Min(config.AmmoInMagazine, before.Stats.MagazineSize);
+            int excess = loaded - after.Stats.MagazineSize;
+            if (ammo == null || excess <= 0) return true;
+
+            int room = 0;
+            for (int i = 0; i < InventoryState.BackpackSize; i++)
+            {
+                var item = inventory.Backpack[i];
+                if (item == null) room += ammo.MaxStackSize;
+                else if (item.DefinitionId == ammoId) room += Math.Max(0, ammo.MaxStackSize - item.StackCount);
+            }
+            if (room < excess) return false;
+
+            InventorySystem.AddToBackpack(inventory, ammoId, excess, allocateEId);
+            weapon.WeaponConfiguration.AmmoInMagazine = after.Stats.MagazineSize;
             return true;
         }
 
