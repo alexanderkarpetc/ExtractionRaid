@@ -2427,6 +2427,10 @@ PrefabInstance:
       propertyPath: 'm_Materials.Array.data[0]'
       value: 
       objectReference: {fileID: 2100000, guid: e19bf5695d4956041a9708699ddddd03, type: 2}
+    - target: {fileID: 3134681278205534598, guid: 2cace4a62cf535e4b989c59f7b8bd3d3, type: 3}
+      propertyPath: m_StaticEditorFlags
+      value: 2147483647
+      objectReference: {fileID: 0}
     - target: {fileID: 3487382535658927190, guid: 2cace4a62cf535e4b989c59f7b8bd3d3, type: 3}
       propertyPath: m_LocalPosition.x
       value: -1.638
@@ -2467,11 +2471,23 @@ PrefabInstance:
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
       objectReference: {fileID: 0}
+    - target: {fileID: 4286539051990376691, guid: 2cace4a62cf535e4b989c59f7b8bd3d3, type: 3}
+      propertyPath: m_Enabled
+      value: 1
+      objectReference: {fileID: 0}
     - target: {fileID: 5163930087100590635, guid: 2cace4a62cf535e4b989c59f7b8bd3d3, type: 3}
       propertyPath: m_Name
       value: ER_SlotMachine_A
       objectReference: {fileID: 0}
     - target: {fileID: 5163930087100590635, guid: 2cace4a62cf535e4b989c59f7b8bd3d3, type: 3}
+      propertyPath: m_StaticEditorFlags
+      value: 2147483647
+      objectReference: {fileID: 0}
+    - target: {fileID: 5289964106735426320, guid: 2cace4a62cf535e4b989c59f7b8bd3d3, type: 3}
+      propertyPath: m_StaticEditorFlags
+      value: 2147483647
+      objectReference: {fileID: 0}
+    - target: {fileID: 7565537487328221799, guid: 2cace4a62cf535e4b989c59f7b8bd3d3, type: 3}
       propertyPath: m_StaticEditorFlags
       value: 2147483647
       objectReference: {fileID: 0}
@@ -22388,8 +22404,8 @@ Transform:
   m_GameObject: {fileID: 1987617177}
   serializedVersion: 2
   m_LocalRotation: {x: 0.023996012, y: -0.000000029802322, z: -0, w: 0.9997121}
-  m_LocalPosition: {x: -1.696, y: 2.402, z: -9.676}
-  m_LocalScale: {x: 1.4, y: 0.5, z: 0.50000006}
+  m_LocalPosition: {x: -1.696, y: 2.417, z: -9.965}
+  m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 6104544759488179051}
@@ -22434,7 +22450,7 @@ Light:
   serializedVersion: 12
   m_Type: 2
   m_Color: {r: 1, g: 1, b: 1, a: 1}
-  m_Intensity: 7
+  m_Intensity: 12
   m_Range: 15.1
   m_SpotAngle: 30
   m_InnerSpotAngle: 21.80208
@@ -43764,7 +43780,7 @@ Transform:
   m_GameObject: {fileID: 8760974995311278397}
   serializedVersion: 2
   m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
-  m_LocalPosition: {x: 1.744, y: 1.881, z: 13.935}
+  m_LocalPosition: {x: 1.79, y: 1.881, z: 13.756}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -50401,9 +50417,9 @@ Light:
   m_Enabled: 1
   serializedVersion: 12
   m_Type: 2
-  m_Color: {r: 1, g: 0.64426154, b: 0.2688679, a: 1}
-  m_Intensity: 2
-  m_Range: 4
+  m_Color: {r: 0.9716981, g: 0.7093308, b: 0.43543077, a: 1}
+  m_Intensity: 5
+  m_Range: 10
   m_SpotAngle: 30
   m_InnerSpotAngle: 21.80208
   m_CookieSize2D: {x: 0.5, y: 0.5}
@@ -54130,9 +54146,9 @@ Light:
   m_Enabled: 1
   serializedVersion: 12
   m_Type: 2
-  m_Color: {r: 1, g: 0.64426154, b: 0.2688679, a: 1}
-  m_Intensity: 2
-  m_Range: 4
+  m_Color: {r: 0.990566, g: 0.7231042, b: 0.4438857, a: 1}
+  m_Intensity: 5
+  m_Range: 10
   m_SpotAngle: 30
   m_InnerSpotAngle: 21.80208
   m_CookieSize2D: {x: 0.5, y: 0.5}
