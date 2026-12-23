@@ -48,7 +48,8 @@ The stash opens immediately without a loot search. Dropping a matching stack ont
 another fills it to MaxStackSize and leaves overflow in the source slot.
 The stash is usable at building level zero. Each stored stack takes one slot.
 The stash list can contain null slots. Keep indices stable on withdrawal and
-material consumption. Quick deposits fill the first gap. Save occupied slots
+material consumption. Quick deposits top up compatible stacks in slot order before
+using the first gap. If no slot is free, leave the remainder in the backpack. Save occupied slots
 with their indices and load legacy entries in their original order.
 Capacity follows the saved building level. Existing over-capacity saves retain all
 items and allow withdrawals, with deposits blocked until space is available.

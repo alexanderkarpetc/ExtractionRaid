@@ -108,7 +108,8 @@ namespace Tests.EditMode
         {
             var player = new Session.Player();
             int capacity = StashSystem.Capacity(player);
-            for (int i = 0; i <= capacity; i++) player.Stash.Add(MakeItem("Bandage"));
+            // Once back at capacity, a partial stack would still accept a quick deposit.
+            for (int i = 0; i <= capacity; i++) player.Stash.Add(MakeItem("Bandage", 3));
             var loaded = new Session.Player();
             loaded.LoadFrom(player.ToSaveData());
             Assert.AreEqual(capacity + 1, loaded.Stash.Count);
@@ -156,6 +157,52 @@ namespace Tests.EditMode
             Assert.AreEqual("Bandage", player.Stash[0].DefinitionId);
             Assert.AreEqual("Medkit", player.Stash[1].DefinitionId);
             Assert.AreEqual("Grenade", player.Stash[2].DefinitionId);
+        }
+
+        [Test]
+        public void QuickDeposit_FillsMatchingStacksBeforeFirstGap()
+        {
+            _stash.Add(null);
+            _stash.Add(MakeItem("Ammo_Rifle", 58));
+            _stash.Add(MakeItem("Ammo_EnergyCell", 12));
+            _stash.Add(MakeItem("Ammo_Rifle", 55));
+            var ammo = MakeItem("Ammo_Rifle", 10);
+            _playerInv.Backpack[0] = ammo;
+            Assert.IsTrue(StashSystem.TryDeposit(_playerInv, _stash, InventorySlotRef.BackpackSlot(0)));
+            Assert.AreEqual(60, _stash[1].StackCount);
+            Assert.AreEqual(12, _stash[2].StackCount);
+            Assert.AreEqual(60, _stash[3].StackCount);
+            Assert.AreSame(ammo, _stash[0]);
+            Assert.AreEqual(3, ammo.StackCount);
+            Assert.IsNull(_playerInv.Backpack[0]);
+        }
+
+        [TestCase(1, 0)]
+        [TestCase(3, 2)]
+        public void QuickDeposit_FullStashUsesRemainingStackRoom(int count, int remainder)
+        {
+            for (int i = 0; i < StashSystem.CapacityAtLevel(0); i++)
+                _stash.Add(MakeItem("Bandage", i == 0 ? 2 : 3));
+            _playerInv.Backpack[0] = MakeItem("Bandage", count);
+            _playerInv.QuickSlotBindings[0] = 0;
+            int version = _playerInv.Version;
+            var slot = InventorySlotRef.BackpackSlot(0);
+            Assert.IsTrue(StashSystem.TryDeposit(_playerInv, _stash, slot));
+            Assert.AreEqual(3, _stash[0].StackCount);
+            Assert.AreEqual(remainder, _playerInv.Backpack[0]?.StackCount ?? 0);
+            Assert.AreEqual(remainder == 0 ? -1 : 0, _playerInv.QuickSlotBindings[0]);
+            Assert.Greater(_playerInv.Version, version);
+            Assert.IsFalse(StashSystem.TryDeposit(_playerInv, _stash, slot));
+        }
+
+        [Test]
+        public void ExplicitDeposit_PreservesSeparateStacks()
+        {
+            _stash.Add(MakeItem("Ammo_Rifle", 20));
+            _playerInv.Backpack[0] = MakeItem("Ammo_Rifle", 10);
+            Assert.IsTrue(StashSystem.TryDeposit(_playerInv, _stash, InventorySlotRef.BackpackSlot(0), destination: 2));
+            Assert.AreEqual(20, _stash[0].StackCount);
+            Assert.AreEqual(10, _stash[2].StackCount);
         }
 
         [Test]

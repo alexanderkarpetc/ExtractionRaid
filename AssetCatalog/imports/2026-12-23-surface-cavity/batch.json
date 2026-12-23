@@ -1,0 +1,30 @@
+{
+  "title": "Глибока тріщина в асфальті та оновлена яма",
+  "notes": "Спільний шейдер SurfaceCavity. Перевірено залежності, компіляцію, рендер у перспективі та ортографічній проєкції в Unity Edit Mode. Без Play Mode. Заглиблення візуальні.",
+  "items": [
+    {
+      "action": "Додано",
+      "prefab": "Assets/Resources/Environment/Prefabs/Infrastructure/Road/ER_AsphaltCrack_A.prefab",
+      "source": "Quad.fbx + T_AsphaltCrack_A_SDF.asset",
+      "size": "3 × 0 × 3 м",
+      "before": 2,
+      "after": 2,
+      "materials": 1,
+      "texture": "T_Asphalt01 · 1024 × 1024 в Unity, SDF 512 × 512 R16",
+      "note": "Процедурна маска з відгалуженнями. Віртуальна глибина до 0.66 м. Площина на 3 мм над поверхнею. Асфальт T_Asphalt14 лише для прев’ю. Тонкі лінії можуть зникати на відстані.",
+      "colliders": "Немає"
+    },
+    {
+      "action": "Оновлено",
+      "prefab": "Assets/Resources/Environment/Prefabs/Infrastructure/Road/ER_GroundPit_A.prefab",
+      "source": "SM_GroundPit_A.fbx",
+      "size": "1.000 × 0.106 × 0.899 м (вихідна сітка)",
+      "before": 511,
+      "after": 511,
+      "materials": 2,
+      "texture": "Base Color · 2048 в Unity, SDF 256 × 256, дно 512 × 512",
+      "note": "Збережено сітку та налаштування матеріалу під час переходу на SurfaceCavity.",
+      "colliders": "Немає"
+    }
+  ]
+}

@@ -5,7 +5,7 @@ using UnityEngine.UIElements;
 namespace View.UI.Controls
 {
     /// <summary>
-    /// Top-right "Controls" legend. UI Toolkit port of
+    /// Top-left "Controls" legend. UI Toolkit port of
     /// Assets/Concepts/controls-panel-concept.html: a small always-visible pill
     /// (<c>[O] Controls</c>) that expands into a grouped keybinding list when the
     /// player presses <see cref="Key.O"/> or clicks the pill. Esc / the ✕ / O

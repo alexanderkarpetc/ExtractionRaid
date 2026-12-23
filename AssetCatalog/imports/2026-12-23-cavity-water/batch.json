@@ -1,0 +1,18 @@
+{
+  "title": "Заглиблення з водою",
+  "notes": "SurfaceCavity. Перевірено рендер в ортографічній і перспективній проєкціях, відбиття з кубічною картою та без неї, залежності й компіляцію в Unity Edit Mode. Сцену не збережено.",
+  "items": [
+    {
+      "action": "Оновлено",
+      "prefab": "Assets/Resources/Environment/Prefabs/Infrastructure/Road/ER_AsphaltCrack_A.prefab",
+      "source": "Quad.fbx + Vfx_Clouds03.tga",
+      "size": "3 × 0 × 3 м",
+      "before": 2,
+      "after": 2,
+      "materials": 1,
+      "texture": "Vfx_Clouds03 · 256², T_Floor_01, T_Floor_01_01, T_VoronoiNoise003 · 2048², Cubemap.exr · 1024² на грань",
+      "colliders": "Немає",
+      "note": "Маска яскравості, згладжування контуру, два рухомі шари хвиль. Сухий варіант збережено окремо як M_AsphaltCrack_A_Dry. Покриття T_Asphalt08 лише для прев’ю. Вода й глибина візуальні."
+    }
+  ]
+}

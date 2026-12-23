@@ -1,0 +1,71 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!21 &2100000
+Material:
+  serializedVersion: 8
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_Name: M_AsphaltCrack_A_Dry
+  m_Shader: {fileID: 4800000, guid: 0042be9332f405d41aa77be49a68143c, type: 3}
+  m_Parent: {fileID: 0}
+  m_ModifiedSerializedProperties: 0
+  m_ValidKeywords: []
+  m_InvalidKeywords: []
+  m_LightmapFlags: 4
+  m_EnableInstancingVariants: 0
+  m_DoubleSidedGI: 0
+  m_CustomRenderQueue: -1
+  stringTagMap: {}
+  disabledShaderPasses: []
+  m_LockedProperties: 
+  m_SavedProperties:
+    serializedVersion: 3
+    m_TexEnvs:
+    - _BottomMap:
+        m_Texture: {fileID: 2800000, guid: 282d1fb937cd083469bf520ec37fdb5f, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _Opening:
+        m_Texture: {fileID: 2800000, guid: 6229846d04a2abb46be1a812dc45d934, type: 2}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _ReflectionCube:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _WallMap:
+        m_Texture: {fileID: 2800000, guid: 282d1fb937cd083469bf520ec37fdb5f, type: 3}
+        m_Scale: {x: 3, y: 6}
+        m_Offset: {x: 0, y: 0}
+    - _WaveMap:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    m_Ints: []
+    m_Floats:
+    - _AO: 0.52
+    - _Depth: 0.22
+    - _EdgeAA: 1.2
+    - _Falloff: 23
+    - _Margin: 0.0005
+    - _MaskBlur: 1
+    - _MaskMode: 0
+    - _Noise: 0.0016
+    - _ReflectionBlur: 1
+    - _ReflectionStrength: 0.35
+    - _Rim: 0.062
+    - _Scale: 74
+    - _Slope: 0.12
+    - _Softness: 0.0026
+    - _Threshold: 0.502
+    - _WaterLevel: 0
+    - _WaveStrength: 0.22
+    m_Colors:
+    - _Bottom: {r: 0.12, g: 0.1, b: 0.09, a: 1}
+    - _Wall: {r: 0.83, g: 0.8, b: 0.75, a: 1}
+    - _WaterColor: {r: 0.17, g: 0.29, b: 0.32, a: 0.85}
+    - _WaveScroll: {r: 0.024, g: 0.008, b: -0.012, a: 0.018}
+  m_BuildTextureStacks: []
+  m_AllowLocking: 1

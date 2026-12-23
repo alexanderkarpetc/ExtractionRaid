@@ -1,0 +1,78 @@
+{
+  "title": "Настінний монітор, лавка та чотири плакати для тиру",
+  "notes": "Моделі Meshy без спрощення. Версія моделі й цільовий бюджет невідомі. У Blender застосовано масштаб і згладжено нормалі. У Unity перевірено розміри, UV, нормалі, матеріали, колайдери й рекурсивні залежності. Прев’ю у сцені перегляду Editor зблизька та під кутом 55°. Плакати на основі ER_OrbitCoffeePoster_A зі збереженням пропорцій 3:4.",
+  "items": [
+    {
+      "action": "Додано",
+      "prefab": "Assets/Resources/Environment/Prefabs/Props/Electronics/ER_WallMonitor_A.prefab",
+      "source": "Meshy_AI_model_20261222_texture_fbx.zip",
+      "size": "0.780 × 0.573 × 0.209 м",
+      "before": 844,
+      "after": 844,
+      "materials": 1,
+      "texture": "Base Color · 1024 × 1024 · sRGB",
+      "colliders": "BoxCollider × 1",
+      "note": "EnvironmentPropDither, PropsStatic. Опорна точка на задній площині. Відкриті ребра вихідної сітки — 58."
+    },
+    {
+      "action": "Додано",
+      "prefab": "Assets/Resources/Environment/Prefabs/Props/Furniture/ER_WaitingBench_A.prefab",
+      "source": "Meshy_AI_Vintage_Waiting_Bench_20261222_texture_fbx.zip",
+      "size": "1.880 × 0.887 × 0.703 м",
+      "before": 2837,
+      "after": 2837,
+      "materials": 1,
+      "texture": "Base Color · 2048 × 2048 · sRGB",
+      "colliders": "BoxCollider × 1",
+      "note": "EnvironmentPropDither, PropsStatic. Опорна точка на підлозі. Відкриті ребра вихідної сітки — 6."
+    },
+    {
+      "action": "Додано",
+      "prefab": "Assets/Resources/Environment/Prefabs/Props/Posters/ER_AtomicBombshellPoster_A.prefab",
+      "source": "Gemini_Generated_Image (7).png",
+      "size": "0.600 × 0.800 × 0.000 м",
+      "before": "2 (шаблон)",
+      "after": 2,
+      "materials": 1,
+      "texture": "Base Color · 1536 × 2048 · sRGB",
+      "colliders": "Немає",
+      "note": "Road Marking Unlit, власна текстура в _BaseMap. Прибрано зайві посилання на текстури шаблону."
+    },
+    {
+      "action": "Додано",
+      "prefab": "Assets/Resources/Environment/Prefabs/Props/Posters/ER_StaySharpPoster_A.prefab",
+      "source": "Gemini_Generated_Image (8).png",
+      "size": "0.600 × 0.800 × 0.000 м",
+      "before": "2 (шаблон)",
+      "after": 2,
+      "materials": 1,
+      "texture": "Base Color · 1536 × 2048 · sRGB",
+      "colliders": "Немає",
+      "note": "Road Marking Unlit, власна текстура в _BaseMap. Прибрано зайві посилання на текстури шаблону."
+    },
+    {
+      "action": "Додано",
+      "prefab": "Assets/Resources/Environment/Prefabs/Props/Posters/ER_PurrfectAimPoster_A.prefab",
+      "source": "Gemini_Generated_Image (9).png",
+      "size": "0.600 × 0.800 × 0.000 м",
+      "before": "2 (шаблон)",
+      "after": 2,
+      "materials": 1,
+      "texture": "Base Color · 1536 × 2048 · sRGB",
+      "colliders": "Немає",
+      "note": "Road Marking Unlit, власна текстура в _BaseMap. Прибрано зайві посилання на текстури шаблону."
+    },
+    {
+      "action": "Додано",
+      "prefab": "Assets/Resources/Environment/Prefabs/Props/Posters/ER_TrainingTargetPoster_A.prefab",
+      "source": "Gemini_Generated_Image (11).png",
+      "size": "0.600 × 0.800 × 0.000 м",
+      "before": "2 (шаблон)",
+      "after": 2,
+      "materials": 1,
+      "texture": "Base Color · 1536 × 2048 · sRGB",
+      "colliders": "Немає",
+      "note": "Road Marking Unlit, власна текстура в _BaseMap. Прибрано зайві посилання на текстури шаблону."
+    }
+  ]
+}

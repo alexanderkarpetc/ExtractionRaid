@@ -1,5 +1,5 @@
 .co-root { flex-grow: 1; }
-.co-anchor { position: absolute; top: 24px; right: 24px; bottom: 262px; align-items: flex-end; }
+.co-anchor { position: absolute; top: 24px; left: 24px; bottom: 262px; align-items: flex-start; }
 .co-toggle { flex-direction: row; align-items: center; padding: 9px 20px 9px 10px; margin: 0 0 10px 0; flex-shrink: 0; }
 .co-toggle-label { font-size: 23px; margin-left: 10px; }
 .co-toggle:hover .co-toggle-label, .co-toggle--active .co-toggle-label { color: var(--atomic-mint); }

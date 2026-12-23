@@ -90,7 +90,8 @@ namespace Systems
             return true;
         }
 
-        // Quick transfers fill the first gap. An explicit drop uses that exact
+        // Quick transfers top up compatible stacks before using the first gap.
+        // An explicit drop uses that exact
         // slot, swapping with its occupant only if the source can accept it.
         public static bool TryDeposit(InventoryState playerInv, List<ItemState> stash,
             InventorySlotRef sourceSlot, int stashLevel = 0, int destination = -1)
@@ -111,15 +112,30 @@ namespace Systems
                 InventorySystem.ClearStaleQuickSlotBindings(playerInv);
                 return true;
             }
-            if (Occupied(stash) >= capacity) return false;
+            int occupied = Occupied(stash);
+            if (occupied > capacity) return false;
             if (destination == -1)
             {
+                int before = item.StackCount;
+                for (int i = 0; i < stash.Count && i < capacity && item.StackCount > 0; i++)
+                    if (InventorySystem.SameStackType(item, stash[i]))
+                        InventorySystem.MergeStacks(item, stash[i]);
+
+                if (item.StackCount == 0 || occupied == capacity)
+                {
+                    if (item.StackCount == before) return false;
+                    playerInv.SetSlot(sourceSlot, item.StackCount == 0 ? null : item);
+                    InventorySystem.ClearStaleQuickSlotBindings(playerInv);
+                    return true;
+                }
                 destination = stash.IndexOf(null);
                 if (destination < 0) destination = stash.Count;
             }
+            else if (occupied == capacity) return false;
 
             SetSlot(stash, destination, item);
             playerInv.SetSlot(sourceSlot, null);
+            InventorySystem.ClearStaleQuickSlotBindings(playerInv);
             return true;
         }
 

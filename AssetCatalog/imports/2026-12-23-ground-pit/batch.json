@@ -1,0 +1,18 @@
+{
+  "title": "Яма в асфальті",
+  "notes": "Оновлено префаб у Unity Editor. Перевірено перспективну та ортографічну камери в Edit Mode, залежності та компіляцію шейдера. Без Play Mode.",
+  "items": [
+    {
+      "action": "Оновлено",
+      "prefab": "Assets/Resources/Environment/Prefabs/Infrastructure/Road/ER_GroundPit_A.prefab",
+      "source": "SM_GroundPit_A.fbx",
+      "size": "1.000 × 0.106 × 0.899 м (вихідна сітка)",
+      "before": 509,
+      "after": 511,
+      "materials": 2,
+      "texture": "Base Color · 4096 × 4096 (Unity 2048) · маска SDF 256 × 256, linear",
+      "colliders": "Немає",
+      "note": "Збережено край і вихідну сітку. Площина Pit Depth на локальній висоті 0.012 м імітує глибину. Поверхня дороги має бути нижче площини. Фізичного отвору немає."
+    }
+  ]
+}

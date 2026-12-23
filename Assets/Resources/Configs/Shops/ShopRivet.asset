@@ -21,5 +21,17 @@ MonoBehaviour:
   - ItemDefId: Weapon
     WeaponPreset: {fileID: 11400000, guid: 81c374a4e23b073195a8f4bd32a76598, type: 2}
     Quantity: 1
+  - ItemDefId: Ammo_Rifle
+    WeaponPreset: {fileID: 0}
+    Quantity: 50
+  - ItemDefId: Ammo_Rifle
+    WeaponPreset: {fileID: 0}
+    Quantity: 10
+  - ItemDefId: Ammo_Rifle
+    WeaponPreset: {fileID: 0}
+    Quantity: 10
+  - ItemDefId: Ammo_Rifle
+    WeaponPreset: {fileID: 0}
+    Quantity: 10
   SellRatio: 0.5
   DefaultSellPrice: 1
