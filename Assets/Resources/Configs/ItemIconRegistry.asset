@@ -15,10 +15,10 @@ MonoBehaviour:
   _entries:
   - DefinitionId: Weapon
     Icon: {fileID: -473961186, guid: 7feed2e0c43e2d249bb50d81e7a5ae72, type: 3}
-  - DefinitionId: Helmet_Basic
-    Icon: {fileID: 93440545, guid: 7feed2e0c43e2d249bb50d81e7a5ae72, type: 3}
-  - DefinitionId: Armor_Basic
-    Icon: {fileID: -1427042279, guid: 7feed2e0c43e2d249bb50d81e7a5ae72, type: 3}
+  - DefinitionId: Helmet_Lynx
+    Icon: {fileID: 21300000, guid: 911ae0d49015cae45bc2d8441bb7c278, type: 3}
+  - DefinitionId: Armor_Lynx
+    Icon: {fileID: 21300000, guid: 460a9c41b67b19148b39dd28274a91a3, type: 3}
   - DefinitionId: Medkit
     Icon: {fileID: 905027190, guid: 7feed2e0c43e2d249bb50d81e7a5ae72, type: 3}
   - DefinitionId: Ammo_Rifle
@@ -201,3 +201,47 @@ MonoBehaviour:
     Icon: {fileID: -1990111134, guid: 91821dd06460ce341ac5fc11b1492431, type: 3}
   - DefinitionId: Scatter
     Icon: {fileID: 314503725, guid: 91821dd06460ce341ac5fc11b1492431, type: 3}
+  - DefinitionId: Armor_Flak
+    Icon: {fileID: 21300000, guid: 2524387b924ee24498fe59683b9a2c15, type: 3}
+  - DefinitionId: Helmet_HardHat
+    Icon: {fileID: 21300000, guid: d58e197533967ba4ea5a465008d4ef02, type: 3}
+  - DefinitionId: Armor_HeavyPlate
+    Icon: {fileID: 21300000, guid: 07c4238b0e8487e45a461381d64dcaa8, type: 3}
+  - DefinitionId: Armor_Juggernaut
+    Icon: {fileID: 21300000, guid: ebb63fa40ce6fab4b9a638d9ad9da728, type: 3}
+  - DefinitionId: Helmet_Juggernaut
+    Icon: {fileID: 21300000, guid: fece66a976ca7ee458ad6c0dc1765aa6, type: 3}
+  - DefinitionId: Armor_PlateCarrier
+    Icon: {fileID: 21300000, guid: 69d47d030a07db54ba27d50455fcc2c2, type: 3}
+  - DefinitionId: Armor_Ranger
+    Icon: {fileID: 21300000, guid: aa3c1677eb0420442a4a312ae5ab3a7c, type: 3}
+  - DefinitionId: Helmet_Ranger
+    Icon: {fileID: 21300000, guid: c1af16d7dc1db0544a53921321fe78a7, type: 3}
+  - DefinitionId: Helmet_Riot
+    Icon: {fileID: 21300000, guid: 3ff60db3ab1302f4d972dbe7142d834b, type: 3}
+  - DefinitionId: Armor_Scrap
+    Icon: {fileID: 21300000, guid: 2432cb0c8bf581d4ab0029e8ef5c5153, type: 3}
+  - DefinitionId: Helmet_Steel
+    Icon: {fileID: 21300000, guid: e0e9e94e39cf5ac4cb5ca39b309e3c8c, type: 3}
+  - DefinitionId: Helmet_Tactical
+    Icon: {fileID: 21300000, guid: 94a3aac27974aba43970874bca88f49e, type: 3}
+  - DefinitionId: Helmet_AlleyCat
+    Icon: {fileID: 21300000, guid: cab6e496103e2c6438aa1a40209939e9, type: 3}
+  - DefinitionId: Armor_AlleyCat
+    Icon: {fileID: 21300000, guid: b699e9f1fba32d441a5a5569ef7aa5b2, type: 3}
+  - DefinitionId: Helmet_Tiger
+    Icon: {fileID: 21300000, guid: 15c70f27df162b1419df118be509f1f8, type: 3}
+  - DefinitionId: Armor_Tiger
+    Icon: {fileID: 21300000, guid: 30beb394fd259d547973e5f0a5d86044, type: 3}
+  - DefinitionId: Helmet_Panther
+    Icon: {fileID: 21300000, guid: 2bed8fb7b07b14c42b7d2016099b7add, type: 3}
+  - DefinitionId: Armor_Panther
+    Icon: {fileID: 21300000, guid: 09d2029038a824248b5fe6e8132d8c1d, type: 3}
+  - DefinitionId: Helmet_Jaguar
+    Icon: {fileID: 21300000, guid: 94926b591e50379479a17136929034f1, type: 3}
+  - DefinitionId: Armor_Jaguar
+    Icon: {fileID: 21300000, guid: df2afd7eaee15e74b91f3296672b3790, type: 3}
+  - DefinitionId: Helmet_Hellcat
+    Icon: {fileID: 21300000, guid: a7091c328c4522c4db7c3d6332ac1e0f, type: 3}
+  - DefinitionId: Armor_Hellcat
+    Icon: {fileID: 21300000, guid: 5e66bc14acb88d7489f911028ab4d8bd, type: 3}

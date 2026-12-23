@@ -87,8 +87,10 @@ namespace View.UI.Tooltip.Builders
                 float cur = item.HasCustomDurability ? item.CurrentDurability : max;
                 sections.Add(new TooltipSection("Armor", new[]
                 {
+                    new TooltipRow("Armor Class",  def.ArmorClass.ToString()),
                     new TooltipRow("Armor Points", def.ArmorPoints.ToString("0")),
                     new TooltipRow("Durability",   $"{cur:0}/{max:0}"),
+                    new TooltipRow("Move Speed",   $"-{ArmorSystem.PieceSpeedPenalty(def.ArmorPoints, max) * 100f:0}%"),
                 }));
             }
 

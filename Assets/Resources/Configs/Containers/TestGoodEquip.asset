@@ -16,7 +16,7 @@ MonoBehaviour:
   _displayName: Good gear
   _slotCount: 30
   _guaranteedDrops:
-  - definitionId:
+  - definitionId: 
     countFromBalance: 0
     minCount: 1
     maxCount: 1
@@ -31,12 +31,12 @@ MonoBehaviour:
     minCount: 60
     maxCount: 69
     weaponPreset: {fileID: 0}
-  - definitionId: Armor_Basic
+  - definitionId: Armor_Flak
     countFromBalance: 0
     minCount: 1
     maxCount: 1
     weaponPreset: {fileID: 0}
-  - definitionId: Helmet_Basic
+  - definitionId: Helmet_Steel
     countFromBalance: 0
     minCount: 1
     maxCount: 1

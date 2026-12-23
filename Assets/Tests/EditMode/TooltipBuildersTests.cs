@@ -87,11 +87,12 @@ namespace Tests.EditMode
         [Test]
         public void ItemBuilder_ArmorItem_IncludesArmorSection()
         {
-            var helmet = ItemState.Create(new EId(2), "Helmet_Basic");
+            var helmet = ItemState.Create(new EId(2), "Helmet_Steel");
             var model = ItemTooltipBuilder.For(helmet, _registry);
 
-            Assert.AreEqual("Basic Helmet", model.Title);
+            Assert.AreEqual("Steel Pot Helmet", model.Title);
             Assert.IsTrue(HasSection(model, "Armor"));
+            Assert.IsTrue(HasRow(model, "Armor Class", "2"));
             Assert.IsTrue(HasRow(model, "Armor Points", "30"));
         }
 

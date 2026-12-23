@@ -86,7 +86,7 @@ namespace Constants
         public float GetDropWeight(string definitionId)
         {
             if (TryGet(definitionId, out var e)) return Mathf.Max(0f, e.DropWeight);
-            return DefaultDropWeight(ItemDefinition.Get(definitionId)?.Value ?? 10);
+            return DefaultDropWeight(ItemDefinition.Get(definitionId));
         }
 
         /// <summary>How many units one drop of this item is worth. Falls back to a stack-size
@@ -107,6 +107,11 @@ namespace Constants
         // sync (initial values) and the runtime fallback, keeping every weight on one scale.
         public static float DefaultDropWeight(int value) =>
             Mathf.Max(1f, Mathf.Round(1000f / Mathf.Max(1, value)));
+
+        /// <summary>Seed / fallback weight for one item: its own DropWeight when it has one,
+        /// otherwise the value-derived curve.</summary>
+        public static float DefaultDropWeight(ItemDefinition def) =>
+            def != null && def.DropWeight > 0f ? def.DropWeight : DefaultDropWeight(def?.Value ?? 10);
 
         /// <summary>Seed / fallback drop-count range: singles for non-stackables, a modest
         /// slice of a full stack for stackables. Deliberately conservative — the balance table
@@ -141,7 +146,7 @@ namespace Constants
         {
             var inst = Instance;
             if (inst != null) return inst.GetDropWeight(definitionId);
-            return DefaultDropWeight(ItemDefinition.Get(definitionId)?.Value ?? 10);
+            return DefaultDropWeight(ItemDefinition.Get(definitionId));
         }
 
         /// <summary>Convenience drop-count range that tolerates a missing asset.</summary>

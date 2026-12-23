@@ -67,6 +67,22 @@ namespace Tests.EditMode
         }
 
         [Test]
+        public void SpawnBot_ArmorOverrideReplacesConfigArmor()
+        {
+            var state = RaidState.Create(EditModeTestsUtils.NewAllocator());
+            var events = new FakeRaidEvents();
+
+            BotSpawnSystem.SpawnBot(state, "TargetArmorLineup", Vector3.zero, new[] { Vector3.zero }, events,
+                helmetOverride: "Helmet_Tiger", bodyArmorOverride: "Armor_Jaguar");
+
+            var armor = state.ArmorMap[state.Bots[0].Id];
+            Assert.AreEqual("Helmet_Tiger", armor.HelmetDefinitionId);
+            Assert.AreEqual(ItemDefinition.Get("Helmet_Tiger").MaxDurability, armor.Helmet.MaxDurability);
+            Assert.AreEqual("Armor_Jaguar", armor.BodyArmorDefinitionId);
+            Assert.AreEqual(ItemDefinition.Get("Armor_Jaguar").ArmorPoints, armor.BodyArmor.ArmorPoints);
+        }
+
+        [Test]
         public void SpawnBot_SetsPatrolWaypoints()
         {
             var state = RaidState.Create(EditModeTestsUtils.NewAllocator());

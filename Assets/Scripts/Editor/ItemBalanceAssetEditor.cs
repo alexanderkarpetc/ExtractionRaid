@@ -80,7 +80,7 @@ namespace Editor
                 e.FindPropertyRelative("DefinitionId").stringValue = kv.Key;
                 e.FindPropertyRelative("Price").intValue = kv.Value.Value;
                 e.FindPropertyRelative("DropWeight").floatValue =
-                    ItemBalanceAsset.DefaultDropWeight(kv.Value.Value);
+                    ItemBalanceAsset.DefaultDropWeight(kv.Value);
                 ItemBalanceAsset.DefaultDropCountRange(kv.Key, out int cmin, out int cmax);
                 e.FindPropertyRelative("MinDropCount").intValue = cmin;
                 e.FindPropertyRelative("MaxDropCount").intValue = cmax;

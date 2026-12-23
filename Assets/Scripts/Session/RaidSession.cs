@@ -259,8 +259,8 @@ namespace Session
             var testItems = new (string defId, UnityEngine.Vector3 pos, int count)[]
             {
                 ("Medkit",       new UnityEngine.Vector3( 3f, 0f,  2f), 1),
-                ("Helmet_Basic", new UnityEngine.Vector3(-2f, 0f,  4f), 1),
-                ("Armor_Basic",  new UnityEngine.Vector3( 5f, 0f, -1f), 1),
+                ("Helmet_Steel", new UnityEngine.Vector3(-2f, 0f,  4f), 1),
+                ("Armor_Flak",  new UnityEngine.Vector3( 5f, 0f, -1f), 1),
                 ("Ammo_Rifle",   new UnityEngine.Vector3(-3f, 0f, -3f), 30),
             };
 
@@ -418,6 +418,40 @@ namespace Session
                 var wp5 = new[] { new UnityEngine.Vector3(4f, 0f, 28f), new UnityEngine.Vector3(12f, 0f, 28f) };
                 BotSpawnSystem.SpawnBot(RaidState, "TargetHeavyArmor", p5, wp5, _eventBuffer, _coreDefinitions);
             }
+
+            SpawnArmorLineup();
+        }
+
+        // Every helmet + body armor set on killable dummies, left of the range (x -42…-22) and
+        // facing the camera. Classes 1-6 go left to right; standard pieces in front, the better
+        // piece of each class behind. Built from the item registry, so new armor shows up by itself.
+        void SpawnArmorLineup()
+        {
+            for (int armorClass = 1; armorClass <= ArmorConstants.MaxBodyArmorClass; armorClass++)
+            {
+                var helmets = ArmorOfClass(ItemSlotType.Helmet, armorClass);
+                var bodyArmors = ArmorOfClass(ItemSlotType.BodyArmor, armorClass);
+                int rows = Mathf.Max(helmets.Count, bodyArmors.Count);
+
+                for (int row = 0; row < rows; row++)
+                {
+                    var pos = new UnityEngine.Vector3(-42f + (armorClass - 1) * 4f, 0f, 4f + row * 5f);
+                    BotSpawnSystem.SpawnBot(RaidState, "TargetArmorLineup", pos, new[] { pos }, _eventBuffer, _coreDefinitions,
+                        helmetOverride: row < helmets.Count ? helmets[row].Id : null,
+                        bodyArmorOverride: row < bodyArmors.Count ? bodyArmors[row].Id : null);
+                    RaidState.Bots[RaidState.Bots.Count - 1].FacingDirection = -UnityEngine.Vector3.forward;
+                }
+            }
+        }
+
+        static List<ItemDefinition> ArmorOfClass(ItemSlotType slot, int armorClass)
+        {
+            var result = new List<ItemDefinition>();
+            foreach (var def in ItemDefinition.Registry.Values)
+                if (def.Category == ItemCategory.Armor && (def.AllowedSlots & slot) != 0 && def.ArmorClass == armorClass)
+                    result.Add(def);
+            result.Sort((a, b) => a.MaxDurability.CompareTo(b.MaxDurability));
+            return result;
         }
 
         // Kill-feel test layout: many low-HP targets для iterating on death feel + ragdoll.

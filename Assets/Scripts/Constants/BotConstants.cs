@@ -546,7 +546,7 @@ namespace Constants
             maxHp: 40f, moveSpeed: 3.5f, chaseSpeed: 4f,
             visionRange: 25f, visionAngle: 110f,
             targetMemoryDuration: 5f, reactionTime: 0.8f, accuracy: 0.5f,
-            helmetDefinitionId: "Helmet_Basic"
+            helmetDefinitionId: "Helmet_HardHat"
         );
 
         public static readonly BotTypeConfig PMC = new(
@@ -557,7 +557,7 @@ namespace Constants
             reactionTime: 0.4f, accuracy: 0.75f, engageRange: 28f,
             dodgeCooldown: 5f,
             grenadeCount: 2, grenadeCooldown: 20f, grenadeMinThrowDist: 5f,
-            helmetDefinitionId: "Helmet_Basic", bodyArmorDefinitionId: "Armor_Basic",
+            helmetDefinitionId: "Helmet_Steel", bodyArmorDefinitionId: "Armor_Flak",
             medkitCount: 2,
             behaviors: BotBehaviorFlags.Patrol | BotBehaviorFlags.Chase | BotBehaviorFlags.Shoot
                      | BotBehaviorFlags.Heal | BotBehaviorFlags.Dodge
@@ -570,7 +570,7 @@ namespace Constants
             visionRange: 40f, visionAngle: 140f,
             targetMemoryDuration: 12f, reactionTime: 0.3f, accuracy: 0.65f,
             engageRange: 15f, dodgeCooldown: 3f,
-            bodyArmorDefinitionId: "Armor_Basic",
+            bodyArmorDefinitionId: "Armor_Flak",
             behaviors: BotBehaviorFlags.Chase | BotBehaviorFlags.Shoot
                      | BotBehaviorFlags.Dodge
         );
@@ -588,7 +588,7 @@ namespace Constants
             maxHp: 50f,
             visionRange: 0f, visionAngle: 0f, hearingRange: 0f,
             reactionTime: 999f, accuracy: 0f, engageRange: 0f,
-            helmetDefinitionId: "Helmet_Basic",
+            helmetDefinitionId: "Helmet_Steel",
             behaviors: BotBehaviorFlags.None
         );
 
@@ -623,7 +623,7 @@ namespace Constants
             maxHp: 10000f,
             visionRange: 0f, visionAngle: 0f, hearingRange: 0f,
             reactionTime: 999f, accuracy: 0f, engageRange: 0f,
-            helmetDefinitionId: "Helmet_Basic",
+            helmetDefinitionId: "Helmet_Steel",
             behaviors: BotBehaviorFlags.None
         );
 
@@ -632,7 +632,7 @@ namespace Constants
             maxHp: 10000f,
             visionRange: 0f, visionAngle: 0f, hearingRange: 0f,
             reactionTime: 999f, accuracy: 0f, engageRange: 0f,
-            helmetDefinitionId: "Helmet_Basic", bodyArmorDefinitionId: "Armor_Basic",
+            helmetDefinitionId: "Helmet_Steel", bodyArmorDefinitionId: "Armor_Flak",
             behaviors: BotBehaviorFlags.None
         );
 
@@ -641,7 +641,7 @@ namespace Constants
             maxHp: 50f,
             visionRange: 0f, visionAngle: 0f, hearingRange: 0f,
             reactionTime: 999f, accuracy: 0f, engageRange: 0f,
-            helmetDefinitionId: "Helmet_Basic", bodyArmorDefinitionId: "Armor_Basic",
+            helmetDefinitionId: "Helmet_Steel", bodyArmorDefinitionId: "Armor_Flak",
             behaviors: BotBehaviorFlags.None
         );
 
@@ -650,7 +650,17 @@ namespace Constants
             maxHp: 200f,
             visionRange: 0f, visionAngle: 0f, hearingRange: 0f,
             reactionTime: 999f, accuracy: 0f, engageRange: 0f,
-            bodyArmorDefinitionId: "Armor_Basic",
+            bodyArmorDefinitionId: "Armor_Flak",
+            behaviors: BotBehaviorFlags.None
+        );
+
+        // Killable dummy for the armor line-up in ShootingScene. The helmet and body armor are
+        // passed per spawn, so one type covers every set.
+        public static readonly BotTypeConfig TargetArmorLineup = new(
+            typeId: "TargetArmorLineup", prefabId: "BotShell", weaponConfig: RifleWeapon,
+            maxHp: 100f,
+            visionRange: 0f, visionAngle: 0f, hearingRange: 0f,
+            reactionTime: 999f, accuracy: 0f, engageRange: 0f,
             behaviors: BotBehaviorFlags.None
         );
 
@@ -719,7 +729,7 @@ namespace Constants
             maxHp: 50f,
             visionRange: 0f, visionAngle: 0f, hearingRange: 0f,
             reactionTime: 999f, accuracy: 0f, engageRange: 0f,
-            helmetDefinitionId: "Helmet_Basic",
+            helmetDefinitionId: "Helmet_Steel",
             behaviors: BotBehaviorFlags.None
         );
 
@@ -733,7 +743,7 @@ namespace Constants
             maxHp: 80f, moveSpeed: 3f, chaseSpeed: 3.5f, patrolSpeed: 0f,
             visionRange: 70f, visionAngle: 120f, hearingRange: 30f,
             targetMemoryDuration: 8f, reactionTime: 0.5f, accuracy: 0.6f, engageRange: 50f,
-            helmetDefinitionId: "Helmet_Basic",
+            helmetDefinitionId: "Helmet_Steel",
             behaviors: BotBehaviorFlags.Chase | BotBehaviorFlags.Shoot | BotBehaviorFlags.TakeCover
         );
 
@@ -748,7 +758,7 @@ namespace Constants
             maxHp: 1000f, moveSpeed: 0f, chaseSpeed: 0f, patrolSpeed: 0f,
             visionRange: 0f, visionAngle: 0f, hearingRange: 0f,
             targetMemoryDuration: 0f, reactionTime: 0f, accuracy: 1f, engageRange: 0f,
-            helmetDefinitionId: "Helmet_Basic", bodyArmorDefinitionId: "Armor_Basic",
+            helmetDefinitionId: "Helmet_Steel", bodyArmorDefinitionId: "Armor_Flak",
             behaviors: BotBehaviorFlags.FireForward
         );
 
@@ -787,6 +797,7 @@ namespace Constants
             { TargetHeavyArmor.TypeId, TargetHeavyArmor },
             { TargetGlassCannon.TypeId, TargetGlassCannon },
             { TargetTank.TypeId, TargetTank },
+            { TargetArmorLineup.TypeId, TargetArmorLineup },
             { TargetKillFeel10.TypeId, TargetKillFeel10 },
             { TargetKillFeel25.TypeId, TargetKillFeel25 },
             { TargetKillFeel50.TypeId, TargetKillFeel50 },

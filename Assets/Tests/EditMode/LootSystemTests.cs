@@ -313,8 +313,8 @@ namespace Tests.EditMode
             LootSystem.CreateLootable(_state, bot, in config, _events);
 
             var loot = _state.Lootables[0];
-            Assert.IsNotNull(FindInBackpack(loot.Inventory, "Helmet_Basic"), "Loot should contain helmet");
-            Assert.IsNotNull(FindInBackpack(loot.Inventory, "Armor_Basic"), "Loot should contain body armor");
+            Assert.IsNotNull(FindInBackpack(loot.Inventory, "Helmet_Steel"), "Loot should contain helmet");
+            Assert.IsNotNull(FindInBackpack(loot.Inventory, "Armor_Flak"), "Loot should contain body armor");
         }
 
         [Test]
@@ -329,7 +329,7 @@ namespace Tests.EditMode
 
             LootSystem.CreateLootable(_state, bot, in config, _events);
 
-            var lootedHelmet = FindInBackpack(_state.Lootables[0].Inventory, "Helmet_Basic");
+            var lootedHelmet = FindInBackpack(_state.Lootables[0].Inventory, "Helmet_HardHat");
             Assert.IsNotNull(lootedHelmet);
             Assert.AreEqual(45f, lootedHelmet.CurrentDurability, 0.001f);
             Assert.AreEqual(100f, lootedHelmet.MaxDurability, 0.001f);
@@ -347,7 +347,7 @@ namespace Tests.EditMode
 
             LootSystem.CreateLootable(_state, bot, in config, _events);
 
-            Assert.IsNull(FindInBackpack(_state.Lootables[0].Inventory, "Helmet_Basic"),
+            Assert.IsNull(FindInBackpack(_state.Lootables[0].Inventory, "Helmet_HardHat"),
                 "Broken armor should not appear in loot");
         }
 

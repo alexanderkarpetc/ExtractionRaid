@@ -132,8 +132,8 @@ namespace Systems
             for (int i = 2; i < combos.Length; i++)
                 inventory.Backpack[i - 2] = MakeWeapon(state, combos[i]);
 
-            inventory.HelmetSlot = ItemState.Create(state.AllocateEId(), "Helmet_Basic");
-            inventory.BodyArmorSlot = ItemState.Create(state.AllocateEId(), "Armor_Basic");
+            inventory.HelmetSlot = ItemState.Create(state.AllocateEId(), "Helmet_Steel");
+            inventory.BodyArmorSlot = ItemState.Create(state.AllocateEId(), "Armor_Flak");
 
             inventory.Backpack[5] = ItemState.Create(state.AllocateEId(), "Grenade");
             inventory.Backpack[6] = ItemState.Create(state.AllocateEId(), "Medkit");
