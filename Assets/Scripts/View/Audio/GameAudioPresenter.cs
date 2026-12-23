@@ -129,6 +129,8 @@ namespace View.Audio
     public sealed partial class GameAudioPresenter
     {
         const int PoolSize = 32;
+        // Dedicated player cues outrank pooled voices (128) and ambience (150-200).
+        const int CuePriority = 64;
         const float PistolMaxDistance = 55f;
         const float RifleMaxDistance = 70f;
         const float ShotgunMaxDistance = 65f;
@@ -162,6 +164,7 @@ namespace View.Audio
             public AudioLowPassFilter LowPass;
             public float StartedAt;
             public float BaseVolume;
+            public bool Paused;
 
             public void SetMix(float volume, float reverbMix = 1f)
             {
@@ -218,6 +221,7 @@ namespace View.Audio
         Transform _root;
         AudioSource _musicSource;
         AudioSource _chargeSource;
+        bool _voicesPaused;
         Voice _reloadVoice;
         float _musicFade;
         readonly System.Random _ambienceRandom = new();
@@ -265,8 +269,9 @@ namespace View.Audio
                 TickMedicine(null, MedicineCue.None);
                 ResetConditions();
                 _arenaRollPlayed = false;
-                if (_chargeSource.isPlaying) _chargeSource.Stop();
+                _chargeSource.Stop();
                 StopReload();
+                StopPausedVoices();
                 _delayed.Clear();
                 _shotgunImpacts.Clear();
                 _backpack = default;
@@ -282,7 +287,9 @@ namespace View.Audio
 
             TickSupplyTerminal(state);
             TickDelayed();
-            TickLaserCharge(player?.EquippedWeapon, state.ElapsedTime);
+            // Only the single-player menu freezes the simulation. The arena keeps running.
+            bool paused = session.Arena == null && player?.IsPaused == true;
+            if (!paused) TickLaserCharge(player?.EquippedWeapon, state.ElapsedTime);
             if (_reloadVoice != null)
             {
                 if (player?.EquippedWeapon?.Phase != WeaponPhase.Reloading)
@@ -311,6 +318,7 @@ namespace View.Audio
             TickBotVoices(state, player, events, listenerPosition);
             TickBackpack(session.IsActive ? player : null, session.Arena == null);
             TickFootsteps(player, session.Arena != null);
+            TickVoicePause(paused);
         }
 
         void HandleEvent(RaidEvent e, RaidState state, PlayerEntityState player, Vector3 listenerPosition)
@@ -357,7 +365,7 @@ namespace View.Audio
                     PlayLocal(_clips.Rejected, Volume(.48f, Audio.Craft), 1f, 0f);
                     break;
                 case RaidEventType.BuildingUpgraded:
-                    PlayLocal(_clips.BuildingUpgrade, Volume(.66f, Audio.BuildingUpgrade), 1f, 0f);
+                    PlayLocal(_clips.BuildingUpgrade, Volume(.42f, Audio.BuildingUpgrade), 1f, 0f);
                     break;
                 case RaidEventType.WeaponBuilt:
                     PlayLocal(_clips.Assembly, Volume(.62f, Audio.Workbench), 1f, 0f);
@@ -435,7 +443,7 @@ namespace View.Audio
                 case RaidEventType.EntityDied:
                     _delayed.Add(new DelayedSound
                     {
-                        PlayAt = Time.unscaledTime + 0.42f,
+                        PlayAt = Time.time + 0.42f,
                         Position = e.Position,
                         Clips = _clips.BodyFalls,
                         Volume = Volume(0.78f, Audio.BodyFall),
@@ -609,7 +617,7 @@ namespace View.Audio
                     ? Random.Range(0.34f, 0.43f) : Random.Range(0.18f, 0.28f);
                 _delayed.Add(new DelayedSound
                 {
-                    PlayAt = Time.unscaledTime + delay,
+                    PlayAt = Time.time + delay,
                     Position = shot.Position,
                     Clips = clips.Casings,
                     Volume = Volume(1f, casing),
@@ -1150,7 +1158,8 @@ namespace View.Audio
 
         void TickDelayed()
         {
-            float now = Time.unscaledTime;
+            // Scaled time holds casings and body falls while the pause menu is open.
+            float now = Time.time;
             for (int i = _delayed.Count - 1; i >= 0; i--)
             {
                 var delayed = _delayed[i];
@@ -1284,7 +1293,7 @@ namespace View.Audio
                 if (!changed) continue;
                 // Proximity is already gated by the zone. The overhead camera listener can be
                 // farther from the console than the entire audible range of a spatial cue.
-                PlayLocal(active ? _clips.TerminalOn : _clips.TerminalOff, Volume(.95f, 1f), 1f, 0f);
+                PlayLocal(active ? _clips.TerminalOn : _clips.TerminalOff, Volume(.6f, 1f), 1f, 0f);
             }
         }
 
@@ -1361,16 +1370,61 @@ namespace View.Audio
 
         Voice AcquireVoice()
         {
-            Voice oldest = null;
+            Voice victim = null;
+            float lowest = float.PositiveInfinity;
+            float now = Time.unscaledTime;
             foreach (var voice in _voices)
             {
                 // A later reload cancellation must never stop a reassigned sound.
                 if (voice == _reloadVoice) continue;
-                if (!voice.Source.isPlaying) return voice;
-                if (oldest == null || voice.StartedAt < oldest.StartedAt) oldest = voice;
+                // A paused source also reports isPlaying == false.
+                if (!voice.Source.isPlaying && !voice.Paused) return voice;
+                float cost = StealCost(voice.BaseVolume, now - voice.StartedAt,
+                    voice.Source.clip != null ? voice.Source.clip.length : 0f);
+                if (cost >= lowest) continue;
+                lowest = cost;
+                victim = voice;
             }
-            oldest.Source.Stop();
-            return oldest;
+            victim.Source.Stop();
+            victim.Paused = false;
+            return victim;
+        }
+
+        // Quiet interface cues and nearly finished tails give way before a fresh shot.
+        public static float StealCost(float volume, float age, float length) =>
+            length > 0f ? volume * Mathf.Clamp01(1f - age / length) : 0f;
+
+        void TickVoicePause(bool paused)
+        {
+            if (paused == _voicesPaused) return;
+            _voicesPaused = paused;
+            foreach (var voice in _voices)
+            {
+                if (paused && voice.Source.isPlaying)
+                {
+                    voice.Source.Pause();
+                    voice.Paused = true;
+                }
+                else if (!paused && voice.Paused)
+                {
+                    voice.Source.UnPause();
+                    voice.Paused = false;
+                }
+            }
+            SetPaused(_chargeSource, paused);
+        }
+
+        // Leaving a raid from the pause menu must not release its frozen sounds later.
+        void StopPausedVoices()
+        {
+            if (!_voicesPaused) return;
+            _voicesPaused = false;
+            foreach (var voice in _voices)
+            {
+                if (!voice.Paused) continue;
+                voice.Source.Stop();
+                voice.Paused = false;
+            }
         }
 
         void EnsurePool()
@@ -1384,11 +1438,14 @@ namespace View.Audio
             _musicSource.playOnAwake = false;
             _musicSource.loop = true;
             _musicSource.spatialBlend = 0f;
+            // Lower numbers survive when Unity runs out of real voices.
+            _musicSource.priority = 0;
             _musicSource.outputAudioMixerGroup = GameAudioMixer.FindGroup("Music");
             _chargeSource = root.AddComponent<AudioSource>();
             _chargeSource.playOnAwake = false;
             _chargeSource.loop = true;
             _chargeSource.spatialBlend = 0f;
+            _chargeSource.priority = CuePriority;
             var sfxGroup = GameAudioMixer.FindGroup("SFX");
             _chargeSource.outputAudioMixerGroup = sfxGroup;
             _searchLoop = root.AddComponent<AudioSource>();
@@ -1396,16 +1453,19 @@ namespace View.Audio
             _searchLoop.loop = true;
             _searchLoop.clip = _clips.SearchLoop;
             _searchLoop.reverbZoneMix = 0f;
+            _searchLoop.priority = CuePriority;
             _searchLoop.outputAudioMixerGroup = sfxGroup;
             _medicineSource = root.AddComponent<AudioSource>();
             _medicineSource.playOnAwake = false;
             _medicineSource.spatialBlend = 0f;
             _medicineSource.reverbZoneMix = 0f;
+            _medicineSource.priority = CuePriority;
             _medicineSource.outputAudioMixerGroup = sfxGroup;
             _raidSignalSource = root.AddComponent<AudioSource>();
             _raidSignalSource.playOnAwake = false;
             _raidSignalSource.spatialBlend = 0f;
             _raidSignalSource.reverbZoneMix = 0f;
+            _raidSignalSource.priority = CuePriority;
             _raidSignalSource.outputAudioMixerGroup = sfxGroup;
             CreateConditionSources(root, sfxGroup);
             for (int i = 0; i < PoolSize; i++)
@@ -1489,6 +1549,7 @@ namespace View.Audio
             _searchTarget = EId.None;
             _searchPaused = false;
             _reloadVoice = null;
+            _voicesPaused = false;
             _activeTerminals.Clear();
             _wind = _birds = null;
             _windFilter = _birdFilter = null;

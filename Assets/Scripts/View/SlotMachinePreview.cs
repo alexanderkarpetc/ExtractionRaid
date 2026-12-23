@@ -52,6 +52,8 @@ namespace View
             _roll = CreateAudioSource();
             _roll.loop = true;
             _roll.clip = Resources.Load<AudioClip>("Audio/UI/SlotRoll");
+            foreach (var clip in new[] { _pull, _stop, _refund, _win, _jackpot, _roll.clip })
+                if (clip != null) clip.LoadAudioData();
             _camera = _stage.GetComponentInChildren<Camera>(true);
             var model = _stage.transform.Find("ER_SlotMachine_A");
             _cabinet = model;
@@ -142,9 +144,9 @@ namespace View
             if (clip) _mechanism.PlayOneShot(clip, gain * ViewCheats.Config.Audio.MasterSfx * Audio.AudioPreferences.EffectsGain);
         }
 
-        public void PlayRefund() => Play(_refund, .36f);
-        public void PlayWin() => Play(_win, .34f);
-        public void PlayJackpot() => Play(_jackpot, .38f);
+        public void PlayRefund() => Play(_refund, .28f);
+        public void PlayWin() => Play(_win, .24f);
+        public void PlayJackpot() => Play(_jackpot, .28f);
 
         public void Spin(SlotSpin spin)
         {

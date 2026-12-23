@@ -68,6 +68,7 @@ namespace View.Audio
                 source.playOnAwake = false;
                 source.outputAudioMixerGroup = group;
                 source.reverbZoneMix = 0f;
+                source.priority = CuePriority;
                 return source;
             }
 

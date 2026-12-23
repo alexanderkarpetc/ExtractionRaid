@@ -218,14 +218,24 @@ namespace View.Audio
         public readonly AudioClip[] ScavHeardSomething = LoadNamed("Audio/Voices/SCAV",
             "SCAV_what_01", "SCAV_what_02");
 
-        static AudioClip[] Load(string path) => Resources.LoadAll<AudioClip>(path);
+        static AudioClip[] Load(string path) => Preload(Resources.LoadAll<AudioClip>(path));
+
+        // Many older clips import without preloading, so their first playback would decode mid-fight.
+        static AudioClip[] Preload(AudioClip[] clips)
+        {
+            foreach (var clip in clips)
+                if (clip != null && clip.loadType != AudioClipLoadType.Streaming
+                    && clip.loadState == AudioDataLoadState.Unloaded)
+                    clip.LoadAudioData();
+            return clips;
+        }
 
         static AudioClip[] LoadNamed(string path, params string[] names)
         {
             var clips = new AudioClip[names.Length];
             for (int i = 0; i < names.Length; i++)
                 clips[i] = Resources.Load<AudioClip>($"{path}/{names[i]}");
-            return clips;
+            return Preload(clips);
         }
     }
 }

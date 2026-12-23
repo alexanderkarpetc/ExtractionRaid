@@ -226,6 +226,18 @@ namespace Tests.EditMode
         }
 
         [Test]
+        public void VoiceShortageDropsQuietAndFinishedSoundsBeforeFreshShots()
+        {
+            float freshShot = GameAudioPresenter.StealCost(0.4f, 0.05f, 1f);
+            float inventory = GameAudioPresenter.StealCost(0.16f, 0.05f, 0.3f);
+            float oldTail = GameAudioPresenter.StealCost(0.5f, 1.8f, 2f);
+            Assert.Less(inventory, freshShot);
+            Assert.Less(oldTail, freshShot);
+            Assert.AreEqual(0f, GameAudioPresenter.StealCost(1f, 3f, 2f));
+            Assert.AreEqual(0f, GameAudioPresenter.StealCost(1f, 0f, 0f));
+        }
+
+        [Test]
         public void ReloadEventCarriesEffectiveDuration()
         {
             var buffer = new RaidEventBuffer();
