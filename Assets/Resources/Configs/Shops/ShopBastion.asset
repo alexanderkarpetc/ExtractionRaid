@@ -15,10 +15,10 @@ MonoBehaviour:
   OwnerNpcId: Bastion
   RequiredQuestId: 
   Stock:
-  - ItemDefId: Armor_Basic
+  - ItemDefId: Armor_Scrap
     WeaponPreset: {fileID: 0}
     Quantity: 1
-  - ItemDefId: Helmet_Basic
+  - ItemDefId: Helmet_HardHat
     WeaponPreset: {fileID: 0}
     Quantity: 1
   SellRatio: 0.5

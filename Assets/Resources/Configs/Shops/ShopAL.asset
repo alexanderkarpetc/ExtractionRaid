@@ -16,20 +16,28 @@ MonoBehaviour:
   RequiredQuestId: dropped_access
   Stock:
   - ItemDefId: Bandage
+    WeaponPreset: {fileID: 0}
     Quantity: 8
   - ItemDefId: Medkit
+    WeaponPreset: {fileID: 0}
     Quantity: 3
   - ItemDefId: Advanced_Medkit
+    WeaponPreset: {fileID: 0}
     Quantity: 1
   - ItemDefId: Grenade
+    WeaponPreset: {fileID: 0}
     Quantity: 4
   - ItemDefId: Ammo_Rifle
+    WeaponPreset: {fileID: 0}
     Quantity: 90
   - ItemDefId: Ammo_EnergyCell
+    WeaponPreset: {fileID: 0}
     Quantity: 60
-  - ItemDefId: Helmet_Basic
+  - ItemDefId: Helmet_Steel
+    WeaponPreset: {fileID: 0}
     Quantity: 2
-  - ItemDefId: Armor_Basic
+  - ItemDefId: Armor_Flak
+    WeaponPreset: {fileID: 0}
     Quantity: 2
   SellRatio: 0.5
   DefaultSellPrice: 2

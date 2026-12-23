@@ -76,7 +76,7 @@ namespace Tests.EditMode
             foreach (var armor in new[] { InventorySlotRef.Helmet(), InventorySlotRef.BodyArmor() })
             {
                 var bag = new InventoryState();
-                string id = armor.Type == SlotType.Helmet ? "Helmet_Basic" : "Armor_Basic";
+                string id = armor.Type == SlotType.Helmet ? "Helmet_Steel" : "Armor_Flak";
                 bag.Backpack[0] = ItemState.Create(new EId(1), id);
                 Assert.True(InventorySystem.TryMove(bag, _slot, armor));
                 Assert.AreEqual(RaidEventType.ArmorEquipped, InventoryFeedback.Move(bag, _slot, armor));

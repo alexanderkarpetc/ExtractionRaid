@@ -13,7 +13,7 @@ namespace Tests.EditMode
             var state = RaidState.Create(EditModeTestsUtils.NewAllocator());
             var entityId = state.AllocateEId();
             var inventory = new InventoryState();
-            inventory.HelmetSlot = ItemState.Create(new EId(100), "Helmet_Basic");
+            inventory.HelmetSlot = ItemState.Create(new EId(100), "Helmet_Steel");
 
             EquipmentSystem.SyncArmorFromInventory(state, entityId, inventory);
 
@@ -29,15 +29,15 @@ namespace Tests.EditMode
             var state = RaidState.Create(EditModeTestsUtils.NewAllocator());
             var entityId = state.AllocateEId();
             var inventory = new InventoryState();
-            inventory.HelmetSlot = ItemState.Create(new EId(100), "Helmet_Basic");
-            inventory.BodyArmorSlot = ItemState.Create(new EId(101), "Armor_Basic");
+            inventory.HelmetSlot = ItemState.Create(new EId(100), "Helmet_Steel");
+            inventory.BodyArmorSlot = ItemState.Create(new EId(101), "Armor_Flak");
 
             EquipmentSystem.SyncArmorFromInventory(state, entityId, inventory);
 
             Assert.IsNotNull(state.ArmorMap[entityId].Helmet);
             Assert.IsNotNull(state.ArmorMap[entityId].BodyArmor);
             Assert.AreEqual(30f, state.ArmorMap[entityId].Helmet.ArmorPoints, 0.001f);
-            Assert.AreEqual(40f, state.ArmorMap[entityId].BodyArmor.ArmorPoints, 0.001f);
+            Assert.AreEqual(30f, state.ArmorMap[entityId].BodyArmor.ArmorPoints, 0.001f);
         }
 
         [Test]
@@ -58,7 +58,7 @@ namespace Tests.EditMode
             var state = RaidState.Create(EditModeTestsUtils.NewAllocator());
             var entityId = state.AllocateEId();
             var inventory = new InventoryState();
-            inventory.HelmetSlot = ItemState.Create(new EId(100), "Helmet_Basic");
+            inventory.HelmetSlot = ItemState.Create(new EId(100), "Helmet_Steel");
 
             EquipmentSystem.SyncArmorFromInventory(state, entityId, inventory);
             Assert.IsTrue(state.ArmorMap.ContainsKey(entityId));
@@ -76,9 +76,9 @@ namespace Tests.EditMode
             var entityId = state.AllocateEId();
             var inventory = new InventoryState();
 
-            var item = ItemState.Create(new EId(100), "Helmet_Basic");
+            var item = ItemState.Create(new EId(100), "Helmet_Steel");
             item.CurrentDurability = 55f;
-            item.MaxDurability = 80f; // repaired, max reduced from 100
+            item.MaxDurability = 80f; // repaired, max reduced from 140
             inventory.HelmetSlot = item;
 
             EquipmentSystem.SyncArmorFromInventory(state, entityId, inventory);
@@ -94,14 +94,14 @@ namespace Tests.EditMode
             var state = RaidState.Create(EditModeTestsUtils.NewAllocator());
             var entityId = state.AllocateEId();
             var inventory = new InventoryState();
-            inventory.HelmetSlot = ItemState.Create(new EId(100), "Helmet_Basic");
+            inventory.HelmetSlot = ItemState.Create(new EId(100), "Helmet_Steel");
             // No custom durability set (defaults: -1)
 
             EquipmentSystem.SyncArmorFromInventory(state, entityId, inventory);
 
             var helmet = state.ArmorMap[entityId].Helmet;
-            Assert.AreEqual(100f, helmet.MaxDurability, 0.001f); // from ItemDefinition
-            Assert.AreEqual(100f, helmet.CurrentDurability, 0.001f);
+            Assert.AreEqual(140f, helmet.MaxDurability, 0.001f); // from ItemDefinition
+            Assert.AreEqual(140f, helmet.CurrentDurability, 0.001f);
         }
 
         [Test]
@@ -124,7 +124,7 @@ namespace Tests.EditMode
             var id = state.AllocateEId();
             var inventory = new InventoryState
             {
-                BodyArmorSlot = ItemState.Create(new EId(101), "Armor_Basic"),
+                BodyArmorSlot = ItemState.Create(new EId(101), "Armor_Flak"),
             };
             EquipmentSystem.SyncArmorFromInventory(state, id, inventory);
             return (state, id, inventory);
@@ -180,7 +180,7 @@ namespace Tests.EditMode
             ArmorSystem.ApplyDurabilityDamage(state.ArmorMap[id].BodyArmor, 25f);
             EquipmentSystem.WriteBackDurability(state, id, inventory);
 
-            var fresh = ItemState.Create(new EId(102), "Armor_Basic");
+            var fresh = ItemState.Create(new EId(102), "Armor_Flak");
             inventory.SetSlot(InventorySlotRef.BodyArmor(), fresh);
             EquipmentSystem.SyncArmorFromInventory(state, id, inventory);
             ArmorSystem.ApplyDurabilityDamage(state.ArmorMap[id].BodyArmor, 10f);
@@ -195,8 +195,8 @@ namespace Tests.EditMode
         {
             var inventory = new InventoryState
             {
-                HelmetSlot = ItemState.Create(new EId(100), "Helmet_Basic"),
-                BodyArmorSlot = ItemState.Create(new EId(101), "Armor_Basic"),
+                HelmetSlot = ItemState.Create(new EId(100), "Helmet_Steel"),
+                BodyArmorSlot = ItemState.Create(new EId(101), "Armor_Flak"),
             };
             var helmet = inventory.HelmetSlot;
             var armor = inventory.BodyArmorSlot;

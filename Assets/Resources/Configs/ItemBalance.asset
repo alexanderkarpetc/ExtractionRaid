@@ -13,14 +13,14 @@ MonoBehaviour:
   m_Name: ItemBalance
   m_EditorClassIdentifier: Game::Constants.ItemBalanceAsset
   _entries:
-  - DefinitionId: Helmet_Basic
-    Price: 350
-    DropWeight: 17
+  - DefinitionId: Helmet_Lynx
+    Price: 700
+    DropWeight: 2.5
     MinDropCount: 1
     MaxDropCount: 1
-  - DefinitionId: Armor_Basic
-    Price: 600
-    DropWeight: 12
+  - DefinitionId: Armor_Lynx
+    Price: 1150
+    DropWeight: 1.8
     MinDropCount: 1
     MaxDropCount: 1
   - DefinitionId: Medkit
@@ -476,5 +476,115 @@ MonoBehaviour:
   - DefinitionId: Scatter
     Price: 55
     DropWeight: 18
+    MinDropCount: 1
+    MaxDropCount: 1
+  - DefinitionId: Helmet_HardHat
+    Price: 180
+    DropWeight: 18
+    MinDropCount: 1
+    MaxDropCount: 1
+  - DefinitionId: Helmet_Steel
+    Price: 450
+    DropWeight: 9
+    MinDropCount: 1
+    MaxDropCount: 1
+  - DefinitionId: Helmet_Tactical
+    Price: 700
+    DropWeight: 5
+    MinDropCount: 1
+    MaxDropCount: 1
+  - DefinitionId: Helmet_Ranger
+    Price: 1300
+    DropWeight: 2
+    MinDropCount: 1
+    MaxDropCount: 1
+  - DefinitionId: Helmet_Riot
+    Price: 2900
+    DropWeight: 0.4
+    MinDropCount: 1
+    MaxDropCount: 1
+  - DefinitionId: Helmet_Juggernaut
+    Price: 4500
+    DropWeight: 0.1
+    MinDropCount: 1
+    MaxDropCount: 1
+  - DefinitionId: Armor_Scrap
+    Price: 290
+    DropWeight: 13
+    MinDropCount: 1
+    MaxDropCount: 1
+  - DefinitionId: Armor_Flak
+    Price: 760
+    DropWeight: 7
+    MinDropCount: 1
+    MaxDropCount: 1
+  - DefinitionId: Armor_PlateCarrier
+    Price: 1300
+    DropWeight: 2.8
+    MinDropCount: 1
+    MaxDropCount: 1
+  - DefinitionId: Armor_Ranger
+    Price: 1900
+    DropWeight: 1.6
+    MinDropCount: 1
+    MaxDropCount: 1
+  - DefinitionId: Armor_HeavyPlate
+    Price: 3800
+    DropWeight: 0.35
+    MinDropCount: 1
+    MaxDropCount: 1
+  - DefinitionId: Armor_Juggernaut
+    Price: 6000
+    DropWeight: 0.1
+    MinDropCount: 1
+    MaxDropCount: 1
+  - DefinitionId: Helmet_AlleyCat
+    Price: 320
+    DropWeight: 4
+    MinDropCount: 1
+    MaxDropCount: 1
+  - DefinitionId: Helmet_Tiger
+    Price: 1100
+    DropWeight: 1.2
+    MinDropCount: 1
+    MaxDropCount: 1
+  - DefinitionId: Helmet_Panther
+    Price: 2200
+    DropWeight: 0.5
+    MinDropCount: 1
+    MaxDropCount: 1
+  - DefinitionId: Helmet_Jaguar
+    Price: 4200
+    DropWeight: 0.1
+    MinDropCount: 1
+    MaxDropCount: 1
+  - DefinitionId: Helmet_Hellcat
+    Price: 7500
+    DropWeight: 0.03
+    MinDropCount: 1
+    MaxDropCount: 1
+  - DefinitionId: Armor_AlleyCat
+    Price: 520
+    DropWeight: 3
+    MinDropCount: 1
+    MaxDropCount: 1
+  - DefinitionId: Armor_Tiger
+    Price: 1850
+    DropWeight: 0.8
+    MinDropCount: 1
+    MaxDropCount: 1
+  - DefinitionId: Armor_Panther
+    Price: 3200
+    DropWeight: 0.4
+    MinDropCount: 1
+    MaxDropCount: 1
+  - DefinitionId: Armor_Jaguar
+    Price: 5700
+    DropWeight: 0.1
+    MinDropCount: 1
+    MaxDropCount: 1
+  - DefinitionId: Armor_Hellcat
+    Price: 9900
+    DropWeight: 0.03
     MinDropCount: 1
     MaxDropCount: 1

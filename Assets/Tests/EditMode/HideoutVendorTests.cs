@@ -34,7 +34,7 @@ namespace Tests.EditMode
                 Resources.Load<ShopDefinitionAsset>("Configs/Shops/ShopRivet"));
             var player = new Player();
             player.TryDebit(player.Credits);
-            var helmet = ItemState.Create(state.AllocateEId(), "Helmet_Basic");
+            var helmet = ItemState.Create(state.AllocateEId(), "Helmet_Steel");
             helmet.MaxDurability = 100;
             helmet.CurrentDurability = 73;
             player.Inventory.Backpack[0] = helmet;
@@ -74,7 +74,7 @@ namespace Tests.EditMode
             Assert.AreEqual(3, saved.Buyback[0].Item.StackCount);
             var bag = player.Inventory.Backpack;
             for (int i = 0; i < bag.Length; i++)
-                bag[i] = ItemState.Create(state.AllocateEId(), "Helmet_Basic");
+                bag[i] = ItemState.Create(state.AllocateEId(), "Helmet_Steel");
             bag[0] = ItemState.Create(state.AllocateEId(), "Bandage", sale.Item.Definition.MaxStackSize - 1);
             int credits = player.Credits;
             Assert.IsFalse(ShopSystem.TryBuyback(player, shop, sale));
@@ -110,7 +110,7 @@ namespace Tests.EditMode
         }
 
         [TestCase("Rivet", "Weapon", "Weapon")]
-        [TestCase("Bastion", "Armor_Basic", "Helmet_Basic")]
+        [TestCase("Bastion", "Armor_Scrap", "Helmet_HardHat")]
         public void PurchaseTransfersConfiguredStockAndChargesOnce(string owner, string first, string second)
         {
             var definition = Resources.Load<ShopDefinitionAsset>("Configs/Shops/Shop" + owner);

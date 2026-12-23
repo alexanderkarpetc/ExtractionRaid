@@ -21,9 +21,9 @@ MonoBehaviour:
     magazineAmmo: 30
   _helmets:
   - weight: 1
-    definitionId: Helmet_Basic
+    definitionId: Helmet_Steel
   _bodyArmors:
   - weight: 1
-    definitionId: Armor_Basic
+    definitionId: Armor_Flak
   _helmetDurability: {x: 0.5, y: 1}
   _bodyArmorDurability: {x: 0.5, y: 1}

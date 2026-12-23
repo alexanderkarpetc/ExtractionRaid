@@ -13,8 +13,8 @@ namespace Tests.EditMode
     [TestFixture]
     public class ItemDefinitionRegistryTests
     {
-        [TestCase("Helmet_Basic")]
-        [TestCase("Armor_Basic")]
+        [TestCase("Helmet_Steel")]
+        [TestCase("Armor_Flak")]
         public void CoreArmor_HasExpectedShape(string id)
         {
             var def = ItemDefinition.Get(id);

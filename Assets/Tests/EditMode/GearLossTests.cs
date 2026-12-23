@@ -40,8 +40,8 @@ namespace Tests.EditMode
             var inv = new InventoryState();
             inv.WeaponSlots[0] = MakeItem("Weapon");
             inv.WeaponSlots[1] = MakeItem("Weapon");
-            inv.HelmetSlot = MakeItem("Helmet_Basic");
-            inv.BodyArmorSlot = MakeItem("Armor_Basic");
+            inv.HelmetSlot = MakeItem("Helmet_Steel");
+            inv.BodyArmorSlot = MakeItem("Armor_Flak");
             inv.Backpack[0] = MakeItem("Medkit");
             inv.Backpack[19] = MakeItem("Bandage");
             inv.QuickSlotBindings[0] = 0;
@@ -147,7 +147,7 @@ namespace Tests.EditMode
             Assert.IsFalse(PlayerSpawnSystem.IsInventoryEmpty(weaponOnly));
 
             var armorOnly = new InventoryState();
-            armorOnly.HelmetSlot = MakeItem("Helmet_Basic");
+            armorOnly.HelmetSlot = MakeItem("Helmet_Steel");
             Assert.IsFalse(PlayerSpawnSystem.IsInventoryEmpty(armorOnly));
         }
 

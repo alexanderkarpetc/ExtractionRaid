@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using Constants;
 
 namespace State
 {
@@ -43,6 +44,10 @@ namespace State
         // assigned in ApplyLootValues.
         public int Value = 10;
 
+        // Loot drop weight used while the item has no ItemBalance row, and copied into a new row
+        // on sync. 0 = derive it from Value.
+        public float DropWeight;
+
         // Consumable resource pool (e.g. medkit healing charge). 0 = not a resource
         // item. When > 0 the item is a single, non-stackable unit whose resource
         // drains on use and is shown as "current/max" rather than a stack count.
@@ -57,6 +62,9 @@ namespace State
         public float ArmorPoints;
         public float MaxDurability;
         public string ArmorPrefabId; // visual mesh in Resources/Prefabs/Armor/{ArmorPrefabId}
+
+        // Player-facing armor class derived from ArmorPoints; 0 for anything that is not armor.
+        public int ArmorClass => (int)Math.Round(ArmorPoints / ArmorConstants.ArmorPointsPerClass);
 
         // Combat stats (ammo items) — modifiers added to weapon base at fire time.
         // DamageModifier can be negative (AP trade-off: better pen, less flesh damage).
@@ -100,26 +108,6 @@ namespace State
                     DisplayName = "Weapon",
                     Category = ItemCategory.Weapon,
                     AllowedSlots = ItemSlotType.Weapon | ItemSlotType.Backpack,
-                },
-                ["Helmet_Basic"] = new()
-                {
-                    Id = "Helmet_Basic",
-                    DisplayName = "Basic Helmet",
-                    Category = ItemCategory.Armor,
-                    AllowedSlots = ItemSlotType.Helmet | ItemSlotType.Backpack,
-                    ArmorPoints = 30f,
-                    MaxDurability = 100f,
-                    ArmorPrefabId = "Helmet_Basic",
-                },
-                ["Armor_Basic"] = new()
-                {
-                    Id = "Armor_Basic",
-                    DisplayName = "Basic Armor",
-                    Category = ItemCategory.Armor,
-                    AllowedSlots = ItemSlotType.BodyArmor | ItemSlotType.Backpack,
-                    ArmorPoints = 40f,
-                    MaxDurability = 120f,
-                    ArmorPrefabId = "Armor_Basic",
                 },
                 ["Medkit"] = new()
                 {
@@ -903,6 +891,7 @@ namespace State
                 },
             };
 
+            ArmorCatalog.AddTo(reg);
             ApplyLootValues(reg);
             return reg;
         }
@@ -922,10 +911,9 @@ namespace State
             // full stack doesn't out-value a body armor.
             Set("Ammo_Rifle", 8);   Set("Ammo_EnergyCell", 16);
 
-            // Meds / throwables / armor.
+            // Meds / throwables. Armor carries its own Value (ArmorCatalog).
             Set("Bandage", 8); Set("Medkit", 45); Set("Advanced_Medkit", 110);
             Set("Grenade", 35);
-            Set("Helmet_Basic", 60); Set("Armor_Basic", 85);
 
             // Weapon-builder modules — valuable weapon parts.
             Set("BallisticRound", 55); Set("LaserCharge", 70);

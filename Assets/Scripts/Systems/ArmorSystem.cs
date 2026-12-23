@@ -134,7 +134,13 @@ namespace Systems
         static float SlotWeight(ArmorState armor)
         {
             if (armor == null || armor.IsBroken) return 0f;
-            return armor.ArmorPoints + armor.MaxDurability;
+            return PieceWeight(armor.ArmorPoints, armor.MaxDurability);
         }
+
+        static float PieceWeight(float armorPoints, float maxDurability) => armorPoints + maxDurability;
+
+        /// <summary>Share of move speed one intact piece costs (0.07 = 7%), for item UI.</summary>
+        public static float PieceSpeedPenalty(float armorPoints, float maxDurability) =>
+            PieceWeight(armorPoints, maxDurability) * ArmorConstants.WeightSpeedFactor;
     }
 }

@@ -91,14 +91,14 @@ namespace Tests.EditMode
         [Test]
         public void TryPickUpToSlot_HelmetGoesToHelmetSlot()
         {
-            var gi = SpawnGround("Helmet_Basic");
+            var gi = SpawnGround("Helmet_Steel");
 
             bool ok = InventorySystem.TryPickUpToSlot(_state, _playerInv, gi.Id,
                 InventorySlotRef.Helmet(), _events);
 
             Assert.IsTrue(ok);
             Assert.IsNotNull(_playerInv.HelmetSlot);
-            Assert.AreEqual("Helmet_Basic", _playerInv.HelmetSlot.DefinitionId);
+            Assert.AreEqual("Helmet_Steel", _playerInv.HelmetSlot.DefinitionId);
         }
 
         [Test]

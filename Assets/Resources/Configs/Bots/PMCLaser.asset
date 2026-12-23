@@ -15,11 +15,18 @@ MonoBehaviour:
   _typeId: PMC
   _shellPrefabId: BotShell
   _bodyPrefab: {fileID: 1612062852821883575, guid: 4f77e707e664b6c47a8602cdcd8996db, type: 3}
+  _equipmentSource: 0
+  _equipment: {fileID: 0}
   _payload: {fileID: 11400000, guid: 9273ab347429b45c8a7cec06bd8b820b, type: 2}
   _delivery: {fileID: 11400000, guid: 0b858c1acb1a84316b516707412f2a6b, type: 2}
   _exotic: {fileID: 0}
   _weaponRarity: 2
   _magazineAmmo: 30
+  _helmetDefinitionId: Helmet_Steel
+  _bodyArmorDefinitionId: Armor_Flak
+  _helmetDurability: {x: 1, y: 1}
+  _bodyArmorDurability: {x: 1, y: 1}
+  _loot: {fileID: 0}
   _maxHp: 100
   _healAmount: 30
   _healThreshold: 0.5
@@ -41,12 +48,9 @@ MonoBehaviour:
   _accuracy: 0.75
   _engageRange: 28
   _dodgeCooldown: 5
-  _grenadeCount: 2
   _grenadeCooldown: 20
   _grenadeMinThrowDist: 5
   _meleeAttackRadius: 1.5
   _meleeAttackDamage: 10
   _meleeAttackCooldown: 1
-  _helmetDefinitionId: Helmet_Basic
-  _bodyArmorDefinitionId: Armor_Basic
   _behaviors: 119

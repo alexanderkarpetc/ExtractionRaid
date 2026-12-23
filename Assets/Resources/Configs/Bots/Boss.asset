@@ -15,7 +15,18 @@ MonoBehaviour:
   _typeId: Boss
   _shellPrefabId: BotShell
   _bodyPrefab: {fileID: 1612062852821883575, guid: d5b06130063e44a518996bc34d8c8e2e, type: 3}
-  _weapon: 2
+  _equipmentSource: 0
+  _equipment: {fileID: 0}
+  _payload: {fileID: 0}
+  _delivery: {fileID: 0}
+  _exotic: {fileID: 0}
+  _weaponRarity: 0
+  _magazineAmmo: 30
+  _helmetDefinitionId: 
+  _bodyArmorDefinitionId: Armor_Flak
+  _helmetDurability: {x: 1, y: 1}
+  _bodyArmorDurability: {x: 1, y: 1}
+  _loot: {fileID: 0}
   _maxHp: 300
   _healAmount: 30
   _healThreshold: 0.5
@@ -37,12 +48,9 @@ MonoBehaviour:
   _accuracy: 0.8
   _engageRange: 25
   _dodgeCooldown: 3
-  _grenadeCount: 5
   _grenadeCooldown: 5
   _grenadeMinThrowDist: 5
   _meleeAttackRadius: 1.5
   _meleeAttackDamage: 10
   _meleeAttackCooldown: 1
-  _helmetDefinitionId: 
-  _bodyArmorDefinitionId: Armor_Basic
   _behaviors: 118

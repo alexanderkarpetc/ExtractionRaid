@@ -22,8 +22,10 @@ MonoBehaviour:
   _exotic: {fileID: 0}
   _weaponRarity: 0
   _magazineAmmo: 30
-  _helmetDefinitionId: Helmet_Basic
-  _bodyArmorDefinitionId: Armor_Basic
+  _helmetDefinitionId: Helmet_Steel
+  _bodyArmorDefinitionId: Armor_Flak
+  _helmetDurability: {x: 1, y: 1}
+  _bodyArmorDurability: {x: 1, y: 1}
   _loot: {fileID: 11400000, guid: 623a5a546204f8c45acd9f258d7882f1, type: 2}
   _maxHp: 100
   _healAmount: 30

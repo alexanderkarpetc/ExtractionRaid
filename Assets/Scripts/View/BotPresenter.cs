@@ -170,19 +170,11 @@ namespace View
             // distinguish player from bots.
             LayerUtils.SetLayerRecursively(shellGo, LayerUtils.Bot);
 
-            // Equip armor visuals from bot config
-            if (!string.IsNullOrEmpty(config.HelmetDefinitionId))
-            {
-                var helmetDef = ItemDefinition.Get(config.HelmetDefinitionId);
-                if (helmetDef != null && !string.IsNullOrEmpty(helmetDef.ArmorPrefabId))
-                    view.SwapHelmetModel(helmetDef.ArmorPrefabId);
-            }
-            if (!string.IsNullOrEmpty(config.BodyArmorDefinitionId))
-            {
-                var armorDef = ItemDefinition.Get(config.BodyArmorDefinitionId);
-                if (armorDef != null && !string.IsNullOrEmpty(armorDef.ArmorPrefabId))
-                    view.SwapArmorModel(armorDef.ArmorPrefabId);
-            }
+            // Show the armor the bot actually wears: a pool or an override may have picked
+            // something other than the fixed ids in its config.
+            session.RaidState.ArmorMap.TryGetValue(id, out var armor);
+            view.SwapHelmetModel(ArmorPrefab(armor?.HelmetDefinitionId, armor?.Helmet));
+            view.SwapArmorModel(ArmorPrefab(armor?.BodyArmorDefinitionId, armor?.BodyArmor));
 
             _views[id] = view;
         }

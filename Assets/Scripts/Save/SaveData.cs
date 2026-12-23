@@ -136,6 +136,14 @@ namespace Save
             return FromSlot(item, 0);
         }
 
+        // Items that no longer exist load as their closest replacement.
+        static string CurrentId(string savedId) => savedId switch
+        {
+            "Helmet_Basic" => "Helmet_Steel",
+            "Armor_Basic"  => "Armor_Flak",
+            _              => savedId,
+        };
+
         public ItemState ToState()
         {
             if (string.IsNullOrEmpty(DefinitionId)) return null;
@@ -151,7 +159,7 @@ namespace Save
             return new ItemState
             {
                 Id = App.Instance.AllocateEId(),
-                DefinitionId = DefinitionId,
+                DefinitionId = CurrentId(DefinitionId),
                 StackCount = StackCount,
                 Resource = Resource,
                 CurrentDurability = CurrentDurability,

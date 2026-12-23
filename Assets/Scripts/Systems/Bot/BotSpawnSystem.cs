@@ -11,7 +11,8 @@ namespace Systems.Bot
         public static void SpawnBot(RaidState state, string typeId, Vector3 position,
             Vector3[] patrolWaypoints, IRaidEvents events,
             ICoreDefinitionRegistry coreDefinitions = null,
-            WeaponConfiguration? weaponOverride = null)
+            WeaponConfiguration? weaponOverride = null,
+            string helmetOverride = null, string bodyArmorOverride = null)
         {
             var config = BotConstants.GetConfig(typeId);
             var id = state.AllocateEId();
@@ -66,13 +67,14 @@ namespace Systems.Bot
             state.HealthMap[id] = HealthState.Create(config.MaxHp);
 
             // Armor: pools (when supplied) override the fixed ids and are rolled per spawn;
-            // a rolled entry with a null id means "no item" (bare head / no vest).
-            string helmetId = TryPickWeighted(config.HelmetPool, h => h.Weight, out var rolledHelmet)
+            // a rolled entry with a null id means "no item" (bare head / no vest). An explicit
+            // override from the caller beats both.
+            string helmetId = helmetOverride ?? (TryPickWeighted(config.HelmetPool, h => h.Weight, out var rolledHelmet)
                 ? rolledHelmet.Id
-                : config.HelmetDefinitionId;
-            string bodyArmorId = TryPickWeighted(config.BodyArmorPool, a => a.Weight, out var rolledArmor)
+                : config.HelmetDefinitionId);
+            string bodyArmorId = bodyArmorOverride ?? (TryPickWeighted(config.BodyArmorPool, a => a.Weight, out var rolledArmor)
                 ? rolledArmor.Id
-                : config.BodyArmorDefinitionId;
+                : config.BodyArmorDefinitionId);
 
             if (helmetId != null || bodyArmorId != null)
             {
