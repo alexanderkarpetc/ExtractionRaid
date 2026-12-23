@@ -12,8 +12,27 @@ namespace ExtractionRaid.Editor.SplatMap
     public sealed class SplatMapPainterWindow : EditorWindow
     {
         const string ShaderName = "ExtractShaders/SplatRGBA";
-        bool IsRoadMarking => PaintMaterial.IsRoad(original ? original : (target ? target.sharedMaterial : null));
+        bool IsRoadMarking => PaintMaterial.IsRoad(original ? original : SelectedMaterial);
         [SerializeField] MeshRenderer target;
+        [SerializeField] int slot;
+        Material SelectedMaterial
+        {
+            get
+            {
+                if (!target) return null;
+                var materials = target.sharedMaterials;
+                return slot >= 0 && slot < materials.Length ? materials[slot] : null;
+            }
+        }
+
+        void SwapMaterial(Material expected, Material replacement)
+        {
+            if (!target) return;
+            var materials = target.sharedMaterials;
+            if (slot < 0 || slot >= materials.Length || materials[slot] != expected) return;
+            materials[slot] = replacement;
+            target.sharedMaterials = materials;
+        }
         [SerializeField] Material original;
         [SerializeField] SplatPaintBuffer buffer;
         [SerializeField] string savePath;
@@ -59,6 +78,14 @@ namespace ExtractionRaid.Editor.SplatMap
             return false;
         }
 
+        public static bool HasOpenMapUnder(Transform root)
+        {
+            if (!HasOpenInstances<SplatMapPainterWindow>()) return false;
+            foreach (var window in Resources.FindObjectsOfTypeAll<SplatMapPainterWindow>())
+                if (window.buffer && window.target && window.target.transform.IsChildOf(root)) return true;
+            return false;
+        }
+
         void OnEnable()
         {
             minSize = new Vector2(420, 520);
@@ -97,7 +124,7 @@ namespace ExtractionRaid.Editor.SplatMap
             rootVisualElement.Clear();
             var root = new ScrollView();
             rootVisualElement.Add(root);
-            root.Add(new HelpBox("Requires unique mask UVs in the 0–1 range and one SplatRGBA or Road Marking Unlit material. Overlapping UV islands are painted together.", HelpBoxMessageType.Info));
+            root.Add(new HelpBox("Select a SplatRGBA or Road Marking Unlit material. Only its submesh is painted. Masks require unique UVs in 0–1. Rebuild older buildings once before painting.", HelpBoxMessageType.Info));
             var targetField = new ObjectField("Model") { objectType = typeof(MeshRenderer), allowSceneObjects = true, value = target };
             targetField.RegisterValueChangedCallback(e =>
             {
@@ -112,6 +139,23 @@ namespace ExtractionRaid.Editor.SplatMap
                 targetField.SetValueWithoutNotify(target);
                 rootVisualElement.schedule.Execute(CreateGUI);
             }) { text = "Use Selected Model" });
+            if (target && target.sharedMaterials.Length > 1)
+            {
+                var materials = target.sharedMaterials;
+                var labels = new System.Collections.Generic.List<string>();
+                for (int i = 0; i < materials.Length; i++)
+                {
+                    var mat = i == slot && original ? original : materials[i];
+                    labels.Add($"{i + 1} — {(mat ? mat.name : "(empty)")}");
+                }
+                var picker = new PopupField<string>("Material", labels, Mathf.Clamp(slot,0,labels.Count-1));
+                picker.RegisterValueChangedCallback(_ =>
+                {
+                    SetTarget(target,picker.index);
+                    rootVisualElement.schedule.Execute(CreateGUI);
+                });
+                root.Add(picker);
+            }
             var mode = new PopupField<string>("Map", new System.Collections.Generic.List<string> { "Splat RGBA", "Visibility Mask" }, paintMask ? 1 : 0);
             mode.RegisterValueChangedCallback(e =>
             {
@@ -168,6 +212,10 @@ namespace ExtractionRaid.Editor.SplatMap
                 savePath = null;
                 if (!SaveMap()) savePath = previous;
             }) { text = "Save PNG As…" });
+            root.Add(new Button(() =>
+            {
+                if (CloseMap()) CreateGUI();
+            }) { text = "Close Map" });
             status = new Label(buffer ? "Map ready for editing." : "Select a model and create or open a map.");
             root.Add(status);
             image = new Image { image = working, scaleMode = ScaleMode.ScaleToFit };
@@ -186,19 +234,34 @@ namespace ExtractionRaid.Editor.SplatMap
             return true;
         }
 
-        void SetTarget(MeshRenderer next)
+        bool CloseMap()
         {
-            if (next == target || !ResolvePending()) return;
+            if (!ResolvePending()) return false;
             ReleasePreview();
             if (buffer) { Undo.ClearUndo(buffer); DestroyImmediate(buffer); }
             buffer = null;
-            target = next;
             original = null;
-            if (IsRoadMarking) paintMask = true;
             savePath = null;
             painting = false;
             paintToggle?.SetValueWithoutNotify(false);
             if (image != null) image.image = null;
+            SceneView.RepaintAll();
+            return true;
+        }
+
+        public void SetTarget(MeshRenderer next, int nextSlot = -1)
+        {
+            if (nextSlot < 0)
+            {
+                if (next == target && SelectedMaterial) return;
+                nextSlot = next ? Array.FindIndex(next.sharedMaterials, m =>
+                    m && (m.shader.name == ShaderName || PaintMaterial.IsRoad(m))) : 0;
+                nextSlot = Mathf.Max(0,nextSlot);
+            }
+            if ((next == target && nextSlot == slot) || !CloseMap()) return;
+            target = next;
+            slot = nextSlot;
+            if (IsRoadMarking) paintMask = true;
             Message("Model selected. Create or open a map.");
         }
 
@@ -211,18 +274,21 @@ namespace ExtractionRaid.Editor.SplatMap
             { Message("Paint on a model instance in a regular scene, outside Prefab Mode."); return false; }
             var filter = target.GetComponent<MeshFilter>();
             mesh = filter ? filter.sharedMesh : null;
-            Material material = original ? original : target.sharedMaterial;
-            if (!mesh || target.sharedMaterials.Length != 1 || !material || (material.shader.name != ShaderName && !PaintMaterial.IsRoad(material)))
-            { Message("Requires a MeshFilter and one SplatRGBA or Road Marking Unlit material."); return false; }
+            Material material = original ? original : SelectedMaterial;
+            if (!mesh || slot < 0 || slot >= mesh.subMeshCount || !SelectedMaterial)
+            { Message("Select a material slot with a matching mesh submesh."); return false; }
+            if (material.shader.name != ShaderName && !PaintMaterial.IsRoad(material))
+            { Message("Choose a SplatRGBA or Road Marking Unlit material in Material."); return false; }
             if (material.GetTextureScale(MapProperty) != Vector2.one || material.GetTextureOffset(MapProperty) != Vector2.zero)
             { Message("Set the painted map to Tiling (1,1) and Offset (0,0). Layer textures can use any tiling."); return false; }
             return true;
         }
 
-        void BeginMap(bool loadExisting)
+        public void BeginMap(bool loadExisting)
         {
             if (!ValidateTarget(out Mesh mesh) || !ResolvePending()) return;
-            Texture2D source = loadExisting ? (original ? original : target.sharedMaterial).GetTexture(MapProperty) as Texture2D : null;
+            var material = original ? original : SelectedMaterial;
+            Texture2D source = loadExisting ? material.GetTexture(MapProperty) as Texture2D : null;
             if (loadExisting && (!source || source.width > 2048 || source.height > 2048))
             { Message("Assign a map with each side up to 2048 pixels to the matching material field."); return; }
             var sourceImporter = source ? AssetImporter.GetAtPath(AssetDatabase.GetAssetPath(source)) as TextureImporter : null;
@@ -233,19 +299,24 @@ namespace ExtractionRaid.Editor.SplatMap
             {
                 // Probe mesh readability before replacing the current painting session.
                 _ = mesh.vertices;
-                Vector2[] uv = PaintMaterial.UV(mesh, original ? original : target.sharedMaterial);
+                Vector2[] uv = PaintMaterial.UV(mesh,material);
                 if (uv.Length != mesh.vertexCount) throw new InvalidOperationException("The selected mask UV channel is missing. Rebuild Road Builder meshes to create UV2.");
-                foreach (Vector2 p in uv)
+                var indices = mesh.GetTriangles(slot);
+                if (indices.Length == 0) throw new InvalidOperationException("This material has no triangles.");
+                foreach (int i in indices)
+                {
+                    Vector2 p = uv[i];
                     if (p.x < 0 || p.x > 1 || p.y < 0 || p.y > 1)
-                        throw new InvalidOperationException("Paint UVs extend outside 0–1. Road Builder: rebuild the mesh and enable Use UV2 for Painted Mask on the material.");
+                        throw new InvalidOperationException("Paint UVs extend outside 0–1. Building: click Пересобрать. Road Builder: rebuild and enable Use UV2 for Painted Mask.");
+                }
                 pixels = source ? ReadPixels(source) : new Color[resolution * mapHeight];
                 if (!source) for (int i = 0; i < pixels.Length; i++) pixels[i] = paintMask ? Color.white : new Color(1, 0, 0, 0);
-                if (paintMask) for (int i = 0; i < pixels.Length; i++) pixels[i] = PaintMaterial.Grayscale(pixels[i], IsRoadMarking ? (original ? original : target.sharedMaterial).GetFloat("_MaskChannel") : 0);
+                if (paintMask) for (int i = 0; i < pixels.Length; i++) pixels[i] = PaintMaterial.Grayscale(pixels[i], IsRoadMarking ? material.GetFloat("_MaskChannel") : 0);
             }
             catch (Exception e) { Message(e.Message); return; }
             ReleasePreview();
             if (buffer) { Undo.ClearUndo(buffer); DestroyImmediate(buffer); }
-            original = target.sharedMaterial;
+            original = material;
             buffer = CreateInstance<SplatPaintBuffer>();
             buffer.hideFlags = HideFlags.HideInHierarchy | HideFlags.DontSaveInEditor | HideFlags.DontSaveInBuild;
             buffer.size = source ? source.width : resolution;
@@ -255,7 +326,7 @@ namespace ExtractionRaid.Editor.SplatMap
             savePath = !IsRoadMarking && sourcePath != null && sourcePath.EndsWith(".png", StringComparison.OrdinalIgnoreCase) ? sourcePath : null;
             hasUnsavedChanges = !source;
             RestorePreview();
-            Message($"Map ready: {buffer.Width} x {buffer.Height}. Enable Paint in Scene View.");
+            if (preview) Message($"Map ready: {buffer.Width} x {buffer.Height}. Enable Paint in Scene View.");
         }
 
         static Color[] ReadPixels(Texture2D source)
@@ -285,11 +356,11 @@ namespace ExtractionRaid.Editor.SplatMap
                 preview.SetTexture(MapProperty, working);
                 PaintMaterial.Configure(preview, paintMask);
 
-                target.sharedMaterial = preview;
+                SwapMaterial(original,preview);
                 var source = target.GetComponent<MeshFilter>().sharedMesh;
                 sourceVertices = source.vertices;
                 meshUV = PaintMaterial.UV(source, original);
-                triangles = source.triangles;
+                triangles = source.GetTriangles(slot);
                 rayMesh = Instantiate(source);
                 rayMesh.hideFlags = HideFlags.HideAndDontSave;
                 var go = new GameObject("Splat painter raycast") { hideFlags = HideFlags.HideAndDontSave, layer = 2 };
@@ -320,7 +391,7 @@ namespace ExtractionRaid.Editor.SplatMap
         void ReleasePreview()
         {
             EndStroke();
-            if (target && preview && target.sharedMaterial == preview) target.sharedMaterial = original;
+            if (preview) SwapMaterial(preview,original);
             if (preview) DestroyImmediate(preview);
             if (working) DestroyImmediate(working);
             if (rayCollider) DestroyImmediate(rayCollider.gameObject);
@@ -331,11 +402,11 @@ namespace ExtractionRaid.Editor.SplatMap
 
         void BeforeSceneSave(Scene scene, string path)
         {
-            if (target && preview && target.sharedMaterial == preview) target.sharedMaterial = original;
+            if (preview) SwapMaterial(preview,original);
         }
         void AfterSceneSave(Scene scene)
         {
-            if (target && preview && target.sharedMaterial == original) target.sharedMaterial = preview;
+            if (preview) SwapMaterial(original,preview);
         }
         void OnPlayMode(PlayModeStateChange state)
         {
@@ -423,7 +494,9 @@ namespace ExtractionRaid.Editor.SplatMap
             if (!buffer || !target || !original || !working) { Message("Create or open a map first."); return false; }
             string path = savePath;
             if (string.IsNullOrEmpty(path))
-                path = EditorUtility.SaveFilePanelInProject("Save Map", target.name + (paintMask ? "_Mask" : "_Splat"), "png", "Choose a location inside Assets.");
+                path = EditorUtility.SaveFilePanelInProject("Save Map", target.name +
+                    (target.sharedMaterials.Length > 1 ? "_" + original.name : "") +
+                    (paintMask ? "_Mask" : "_Splat"), "png", "Choose a location inside Assets.");
             if (string.IsNullOrEmpty(path)) return false;
             try
             {

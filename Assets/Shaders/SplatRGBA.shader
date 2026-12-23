@@ -44,9 +44,8 @@ Shader "ExtractShaders/SplatRGBA"
             return saturate(SAMPLE_TEXTURE2D(_MaskMap, sampler_MaskMap, TRANSFORM_TEX(uv, _MaskMap)).r * _Opacity * _Tint.a);
         }
 
-        half3 SampleSplatAlbedo(float2 uv, float2 detailUV)
+        half3 SampleSplatAlbedo(float2 uv, float2 layerUV)
         {
-            float2 layerUV = _UseRoadDetailUV > 0.5 ? detailUV : uv;
             // Import the control map as linear data, with alpha preserved.
             float4 weights = saturate(SAMPLE_TEXTURE2D(_SplatMap, sampler_SplatMap, TRANSFORM_TEX(uv, _SplatMap)));
             float total = dot(weights, float4(1,1,1,1));
@@ -91,6 +90,7 @@ Shader "ExtractShaders/SplatRGBA"
                 float2 uv : TEXCOORD0;
                 float2 lightmapUV : TEXCOORD1;
                 float2 detailUV : TEXCOORD3;
+                float3 paintUV : TEXCOORD4;
                 UNITY_VERTEX_INPUT_INSTANCE_ID
             };
             struct Varyings
@@ -115,8 +115,9 @@ Shader "ExtractShaders/SplatRGBA"
                 output.positionCS = position.positionCS;
                 output.positionWS = position.positionWS;
                 output.normalWS = TransformObjectToWorldNormal(input.normalOS);
-                output.uv = input.uv;
-                output.detailUV = input.detailUV;
+                // Building meshes mark their independent paint atlas with z = -1.
+                output.uv = input.paintUV.z == -1 ? input.paintUV.xy : input.uv;
+                output.detailUV = _UseRoadDetailUV > 0.5 ? input.detailUV : input.uv;
                 output.fogAndVertexLight = half4(ComputeFogFactor(position.positionCS.z), VertexLighting(position.positionWS, output.normalWS));
                 OUTPUT_LIGHTMAP_UV(input.lightmapUV, unity_LightmapST, output.lightmapUV);
                 OUTPUT_SH(output.normalWS, output.vertexSH);
@@ -215,14 +216,15 @@ Shader "ExtractShaders/SplatRGBA"
                 float2 uv1 : TEXCOORD1;
                 float2 uv2 : TEXCOORD2;
                 float2 detailUV : TEXCOORD3;
+                float3 paintUV : TEXCOORD4;
             };
             struct MetaVaryings { float4 positionCS : SV_POSITION; float2 uv : TEXCOORD0; float2 detailUV : TEXCOORD1; };
             MetaVaryings SplatMetaVertex(MetaAttributes input)
             {
                 MetaVaryings output;
                 output.positionCS = UnityMetaVertexPosition(input.positionOS.xyz, input.uv1, input.uv2, unity_LightmapST, unity_DynamicLightmapST);
-                output.uv = input.uv;
-                output.detailUV = input.detailUV;
+                output.uv = input.paintUV.z == -1 ? input.paintUV.xy : input.uv;
+                output.detailUV = _UseRoadDetailUV > 0.5 ? input.detailUV : input.uv;
                 return output;
             }
             half4 SplatMetaFragment(MetaVaryings input) : SV_Target
