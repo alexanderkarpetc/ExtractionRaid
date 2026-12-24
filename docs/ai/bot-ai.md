@@ -44,6 +44,8 @@ are per bot, never static.
 - Bots fire in bursts, consume magazine ammo and reload; `ShootNode` decides trigger intent while
   `BotCombatSystem` performs the shot.
 - Accuracy combines authored config with per-spawn personality and current conditions.
+- Headshots are a per-projectile roll. Each bot rolls its chance at spawn from the range on its
+  `BotTypeConfigAsset`; stronger types get a higher range. The helmet then protects the player.
 - Cover selection must have a valid NavMesh path and meaningful protection from the remembered
   threat. Peek/fire/duck behavior remains interruptible by damage and reload.
 - Heal and grenade actions expose cast/commit windows and cannot secretly execute while another

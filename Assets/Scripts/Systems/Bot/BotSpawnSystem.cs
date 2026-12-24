@@ -62,6 +62,7 @@ namespace Systems.Bot
             bot.Blackboard.ReactionTimeMult = Random.Range(BotConstants.ReactionTimeMultMin, BotConstants.ReactionTimeMultMax);
             bot.Blackboard.AccuracyMult     = Random.Range(BotConstants.AccuracyMultMin,     BotConstants.AccuracyMultMax);
             bot.Blackboard.Aggression       = Random.Range(BotConstants.AggressionMin,       BotConstants.AggressionMax);
+            bot.Blackboard.HeadshotChance   = RollFraction(config.HeadshotChanceMin, config.HeadshotChanceMax);
 
             state.Bots.Add(bot);
             state.HealthMap[id] = HealthState.Create(config.MaxHp);
@@ -86,7 +87,7 @@ namespace Systems.Bot
                     {
                         armorSlots.Helmet = ArmorState.Create(def.ArmorPoints, def.MaxDurability);
                         armorSlots.Helmet.CurrentDurability =
-                            RollWear(config.HelmetDurabilityMin, config.HelmetDurabilityMax) * def.MaxDurability;
+                            RollFraction(config.HelmetDurabilityMin, config.HelmetDurabilityMax) * def.MaxDurability;
                         armorSlots.HelmetDefinitionId = helmetId;
                     }
                 }
@@ -97,7 +98,7 @@ namespace Systems.Bot
                     {
                         armorSlots.BodyArmor = ArmorState.Create(def.ArmorPoints, def.MaxDurability);
                         armorSlots.BodyArmor.CurrentDurability =
-                            RollWear(config.BodyArmorDurabilityMin, config.BodyArmorDurabilityMax) * def.MaxDurability;
+                            RollFraction(config.BodyArmorDurabilityMin, config.BodyArmorDurabilityMax) * def.MaxDurability;
                         armorSlots.BodyArmorDefinitionId = bodyArmorId;
                     }
                 }
@@ -108,9 +109,8 @@ namespace Systems.Bot
             events.BotSpawned(id, position, typeId);
         }
 
-        // Rolls a durability fraction in [min, max] (clamped to 0..1). A pristine (1,1)
-        // range returns 1 — no behaviour change for armor that hasn't been tuned.
-        static float RollWear(float min, float max)
+        // Rolls a fraction in [min, max] (clamped to 0..1): armor wear, headshot chance.
+        static float RollFraction(float min, float max)
         {
             float lo = Mathf.Clamp01(Mathf.Min(min, max));
             float hi = Mathf.Clamp01(Mathf.Max(min, max));

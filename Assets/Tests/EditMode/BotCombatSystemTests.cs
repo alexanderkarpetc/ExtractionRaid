@@ -201,5 +201,21 @@ namespace Tests.EditMode
 
             Assert.GreaterOrEqual(count, 1);
         }
+
+        [TestCase(0f, false)]
+        [TestCase(1f, true)]
+        public void Tick_HeadshotChance_DecidesWhetherProjectileTargetsPlayer(float chance, bool aimed)
+        {
+            var state = CreateStateWithBotWantingToFire();
+            var bb = state.Bots[0].Blackboard;
+            bb.TargetEId = state.PlayerEntity.Id;
+            bb.HeadshotChance = chance;
+            var ctx = TestContextFactory.Create();
+
+            BotCombatSystem.Tick(state, in ctx);
+
+            Assert.AreEqual(aimed ? state.PlayerEntity.Id : default(EId),
+                state.Projectiles[0].TargetedEntityId);
+        }
     }
 }

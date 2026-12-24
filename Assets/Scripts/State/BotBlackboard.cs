@@ -88,6 +88,7 @@ namespace State
         public float ReactionTimeMult = 1f; // scales config.ReactionTime
         public float AccuracyMult    = 1f;  // scales config.Accuracy
         public float Aggression      = 1f;  // scales burst length up / burst pause down / strafe speed
+        public float HeadshotChance;        // 0..1 per projectile, rolled from the config range
 
         // Trigger discipline — bots fire in bursts with pauses, not a continuous stream
         public int   BurstShotsLeft;        // shots remaining in current burst (0 = between bursts)
@@ -244,6 +245,7 @@ namespace State
             ReactionTimeMult = 1f;
             AccuracyMult = 1f;
             Aggression = 1f;
+            HeadshotChance = 0f;
             BurstShotsLeft = 0;
             NextBurstTime = 0f;
             AimSettle01 = 0f;

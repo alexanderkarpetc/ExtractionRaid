@@ -184,6 +184,10 @@ namespace Systems.Bot
                         Random.Range(-accuracySpread, accuracySpread),
                         Random.Range(-accuracySpread, accuracySpread), 0f) * pelletDir;
 
+                // Characters have no head collider: a hit is a headshot when the projectile was
+                // aimed at its victim. Player shots take that from the reticle, bots roll it.
+                bool aimedAtHead = Random.value < bot.Blackboard.HeadshotChance;
+
                 var projectileId = state.AllocateEId();
                 // Tier 4a — pass full Builder-derived stats: HeadshotMultiplier, Penetration,
                 // ArmorDamage, BleedChance — так bot shots interact з player armor / headshot
@@ -197,7 +201,7 @@ namespace Systems.Bot
                     weapon.Stats.ProjectileLifetime,
                     weapon.Stats.Damage * ctx.ShootingConfig.DamageMultiplier,
                     headshotDamageMultiplier: weapon.Stats.HeadshotDamageMultiplier,
-                    targetedEntityId: default,
+                    targetedEntityId: aimedAtHead ? bot.Blackboard.TargetEId : default,
                     penetration:      weapon.Stats.BasePenetration,
                     armorDamage:      weapon.Stats.BaseArmorDamage,
                     bleedChance:      totalBleedChance,

@@ -339,7 +339,7 @@ namespace Editor
                         Field("Vision Awareness", $"{bb.VisionAwareness01:P0}");
 
                     // Personality (rolled per spawn)
-                    Field("Personality", $"react ×{bb.ReactionTimeMult:F2}  acc ×{bb.AccuracyMult:F2}  aggr ×{bb.Aggression:F2}");
+                    Field("Personality", $"react ×{bb.ReactionTimeMult:F2}  acc ×{bb.AccuracyMult:F2}  aggr ×{bb.Aggression:F2}  head {bb.HeadshotChance:P0}");
 
                     if (bb.EffectiveAccuracy > 0f)
                         Field("Eff. Accuracy", $"{bb.EffectiveAccuracy:F2} (settle {bb.AimSettle01:P0})");

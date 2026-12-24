@@ -144,73 +144,7 @@ namespace Systems
 
             if (!TryClampToWall(ref spawnPos, player, in context)) return;
 
-            // --- Compute two independent directions, then blend ---
-            var groundAim = player.WeaponAimPoint;
-            var convergence = input.ConvergencePoint;
-
-            // Resolve targeted damageable up-front — used both для targetedEntityId
-            // у projectile state та для blend-override below.
-            var hitCollider = convergence.HasValue ? input.ConvergenceCollider : null;
-            var targetDamageable = hitCollider != null
-                ? hitCollider.GetComponentInParent<View.IDamageableView>()
-                : null;
-
-            var targetedEntityId = targetDamageable != null ? targetDamageable.EId : default;
-
-            // 1. Parallax-corrected direction (visual: trail through crosshair)
-            var toAimParallax = new Vector3(groundAim.x - spawnPos.x, 0f, groundAim.z - spawnPos.z);
-            if (cfg.ParallaxCorrection && spawnPos.y > 0.01f)
-            {
-                var camPos = input.CameraWorldPosition;
-                if (camPos.y > 0.1f)
-                {
-                    float ratio = spawnPos.y / camPos.y;
-                    var corrected = Vector3.Lerp(groundAim, camPos, ratio);
-                    toAimParallax = new Vector3(corrected.x - spawnPos.x, 0f, corrected.z - spawnPos.z);
-                }
-            }
-
-            // 2. Convergence direction (accuracy: toward actual 3D target)
-            var toAimConv = toAimParallax; // fallback = parallax
-            float blend = 0f;
-            if (convergence.HasValue && cfg.ConvergenceBlend > 0f)
-            {
-                var convXZ = new Vector3(convergence.Value.x, 0f, convergence.Value.z);
-                toAimConv = new Vector3(convXZ.x - spawnPos.x, 0f, convXZ.z - spawnPos.z);
-                blend = cfg.ConvergenceBlend;
-            }
-
-            // 3. Blend: 0 = full parallax (visual), 1 = full convergence (accuracy).
-            //
-            // Lock-on override: when the cursor is sitting on a damageable (= player
-            // explicitly aiming at an enemy), force blend = 1 so the bullet flies
-            // toward the actual 3D capsule hit point. The mid-blend value (~0.3) gives
-            // a pleasant "trail through cursor" feel for ground/wall shots, but at
-            // certain camera-tilt + side-angle combinations XZ-only blend lands the
-            // trajectory just past the capsule edge — bullet visually looks correct
-            // but misses у 3D. Forcing convergence here trades a sub-pixel trail-end
-            // shift on screen for guaranteed hits on point-and-click targets.
-            // Non-damageable cases (ground, walls, empty space) keep the user-tuned
-            // blend so the visual feel is preserved.
-            if (convergence.HasValue && targetDamageable != null)
-                blend = 1f;
-
-            var toAim = Vector3.Lerp(toAimParallax, toAimConv, blend);
-
-            var dir = toAim.sqrMagnitude > 0.001f
-                ? toAim.normalized
-                : player.AimDirection;
-
-            // When convergence hit a CHARACTER and AimUp is enabled,
-            // angle the bullet slightly upward so it intersects the upper body of the target.
-            if (cfg.ConvergenceAimUp && targetDamageable != null && hitCollider != null)
-            {
-                var bounds = hitCollider.bounds;
-                float aimY = Mathf.Lerp(bounds.min.y, bounds.max.y, cfg.AimUpHeightRatio);
-                float dy = aimY - spawnPos.y;
-                dir = new Vector3(dir.x, dy / toAim.magnitude, dir.z).normalized;
-            }
-
+            var dir = ResolveAim(spawnPos, player, in context, out var targetedEntityId);
             if (dir.sqrMagnitude < 0.001f) return;
 
             // Compose combat stats: WeaponBase + Ammo. WeaponMod / CharTree sources
@@ -428,6 +362,86 @@ namespace Systems
             return true;
         }
 
+        /// <summary>
+        /// Shot direction and the character under the reticle, shared by every player shot.
+        /// Burst follow-ups call it per shot, so they track the aim exactly like the first one.
+        /// </summary>
+        static Vector3 ResolveAim(Vector3 spawnPos, PlayerEntityState player, in RaidContext context,
+            out EId targetedEntityId)
+        {
+            var cfg = context.ShootingConfig;
+            var input = context.Input;
+
+            // --- Compute two independent directions, then blend ---
+            var groundAim = player.WeaponAimPoint;
+            var convergence = input.ConvergencePoint;
+
+            // Resolve targeted damageable up-front — used both для targetedEntityId
+            // у projectile state та для blend-override below.
+            var hitCollider = convergence.HasValue ? input.ConvergenceCollider : null;
+            var targetDamageable = hitCollider != null
+                ? hitCollider.GetComponentInParent<View.IDamageableView>()
+                : null;
+
+            targetedEntityId = targetDamageable != null ? targetDamageable.EId : default;
+
+            // 1. Parallax-corrected direction (visual: trail through crosshair)
+            var toAimParallax = new Vector3(groundAim.x - spawnPos.x, 0f, groundAim.z - spawnPos.z);
+            if (cfg.ParallaxCorrection && spawnPos.y > 0.01f)
+            {
+                var camPos = input.CameraWorldPosition;
+                if (camPos.y > 0.1f)
+                {
+                    float ratio = spawnPos.y / camPos.y;
+                    var corrected = Vector3.Lerp(groundAim, camPos, ratio);
+                    toAimParallax = new Vector3(corrected.x - spawnPos.x, 0f, corrected.z - spawnPos.z);
+                }
+            }
+
+            // 2. Convergence direction (accuracy: toward actual 3D target)
+            var toAimConv = toAimParallax; // fallback = parallax
+            float blend = 0f;
+            if (convergence.HasValue && cfg.ConvergenceBlend > 0f)
+            {
+                var convXZ = new Vector3(convergence.Value.x, 0f, convergence.Value.z);
+                toAimConv = new Vector3(convXZ.x - spawnPos.x, 0f, convXZ.z - spawnPos.z);
+                blend = cfg.ConvergenceBlend;
+            }
+
+            // 3. Blend: 0 = full parallax (visual), 1 = full convergence (accuracy).
+            //
+            // Lock-on override: when the cursor is sitting on a damageable (= player
+            // explicitly aiming at an enemy), force blend = 1 so the bullet flies
+            // toward the actual 3D capsule hit point. The mid-blend value (~0.3) gives
+            // a pleasant "trail through cursor" feel for ground/wall shots, but at
+            // certain camera-tilt + side-angle combinations XZ-only blend lands the
+            // trajectory just past the capsule edge — bullet visually looks correct
+            // but misses у 3D. Forcing convergence here trades a sub-pixel trail-end
+            // shift on screen for guaranteed hits on point-and-click targets.
+            // Non-damageable cases (ground, walls, empty space) keep the user-tuned
+            // blend so the visual feel is preserved.
+            if (convergence.HasValue && targetDamageable != null)
+                blend = 1f;
+
+            var toAim = Vector3.Lerp(toAimParallax, toAimConv, blend);
+
+            var dir = toAim.sqrMagnitude > 0.001f
+                ? toAim.normalized
+                : player.AimDirection;
+
+            // When convergence hit a CHARACTER and AimUp is enabled,
+            // angle the bullet slightly upward so it intersects the upper body of the target.
+            if (cfg.ConvergenceAimUp && targetDamageable != null && hitCollider != null)
+            {
+                var bounds = hitCollider.bounds;
+                float aimY = Mathf.Lerp(bounds.min.y, bounds.max.y, cfg.AimUpHeightRatio);
+                float dy = aimY - spawnPos.y;
+                dir = new Vector3(dir.x, dy / toAim.magnitude, dir.z).normalized;
+            }
+
+            return dir;
+        }
+
         static void FireBurstShot(RaidState state, WeaponEntityState weapon,
             PlayerEntityState player, in RaidContext context)
         {
@@ -441,11 +455,8 @@ namespace Systems
             spawnPos.y = cfg.ProjectileSpawnHeight;
             // A blocked follow-up is skipped like a blocked first shot: no round spent, no projectile.
             if (!TryClampToWall(ref spawnPos, player, in context)) return;
-            var aimPoint = player.WeaponAimPoint;
-            aimPoint.y = cfg.ProjectileSpawnHeight;
-            var toAim = aimPoint - spawnPos;
-            if (toAim.sqrMagnitude < 0.001f) return;
-            var dir = toAim.normalized;
+            var dir = ResolveAim(spawnPos, player, in context, out var targetedEntityId);
+            if (dir.sqrMagnitude < 0.001f) return;
 
             // Compose stats (mirrors initial fire flow — chargeRatio from cached burst value).
             float ammoPen = 0f, ammoDmgMult = 1f, ammoHeadshot = 0f, ammoArmorDmg = 0f, ammoBleedChance = 0f;
@@ -486,7 +497,7 @@ namespace Systems
                     state.ElapsedTime, weapon.Stats.ProjectileLifetime,
                     totalDamage * cfg.DamageMultiplier,
                     weapon.Stats.HeadshotDamageMultiplier + ammoHeadshot,
-                    targetedEntityId: default,
+                    targetedEntityId,
                     penetration: totalPen,
                     armorDamage: totalArmorDmg,
                     bleedChance: totalBleedChance,

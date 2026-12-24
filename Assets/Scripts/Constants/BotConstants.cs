@@ -103,6 +103,10 @@ namespace Constants
         public readonly float ReactionTime;
         public readonly float Accuracy;
         public readonly float EngageRange;
+        // Chance (0..1) that a projectile hitting the target counts as a headshot. Each bot rolls
+        // its own value from this range at spawn.
+        public readonly float HeadshotChanceMin;
+        public readonly float HeadshotChanceMax;
 
         // Dodge
         public readonly float DodgeCooldown;
@@ -163,7 +167,8 @@ namespace Constants
             AmmoLootRule? ammoLoot = null, ItemCountRule[] guaranteedItems = null, CategoryLootRule[] categoryLoot = null,
             int grenadeMinCount = 0, int grenadeMaxCount = 0,
             float helmetDurabilityMin = 1f, float helmetDurabilityMax = 1f,
-            float bodyArmorDurabilityMin = 1f, float bodyArmorDurabilityMax = 1f)
+            float bodyArmorDurabilityMin = 1f, float bodyArmorDurabilityMax = 1f,
+            float headshotChanceMin = 0f, float headshotChanceMax = 0f)
         {
             TypeId = typeId;
             PrefabId = prefabId;
@@ -195,6 +200,8 @@ namespace Constants
             ReactionTime = reactionTime;
             Accuracy = accuracy;
             EngageRange = engageRange;
+            HeadshotChanceMin = headshotChanceMin;
+            HeadshotChanceMax = headshotChanceMax;
             DodgeCooldown = dodgeCooldown;
             GrenadeCount = grenadeCount;
             GrenadeMinCount = grenadeMinCount;
@@ -546,6 +553,7 @@ namespace Constants
             maxHp: 40f, moveSpeed: 3.5f, chaseSpeed: 4f,
             visionRange: 25f, visionAngle: 110f,
             targetMemoryDuration: 5f, reactionTime: 0.8f, accuracy: 0.5f,
+            headshotChanceMin: 0.05f, headshotChanceMax: 0.1f,
             helmetDefinitionId: "Helmet_HardHat"
         );
 
@@ -555,6 +563,7 @@ namespace Constants
             moveSpeed: 4.5f, patrolSpeed: 2.5f,
             visionRange: 35f,
             reactionTime: 0.4f, accuracy: 0.75f, engageRange: 28f,
+            headshotChanceMin: 0.1f, headshotChanceMax: 0.2f,
             dodgeCooldown: 5f,
             grenadeCount: 2, grenadeCooldown: 20f, grenadeMinThrowDist: 5f,
             helmetDefinitionId: "Helmet_Steel", bodyArmorDefinitionId: "Armor_Flak",

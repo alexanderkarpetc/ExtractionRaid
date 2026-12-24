@@ -58,6 +58,9 @@ offered round is usable and restockable.
 - Ignore the projectile owner in start-overlap and sweep paths.
 - Probe initial overlap before sphere-casting so point-blank shots cannot tunnel from inside a body.
 - Every player shot, burst follow-ups included, spawns on the player's side of a wall the muzzle clips through.
+- Every player shot, burst follow-ups included, resolves its direction and target through `ResolveAim`.
+- Characters have no head collider: a hit is a headshot when the projectile's `TargetedEntityId` is
+  the victim. Players set it from the reticle, bots from their headshot roll.
 - Resolve the earliest valid hit and emit one authoritative hit result.
 - Systems calculate damage; projectile views/adapters report geometry and render the outcome.
 

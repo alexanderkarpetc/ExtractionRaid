@@ -776,5 +776,84 @@ namespace Tests.EditMode
             Assert.AreEqual(2.9f, projectile.HeadshotDamageMultiplier, 0.001f);
             Assert.AreEqual(0.25f, projectile.BleedChance, 0.001f);
         }
+
+        // ── Laser burst follow-ups aim like the first shot ────
+
+        static ProjectileEntityState FireShot(RaidState state, FakeInputAdapter input, bool burst)
+        {
+            var weapon = state.PlayerEntity.EquippedWeapon;
+            weapon.Phase = burst ? WeaponPhase.Bursting : WeaponPhase.Ready;
+            weapon.BurstShotsRemaining = burst ? 3 : 0;
+            weapon.BurstChargeRatio = 1f;
+            weapon.LastBurstShotTime = state.ElapsedTime - 0.1f;
+            state.Projectiles.Clear();
+            var context = TestContextFactory.Create(input);
+            ShootingSystem.Tick(state, in context);
+            return state.Projectiles.Single();
+        }
+
+        static RaidState CreateBurstState()
+        {
+            var state = EditModeTestsUtils.CreateStateWithPlayer(Vector3.zero);
+            state.ElapsedTime = 1f;
+            state.PlayerEntity.FacingDirection = Vector3.forward;
+            state.PlayerEntity.WeaponAimPoint = new Vector3(2f, 0f, 12f);
+            state.PlayerEntity.EquippedWeapon.Stats.SpreadAngle = 0f;
+            return state;
+        }
+
+        [Test]
+        public void Burst_ReticleOnCharacter_TargetsItAndFliesLikeFirstShot()
+        {
+            var state = CreateBurstState();
+            var go = new GameObject("target");
+            try
+            {
+                go.transform.position = new Vector3(1f, 1f, 10f);
+                var collider = go.AddComponent<CapsuleCollider>();
+                var view = go.AddComponent<View.DestructibleView>();
+                var targetId = new EId(777);
+                typeof(View.DestructibleView).GetProperty("EId").SetValue(view, targetId);
+                Physics.SyncTransforms();
+                var input = new FakeInputAdapter
+                {
+                    AttackPressed = true,
+                    AttackJustPressed = true,
+                    CameraWorldPosition = new Vector3(0f, 15f, -8f),
+                    ConvergencePoint = new Vector3(1f, 1f, 9.5f),
+                    ConvergenceCollider = collider,
+                };
+
+                var first = FireShot(state, input, burst: false);
+                var followUp = FireShot(state, input, burst: true);
+
+                Assert.AreEqual(targetId, first.TargetedEntityId);
+                Assert.AreEqual(targetId, followUp.TargetedEntityId);
+                Assert.Less(Vector3.Distance(first.Direction, followUp.Direction), 0.001f);
+
+                // The reticle leaves the target mid-burst: later shots stop counting as aimed at it.
+                input.ConvergencePoint = null;
+                input.ConvergenceCollider = null;
+                Assert.AreEqual(default(EId), FireShot(state, input, burst: true).TargetedEntityId);
+            }
+            finally { Object.DestroyImmediate(go); }
+        }
+
+        [Test]
+        public void Burst_NoTarget_FliesLikeFirstShot()
+        {
+            var state = CreateBurstState();
+            var input = new FakeInputAdapter
+            {
+                AttackPressed = true,
+                AttackJustPressed = true,
+                CameraWorldPosition = new Vector3(0f, 15f, -8f),
+            };
+
+            var first = FireShot(state, input, burst: false);
+            var followUp = FireShot(state, input, burst: true);
+
+            Assert.Less(Vector3.Distance(first.Direction, followUp.Direction), 0.001f);
+        }
     }
 }

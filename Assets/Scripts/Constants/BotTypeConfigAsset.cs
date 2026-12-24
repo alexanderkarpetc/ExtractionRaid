@@ -94,6 +94,9 @@ namespace Constants
         [SerializeField] float _reactionTime = 0.5f;
         [SerializeField] float _accuracy = 0.6f;
         [SerializeField] float _engageRange = 20f;
+        [Tooltip("Chance (0..1) that a bullet hitting the player counts as a headshot (x = min, y = max). " +
+                 "Each bot rolls its own value at spawn. Raise it for stronger types; (0,0) = never.")]
+        [SerializeField] Vector2 _headshotChance = new(0.05f, 0.1f);
 
         [Header("Dodge")]
         [SerializeField] float _dodgeCooldown = 0f;
@@ -182,7 +185,9 @@ namespace Constants
                 helmetDurabilityMin: helmetDur.x,
                 helmetDurabilityMax: helmetDur.y,
                 bodyArmorDurabilityMin: bodyDur.x,
-                bodyArmorDurabilityMax: bodyDur.y);
+                bodyArmorDurabilityMax: bodyDur.y,
+                headshotChanceMin: _headshotChance.x,
+                headshotChanceMax: _headshotChance.y);
         }
 
         WeaponConfiguration BuildWeaponConfig() =>

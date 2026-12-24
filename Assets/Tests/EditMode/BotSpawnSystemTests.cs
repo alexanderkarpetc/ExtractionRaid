@@ -149,5 +149,21 @@ namespace Tests.EditMode
             var botId = state.Bots[0].Id;
             Assert.IsFalse(state.ArmorMap.ContainsKey(botId));
         }
+
+        [TestCase("Scav")]
+        [TestCase("PMC")]
+        public void SpawnBot_RollsHeadshotChanceFromConfigRange(string typeId)
+        {
+            var state = RaidState.Create(EditModeTestsUtils.NewAllocator());
+            var config = Constants.BotConstants.GetConfig(typeId);
+
+            for (int i = 0; i < 20; i++)
+                BotSpawnSystem.SpawnBot(state, typeId, Vector3.zero, new[] { Vector3.zero }, new FakeRaidEvents());
+
+            Assert.Greater(config.HeadshotChanceMax, 0f);
+            foreach (var bot in state.Bots)
+                Assert.That(bot.Blackboard.HeadshotChance,
+                    Is.InRange(config.HeadshotChanceMin, config.HeadshotChanceMax));
+        }
     }
 }
