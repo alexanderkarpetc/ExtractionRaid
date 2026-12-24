@@ -160,7 +160,8 @@ namespace Tests.EditMode
             bag[2] = ItemState.Create(state.AllocateEId(), "Ammo_Rifle", cap - 2);
             bag[3] = ItemState.Create(state.AllocateEId(), "Ammo_Rifle", cap - 2);
             for (int i = 4; i < bag.Length; i++) bag[i] = ItemState.Create(state.AllocateEId(), "Cloth");
-            Assert.AreEqual(CraftBlocker.BackpackFull, CraftingSystem.Check(inv, CraftConstants.RifleAmmo));
+            Assert.IsTrue(CraftConstants.TryGet("RifleAmmo", out var recipe));
+            Assert.AreEqual(CraftBlocker.BackpackFull, CraftingSystem.Check(inv, recipe));
             Assert.IsFalse(CraftingSystem.TryCraft(state, inv, "RifleAmmo", events));
             Assert.AreEqual(3, bag[0].StackCount);
             Assert.AreEqual(3, bag[1].StackCount);
@@ -169,7 +170,7 @@ namespace Tests.EditMode
             Assert.IsEmpty(events.All);
 
             bag[3].StackCount--;
-            Assert.IsTrue(CraftingSystem.CanCraft(inv, CraftConstants.RifleAmmo));
+            Assert.IsTrue(CraftingSystem.CanCraft(inv, recipe));
             Assert.IsTrue(CraftingSystem.TryCraft(state, inv, "RifleAmmo", events));
             Assert.AreEqual(cap, bag[2].StackCount);
             Assert.AreEqual(cap, bag[3].StackCount);
