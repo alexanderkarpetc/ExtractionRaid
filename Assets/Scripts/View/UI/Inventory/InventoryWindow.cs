@@ -612,11 +612,10 @@ namespace View.UI.Inventory
             HashSet<string> wanted, Adapters.ICoreDefinitionRegistry registry)
         {
             _floorItems.Clear();
-            float rangeSqr = LootSystem.LootRange * LootSystem.LootRange;
             for (int i = 0; i < state.GroundItems.Count; i++)
             {
                 var gi = state.GroundItems[i];
-                if ((gi.Position - playerPos).sqrMagnitude <= rangeSqr)
+                if (LootSystem.CanReach(playerPos, gi))
                     _floorItems.Add(gi);
             }
             if (_floorItems.Count == 0) return;
@@ -1302,7 +1301,7 @@ namespace View.UI.Inventory
             var player  = state?.PlayerEntity;
             if (player == null || inventory == null) return;
 
-            var dropPos = player.Position + player.FacingDirection * 1.5f;
+            var dropPos = session.DropPosition();
             var events = session.ConsumeEvents();
             if (InventorySystem.TryDrop(state, inventory, slot, dropPos, events) && session.Arena == null)
                 events.LootDropped(dropPos);
@@ -1877,7 +1876,8 @@ namespace View.UI.Inventory
             var playerInv = App.Instance?.Player?.Inventory;
             var session   = App.Instance?.RaidSession;
             var state     = session?.RaidState;
-            if (playerInv == null || state == null) return false;
+            if (playerInv == null || state?.PlayerEntity == null) return false;
+            if (!LootSystem.CanReach(state.PlayerEntity.Position, gi)) return false;
 
             return ConfirmMove(InventorySystem.TryPickUpToSlot(state, playerInv, gi.Id, tgt,
                 session.ConsumeEvents()), null, tgt);

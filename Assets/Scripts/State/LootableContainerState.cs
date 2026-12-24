@@ -11,6 +11,8 @@ namespace State
         public InventoryState Inventory;
         public bool IsContainer;
         public bool IsOpened;
+        // Derived each tick by LootSystem.UpdateWallBlocking; only meaningful within LootRange.
+        public bool IsBehindWall;
 
         // ── Shop overlay ────────────────────────────────────────────
         // When IsShop is true this lootable represents an NPC's stock. Items inside

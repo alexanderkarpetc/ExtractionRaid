@@ -35,6 +35,12 @@ Loot generation is data-driven by `ItemBalance`/container configuration. Systems
 views only display and route transfer requests. Corpse loot is produced from the victim's actual
 equipment/inventory. Ammo drops resolve from the weapon caliber, preventing unusable ammo.
 
+Containers, corpses and ground items must be in range and not behind a wall. `LootSystem` resolves
+the wall check every tick into state; the loot window, the floor list and the outline read it.
+Starting an interaction also requires the loot not to be behind the player's back, except underfoot.
+Turning away does not close an open window. Shops skip both checks. An item dropped against a wall
+lands at the player's feet.
+
 Ctrl-click transfers half a stack (rounded down) to a free slot on the opposite side,
 or splits locally when only the backpack is open. Ctrl-drag selects the destination.
 Items taken into the backpack from the floor, loot, stash or a shop fill matching stacks

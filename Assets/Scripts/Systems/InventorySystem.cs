@@ -158,7 +158,7 @@ namespace Systems
         {
             if (ground == null || ground.HasWeaponConfiguration || ground.Resource >= 0 ||
                 state?.PlayerEntity == null || !state.GroundItems.Contains(ground) ||
-                Vector3.Distance(state.PlayerEntity.Position, ground.Position) > LootSystem.LootRange) return false;
+                !LootSystem.CanReach(state.PlayerEntity.Position, ground)) return false;
             var source = ItemState.Create(ground.Id, ground.DefinitionId, ground.StackCount);
             if (!TrySplitToBackpack(source, null, HalfStack(source), bag, index, allocate)) return false;
             ground.StackCount = source.StackCount;

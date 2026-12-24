@@ -882,6 +882,7 @@ namespace Session
             MovementSystem.Tick(RaidState, in context);
             CleanerRobotSystem.Tick(RaidState.Cleaner, context.NavMesh, context.DeltaTime);
             LootSystem.UpdateWorkbenchInteractionZones(RaidState);
+            LootSystem.UpdateWallBlocking(RaidState, context.Physics);
             LootSystem.ClearDistantLootTarget(RaidState);
             var actor = RaidState.PlayerEntity;
             if (actor != null && !actor.IsInMenu && !actor.IsInventoryOpen
@@ -1065,6 +1066,9 @@ namespace Session
         {
             _collisionInbox.Add(signal);
         }
+
+        public UnityEngine.Vector3 DropPosition() =>
+            LootSystem.DropPosition(RaidState.PlayerEntity, _physicsAdapter);
 
         public bool RequestCraft(string recipeId)
         {

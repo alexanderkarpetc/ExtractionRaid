@@ -469,6 +469,7 @@ namespace Editor
             foreach (var item in state.GroundItems)
             {
                 Field(item.DisplayName, item.Position);
+                if (item.IsBehindWall) Field("  Behind Wall", true);
                 if (item.CurrentDurability >= 0f)
                     Field("  Durability", $"{item.CurrentDurability:0.#} / {item.MaxDurability:0.#}");
             }
@@ -808,6 +809,7 @@ namespace Editor
                 EditorGUI.indentLevel++;
                 Field("IsContainer", loot.IsContainer);
                 if (loot.IsContainer) Field("IsOpened", loot.IsOpened);
+                Field("IsBehindWall", loot.IsBehindWall);
                 Field("Position", loot.Position.ToString("F1"));
                 if (loot.Inventory != null)
                 {

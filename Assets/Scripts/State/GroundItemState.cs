@@ -8,6 +8,8 @@ namespace State
         public string DefinitionId;
         public Vector3 Position;
         public int StackCount = 1;
+        // Derived each tick by LootSystem.UpdateWallBlocking; only meaningful within LootRange.
+        public bool IsBehindWall;
 
         // Consumable resource pool (e.g. medkit charge). Preserved through
         // inventory → ground → inventory so a half-used medkit isn't refilled

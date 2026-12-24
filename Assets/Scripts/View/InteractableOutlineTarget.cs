@@ -90,6 +90,16 @@ namespace View
         public float EffectiveActivationRadius =>
             _overrideActivationRadius ? _activationRadius : LootSystem.LootRange;
 
+        // Set by the presenter that owns the loot state; null means nothing can block it.
+        public System.Func<bool> IsBlocked { get; set; }
+
+        public static void Bind(GameObject go, System.Func<bool> isBlocked)
+        {
+            if (!go.TryGetComponent<InteractableOutlineTarget>(out var target))
+                target = go.AddComponent<InteractableOutlineTarget>();
+            target.IsBlocked = isBlocked;
+        }
+
         public float CurrentOpacity => _currentOpacity;
 
         void OnEnable()
@@ -226,6 +236,8 @@ namespace View
             if (_hideWhilePlayerInMenu && player.IsInMenu) return false;
 
             if (InteractionZone != null) return IsInteractionZoneActive;
+
+            if (IsBlocked != null && IsBlocked()) return false;
 
             float sqrDist = (player.Position - transform.position).sqrMagnitude;
             float activationRadius = EffectiveActivationRadius;

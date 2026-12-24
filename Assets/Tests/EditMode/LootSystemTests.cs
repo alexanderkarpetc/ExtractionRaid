@@ -169,6 +169,69 @@ namespace Tests.EditMode
             Assert.False(LootSystem.CanAccessLoot(_state, corpse.Id));
         }
 
+        [TestCase(2f, true)]
+        [TestCase(-2f, false)]
+        [TestCase(-.5f, true)]
+        public void LootBehindPlayer_IsNotPicked_UnlessUnderfoot(float x, bool expected)
+        {
+            var crate = AddSource(x, true);
+            Assert.AreEqual(expected ? crate.Id : EId.None,
+                LootSystem.FindNearestInteractable(_state, Vector3.zero, Vector3.right).Id);
+
+            _state.Lootables.Clear();
+            var ground = GroundItemState.Create(_state.AllocateEId(), "Medkit", Vector3.right * x);
+            _state.GroundItems.Add(ground);
+            Assert.AreEqual(expected ? ground.Id : EId.None,
+                LootSystem.FindNearestInteractable(_state, Vector3.zero, Vector3.right).Id);
+        }
+
+        [Test]
+        public void LootBehindWall_IsNotReachable_AndClosesOpenWindow()
+        {
+            var crate = AddSource(1, true);
+            var ground = GroundItemState.Create(_state.AllocateEId(), "Medkit", Vector3.right);
+            _state.GroundItems.Add(ground);
+            var player = _state.PlayerEntity = new PlayerEntityState { LootTargetId = crate.Id };
+            var physics = new FakePhysicsAdapter { Blocked = true };
+
+            LootSystem.UpdateWallBlocking(_state, physics);
+
+            Assert.False(LootSystem.FindNearestInteractable(_state, Vector3.zero, Vector3.right).IsValid);
+            Assert.False(LootSystem.CanAccessLoot(_state, crate.Id));
+            Assert.False(LootSystem.CanReach(Vector3.zero, ground));
+            LootSystem.ClearDistantLootTarget(_state);
+            Assert.AreEqual(EId.None, player.LootTargetId);
+
+            physics.Blocked = false;
+            LootSystem.UpdateWallBlocking(_state, physics);
+            Assert.True(LootSystem.FindNearestInteractable(_state, Vector3.zero, Vector3.right).IsValid);
+            Assert.True(LootSystem.CanReach(Vector3.zero, ground));
+        }
+
+        [Test]
+        public void WallCheck_SkipsShopsAndDistantLoot()
+        {
+            var shop = AddSource(1, true, true);
+            AddSource(LootSystem.LootRange + 1f, true);
+            _state.PlayerEntity = new PlayerEntityState();
+            var physics = new FakePhysicsAdapter { Blocked = true };
+
+            LootSystem.UpdateWallBlocking(_state, physics);
+
+            Assert.False(shop.IsBehindWall);
+            Assert.AreEqual(0, physics.LineOfSightCallCount);
+        }
+
+        [Test]
+        public void DropPosition_FallsBackToFeetAtWall()
+        {
+            var player = new PlayerEntityState { FacingDirection = Vector3.right };
+            var physics = new FakePhysicsAdapter();
+            Assert.AreEqual(Vector3.right * 1.5f, LootSystem.DropPosition(player, physics));
+            physics.Blocked = true;
+            Assert.AreEqual(Vector3.zero, LootSystem.DropPosition(player, physics));
+        }
+
         [Test]
         public void DepletingFirstCorpseKeepsNearbyCrateOpenUntilOutOfRange()
         {

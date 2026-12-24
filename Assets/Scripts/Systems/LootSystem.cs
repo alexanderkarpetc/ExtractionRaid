@@ -19,6 +19,12 @@ namespace Systems
     {
         public const float LootRange = 3f;
 
+        // Loot closer than this can be taken whichever way the player faces: it is underfoot.
+        const float AnyFacingRange = 1f;
+        // Cosine of the widest allowed angle between facing and loot (about 110 degrees).
+        const float BehindDot = -0.35f;
+        const float ReachHeight = BotConstants.PlayerEyeHeight;
+
         // Chance a killed bot also drops one weapon attachment mod (loot-gated economy).
         // Placeholder — promote to DevCheats if runtime tuning is wanted.
         const float BotModDropChance = 0.25f;
@@ -295,8 +301,10 @@ namespace Systems
 
             for (int i = 0; i < state.Lootables.Count; i++)
             {
-                float dist = Vector3.Distance(playerPosition, state.Lootables[i].Position);
-                if (dist > LootRange) continue;
+                var lootable = state.Lootables[i];
+                float dist = Vector3.Distance(playerPosition, lootable.Position);
+                if (dist > LootRange || lootable.IsBehindWall) continue;
+                if (!lootable.IsShop && IsBehind(playerPosition, facingDirection, lootable.Position)) continue;
                 float score = ScoreInteractable(playerPosition, facingDirection, state.Lootables[i].Position, dist);
                 if (score < bestScore)
                 {
@@ -308,8 +316,10 @@ namespace Systems
 
             for (int i = 0; i < state.GroundItems.Count; i++)
             {
-                float dist = Vector3.Distance(playerPosition, state.GroundItems[i].Position);
-                if (dist > LootRange) continue;
+                var ground = state.GroundItems[i];
+                if (!CanReach(playerPosition, ground)) continue;
+                if (IsBehind(playerPosition, facingDirection, ground.Position)) continue;
+                float dist = Vector3.Distance(playerPosition, ground.Position);
                 float score = ScoreInteractable(playerPosition, facingDirection, state.GroundItems[i].Position, dist);
                 if (score < bestScore)
                 {
@@ -398,8 +408,55 @@ namespace Systems
             return distance * (1f - 0.5f * dot);
         }
 
+        static bool IsBehind(Vector3 playerPos, Vector3 facing, Vector3 targetPos)
+        {
+            var toTarget = targetPos - playerPos;
+            toTarget.y = 0f;
+            facing.y = 0f;
+            if (toTarget.sqrMagnitude <= AnyFacingRange * AnyFacingRange || facing.sqrMagnitude < 0.0001f)
+                return false;
+            return Vector3.Dot(facing.normalized, toTarget.normalized) < BehindDot;
+        }
+
+        /// <summary>
+        /// Marks loot within range that a wall separates from the player. Shops are exempt:
+        /// their stock is opened through the NPC, who may stand behind a counter.
+        /// </summary>
+        public static void UpdateWallBlocking(RaidState state, IPhysicsAdapter physics)
+        {
+            var player = state.PlayerEntity;
+            if (player == null) return;
+            foreach (var source in state.Lootables)
+                source.IsBehindWall = !source.IsShop && IsWallBetween(player.Position, source.Position, physics);
+            foreach (var ground in state.GroundItems)
+                ground.IsBehindWall = IsWallBetween(player.Position, ground.Position, physics);
+        }
+
+        // Cast from the loot to the player: a ray never hits the collider it starts in, so a
+        // tall crate does not block itself. At chest height low props can be reached over.
+        static bool IsWallBetween(Vector3 playerPos, Vector3 targetPos, IPhysicsAdapter physics)
+        {
+            if (physics == null || (targetPos - playerPos).sqrMagnitude > LootRange * LootRange) return false;
+            var chest = playerPos + Vector3.up * ReachHeight;
+            // Raised loot is checked from just above it, loot on a lower floor from its own chest height.
+            float lift = Mathf.Clamp(chest.y - targetPos.y, 0.2f, ReachHeight);
+            return physics.IsLineOfSightBlocked(
+                targetPos + Vector3.up * lift, chest, BotConstants.VisionBlockingMask);
+        }
+
+        /// <summary>In front of the player, or at their feet when a wall is in the way.</summary>
+        public static Vector3 DropPosition(PlayerEntityState player, IPhysicsAdapter physics)
+        {
+            var position = player.Position + player.FacingDirection * 1.5f;
+            return IsWallBetween(player.Position, position, physics) ? player.Position : position;
+        }
+
+        public static bool CanReach(Vector3 playerPos, GroundItemState ground) =>
+            ground != null && !ground.IsBehindWall
+            && (ground.Position - playerPos).sqrMagnitude <= LootRange * LootRange;
+
         static bool InRange(PlayerEntityState player, LootableContainerState source) =>
-            source != null && (source.Position - player.Position).sqrMagnitude <= LootRange * LootRange;
+            source != null && !source.IsBehindWall && (source.Position - player.Position).sqrMagnitude <= LootRange * LootRange;
 
         // The interacted source leads the list. Keep the rest in stable raid order.
         public static void CollectLootSources(RaidState state, List<LootableContainerState> results)

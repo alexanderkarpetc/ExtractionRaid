@@ -25,6 +25,9 @@ namespace View
                         var def = ItemDefinition.Get(e.StringPayload);
                         var displayName = def?.DisplayName ?? e.StringPayload;
                         SpawnView(e.Id, e.Position, displayName);
+                        var item = session.RaidState.GroundItems.Find(g => g.Id == e.Id);
+                        if (item != null && _views.TryGetValue(e.Id, out var view))
+                            InteractableOutlineTarget.Bind(view.gameObject, () => item.IsBehindWall);
                         break;
                     }
                     case RaidEventType.GroundItemDespawned:
@@ -48,7 +51,6 @@ namespace View
                 renderer.material.color = new Color(0.3f, 0.8f, 0.4f);
 
             var view = go.AddComponent<GroundItemView>();
-            go.AddComponent<InteractableOutlineTarget>();
             view.Initialize(id, displayName);
             _views[id] = view;
         }

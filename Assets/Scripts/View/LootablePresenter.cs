@@ -42,6 +42,8 @@ namespace View
                             SpawnContainerView(e.Id, e.Position, e.StringPayload);
                         else
                             SpawnCorpseLootView(e.Id, e.Position, e.StringPayload);
+                        if (_views.TryGetValue(e.Id, out var view))
+                            InteractableOutlineTarget.Bind(view, () => lootable.IsBehindWall);
                         break;
                     }
                     case RaidEventType.LootableDespawned:
@@ -65,8 +67,6 @@ namespace View
 
             var go = Object.Instantiate(_corpseLootPrefab, position, Quaternion.identity);
             go.name = $"CorpseLoot_{typeId}_{id}";
-            if (go.GetComponent<InteractableOutlineTarget>() == null)
-                go.AddComponent<InteractableOutlineTarget>();
             NonXRayRenderQueue.Apply(go);
             _views[id] = go;
         }
@@ -86,7 +86,6 @@ namespace View
             {
                 var go = Object.Instantiate(overridePrefab, position, Quaternion.identity);
                 go.name = $"Container_{typeId}_{id}";
-                go.AddComponent<InteractableOutlineTarget>();
                 // Container prefabs (ER_MCrate01) sit on the NonXRay layer. The scene-wide
                 // queue pass only covers objects present at load, so freshly spawned
                 // containers have to opt in explicitly.
@@ -105,7 +104,6 @@ namespace View
                 renderer.material.color = GetContainerColor(typeId);
 
             AttachLabel(fallback, displayName, new Color(0.7f, 0.9f, 1f));
-            fallback.AddComponent<InteractableOutlineTarget>();
             _views[id] = fallback;
         }
 
