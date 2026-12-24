@@ -415,7 +415,10 @@ namespace View.UI.Attachments
                     row.Add(value);
                 }
 
-                row.Add(BuildDeltaLabel(previewModId != null ? baseRows[i].Value : r.Value, r.Value));
+                // Optional rows (Sight Range) are appended last, so a scope preview can have more
+                // rows than the current weapon — a missing base row counts as zero.
+                var baseValue = i < baseRows.Count ? baseRows[i].Value : "0";
+                row.Add(BuildDeltaLabel(baseValue, r.Value));
                 _statsHost.Add(row);
             }
         }
