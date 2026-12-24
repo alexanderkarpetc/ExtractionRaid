@@ -1,5 +1,6 @@
 using UnityEngine;
 using UnityEngine.UIElements;
+using View.UI.Compare;
 
 namespace View.UI.Tooltip
 {
@@ -39,6 +40,7 @@ namespace View.UI.Tooltip
         UIDocument _doc;
         VisualElement _root;
         VisualElement _card;
+        ItemSourceBanner _equippedBanner;
         Label _title;
         Label _subtitle;
         Label _description;
@@ -65,10 +67,11 @@ namespace View.UI.Tooltip
         /// UI-Toolkit-friendly variant. <paramref name="panelPos"/> is already in
         /// panel (reference) coordinates with top-left origin — exactly what
         /// <c>PointerEnterEvent.position</c> reports. No conversion needed.
+        /// A non-empty <paramref name="equippedTag"/> adds the green "equipped" header strip.
         /// </summary>
-        public void ShowFromPanel(TooltipModel model, Vector2 panelPos)
+        public void ShowFromPanel(TooltipModel model, Vector2 panelPos, string equippedTag = null)
         {
-            ShowAtPanelPos(model, panelPos);
+            ShowAtPanelPos(model, panelPos, equippedTag);
         }
 
         /// <summary>
@@ -102,7 +105,7 @@ namespace View.UI.Tooltip
             }).StartingIn(0);
         }
 
-        void ShowAtPanelPos(TooltipModel model, Vector2 panelPos)
+        void ShowAtPanelPos(TooltipModel model, Vector2 panelPos, string equippedTag)
         {
             if (_root == null) return;
             if (model == null || model.IsEmpty)
@@ -111,7 +114,7 @@ namespace View.UI.Tooltip
                 return;
             }
 
-            Populate(model);
+            Populate(model, equippedTag);
             _root.style.display = DisplayStyle.Flex;
             _isVisible = true;
 
@@ -194,6 +197,8 @@ namespace View.UI.Tooltip
             _root.pickingMode = PickingMode.Ignore;
 
             _card        = _root.Q<VisualElement>("card");
+            _equippedBanner = new ItemSourceBanner();
+            _card.Insert(0, _equippedBanner);
             _title       = _root.Q<Label>("title");
             _subtitle    = _root.Q<Label>("subtitle");
             _description = _root.Q<Label>("description");
@@ -209,8 +214,12 @@ namespace View.UI.Tooltip
 
         // ── Render ────────────────────────────────────────────
 
-        void Populate(TooltipModel model)
+        void Populate(TooltipModel model, string equippedTag = null)
         {
+            bool equipped = !string.IsNullOrEmpty(equippedTag);
+            _equippedBanner.style.display = equipped ? DisplayStyle.Flex : DisplayStyle.None;
+            if (equipped) _equippedBanner.Set(equippedTag, equipped: true);
+
             _title.text    = model.Title;
             _subtitle.text = model.Subtitle;
             ToggleEmptyClass(_subtitle, string.IsNullOrEmpty(model.Subtitle));

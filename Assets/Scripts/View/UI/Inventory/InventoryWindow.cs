@@ -823,7 +823,8 @@ namespace View.UI.Inventory
             if (shopCtx == null) shopCtx = FindNearbyShop();
 
             // Weapon → side-by-side compare vs the equipped baseline (auto). Falls back to the
-            // normal single tooltip when nothing is equipped to compare against.
+            // normal single tooltip when nothing is equipped to compare against, or when the
+            // hovered weapon is itself equipped.
             if (TryShowWeaponCompare(slot, evt.position, shopCtx, itemIsInShop)) return;
 
             var tooltip = TooltipController.Instance;
@@ -835,7 +836,7 @@ namespace View.UI.Inventory
                 // "Right-click to modify" only for player-owned weapons — Modify is offered in
                 // BuildPlayerOptions (SlotSource.Player), not for Loot/Floor/Stash.
                 canModify: slot.Source == InventorySlotElement.SlotSource.Player);
-            tooltip.ShowFromPanel(model, evt.position);
+            tooltip.ShowFromPanel(model, evt.position, EquippedWeaponTag(slot));
 
             // Cross-highlight: hovering a mod lights up weapons it fits (and vice-versa).
             ApplyCompatHighlight(slot);
@@ -859,7 +860,7 @@ namespace View.UI.Inventory
 
         // Shows the two-column weapon compare (hovered vs equipped baseline) and returns true
         // when it took over from the normal tooltip. False → caller shows the normal tooltip
-        // (item isn't a weapon, or nothing is equipped to compare against).
+        // (item isn't a weapon, is itself equipped, or nothing is equipped to compare against).
         bool TryShowWeaponCompare(InventorySlotElement slot, Vector2 panelPos,
             LootableContainerState shopCtx = null, bool itemIsInShop = false)
         {
@@ -872,7 +873,7 @@ namespace View.UI.Inventory
             int selected = App.Instance?.RaidSession?.RaidState?.PlayerEntity?.SelectedHotbarSlot ?? -1;
 
             var candidates = WeaponCompareTarget.Candidates(inv.WeaponSlots, selected, item);
-            if (candidates.Count == 0) return false; // nothing equipped → fall back to normal tooltip
+            if (candidates.Count == 0) return false; // nothing to compare → fall back to normal tooltip
 
             _compareItem = item;
             _comparePos = panelPos;
@@ -894,21 +895,34 @@ namespace View.UI.Inventory
             return true;
         }
 
-        // Tag for the hovered column: LOOT when it's from a lootable source, else EQUIPPED /
-        // BACKPACK by which player slot it sits in.
+        // Header for the hovered column. Equipped weapons never get here (single tooltip).
         static string HoveredTag(InventorySlotElement slot)
         {
-            if (slot.Source != InventorySlotElement.SlotSource.Player) return "LOOT";
-            return slot.SlotRef.Type == SlotType.Weapon ? "EQUIPPED" : "BACKPACK";
+            return slot.Source switch
+            {
+                InventorySlotElement.SlotSource.Player => "BACKPACK",
+                InventorySlotElement.SlotSource.Stash  => "STASH",
+                _ => "LOOT",
+            };
         }
 
-        // Tag for the baseline column: IN HAND only when it's the currently-selected weapon,
-        // otherwise it's the other equipped weapon → EQUIPPED.
+        // Header for the single tooltip of a weapon sitting in an equipment slot; null otherwise.
+        static string EquippedWeaponTag(InventorySlotElement slot)
+        {
+            if (slot.Source != InventorySlotElement.SlotSource.Player
+                || slot.SlotRef.Type != SlotType.Weapon
+                || slot.CurrentItem == null || !slot.CurrentItem.HasWeaponConfiguration)
+                return null;
+            int selected = App.Instance?.RaidSession?.RaidState?.PlayerEntity?.SelectedHotbarSlot ?? -1;
+            return BaselineTag(slot.CurrentItem, App.Instance?.Player?.Inventory, selected);
+        }
+
+        // Header for an equipped weapon; the currently-selected one is also marked IN HAND.
         static string BaselineTag(ItemState baseline, InventoryState inv, int selectedSlot)
         {
             if (inv != null && selectedSlot >= 0 && selectedSlot < inv.WeaponSlots.Length
                 && ReferenceEquals(inv.WeaponSlots[selectedSlot], baseline))
-                return "IN HAND";
+                return "EQUIPPED · IN HAND";
             return "EQUIPPED";
         }
 

@@ -9,8 +9,8 @@ using UnityEngine.UIElements;
 namespace View.UI.Compare
 {
     /// <summary>
-    /// Floating two-column weapon comparison shown on hover of a loot/inventory weapon (when a
-    /// weapon is equipped): left = hovered weapon with comparison bars (gold base + green/red
+    /// Floating two-column weapon comparison shown on hover of a loot/backpack weapon (when a
+    /// weapon is equipped; hovering an equipped weapon shows the plain tooltip instead): left = hovered weapon with comparison bars (gold base + green/red
     /// delta segment + numeric delta, like the attachment editor); right = the baseline weapon
     /// (the one in hand) plain. Baseline pick + flip live in <see cref="WeaponCompareTarget"/>;
     /// stat-diff in <see cref="WeaponStatComparison"/>. See docs/ai/weapons.md.
@@ -176,7 +176,7 @@ namespace View.UI.Compare
         {
             var col = new VisualElement();
             col.AddToClassList("wc-col");
-            AppendHeader(col, item, reg, tag);
+            AppendHeader(col, item, reg, tag, equipped: false);
 
             AppendChargeRow(col, item, reg);
             for (int i = 0; i < diff.Count; i++)
@@ -191,7 +191,7 @@ namespace View.UI.Compare
             var col = new VisualElement();
             col.AddToClassList("wc-col");
             col.AddToClassList("wc-col--baseline");
-            AppendHeader(col, item, reg, tag);
+            AppendHeader(col, item, reg, tag, equipped: true);
 
             AppendChargeRow(col, item, reg);
             for (int i = 0; i < rows.Count; i++)
@@ -338,8 +338,13 @@ namespace View.UI.Compare
             return weapon.WeaponConfiguration.AmmoInMagazine; // loot / backpack (not equipped)
         }
 
-        void AppendHeader(VisualElement col, ItemState item, ICoreDefinitionRegistry reg, string tag)
+        void AppendHeader(VisualElement col, ItemState item, ICoreDefinitionRegistry reg, string tag,
+            bool equipped)
         {
+            var banner = new ItemSourceBanner();
+            banner.Set(tag, equipped);
+            col.Add(banner);
+
             var head = new VisualElement();
             head.AddToClassList("wc-head");
 
@@ -354,9 +359,6 @@ namespace View.UI.Compare
             title.style.color = RarityVisuals.Color(topRarity);
             head.Add(title);
 
-            var t = new Label(tag);
-            t.AddToClassList("wc-tag");
-            head.Add(t);
             col.Add(head);
 
             // Per-core rarity, spelled out and tinted exactly like the weapon tooltip does. Without

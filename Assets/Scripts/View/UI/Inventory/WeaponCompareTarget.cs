@@ -17,7 +17,8 @@ namespace View.UI.Inventory
     {
         /// <summary>
         /// Equipped weapons eligible as a compare baseline, ordered selected-first then the rest.
-        /// Excludes empty/non-weapon slots and the hovered instance itself (no compare-to-self).
+        /// Excludes empty/non-weapon slots. Empty when the hovered weapon is itself equipped: what
+        /// you already carry is shown on its own, not compared.
         /// </summary>
         public static IReadOnlyList<ItemState> Candidates(
             IReadOnlyList<ItemState> weaponSlots, int selectedSlot, ItemState hovered)
@@ -25,9 +26,13 @@ namespace View.UI.Inventory
             var list = new List<ItemState>();
             if (weaponSlots == null) return list;
 
-            TryAdd(list, weaponSlots, selectedSlot, hovered);
+            if (hovered != null)
+                for (int i = 0; i < weaponSlots.Count; i++)
+                    if (ReferenceEquals(weaponSlots[i], hovered)) return list;
+
+            TryAdd(list, weaponSlots, selectedSlot);
             for (int i = 0; i < weaponSlots.Count; i++)
-                if (i != selectedSlot) TryAdd(list, weaponSlots, i, hovered);
+                if (i != selectedSlot) TryAdd(list, weaponSlots, i);
 
             return list;
         }
@@ -40,12 +45,11 @@ namespace View.UI.Inventory
             return candidates[idx];
         }
 
-        static void TryAdd(List<ItemState> list, IReadOnlyList<ItemState> slots, int i, ItemState hovered)
+        static void TryAdd(List<ItemState> list, IReadOnlyList<ItemState> slots, int i)
         {
             if (i < 0 || i >= slots.Count) return;
             var w = slots[i];
             if (w == null || !w.HasWeaponConfiguration) return;
-            if (ReferenceEquals(w, hovered)) return; // hovering an equipped weapon → don't compare to itself
             if (!list.Contains(w)) list.Add(w);
         }
     }

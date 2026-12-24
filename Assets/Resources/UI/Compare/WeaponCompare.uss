@@ -29,7 +29,6 @@
     flex-grow: 1;
     white-space: normal;
 }
-.wc-tag { font-size: 16px; color: var(--atomic-muted); margin-left: 6px; }
 .wc-subtitle {
     font-size: 18px;
     color: var(--atomic-muted);

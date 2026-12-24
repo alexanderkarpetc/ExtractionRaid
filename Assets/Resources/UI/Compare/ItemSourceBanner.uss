@@ -1,0 +1,22 @@
+/* "Where is this item" strip on top of the item tooltip and each weapon compare column. */
+.src-banner {
+    flex-direction: row;
+    align-items: center;
+    height: 32px;
+    padding: 0 10px;
+    margin-bottom: 8px;
+    border-radius: 6px;
+    background-color: #354440;
+    color: var(--atomic-muted);
+}
+.src-banner--equipped {
+    background-color: var(--color-btn-build-bg);
+    color: var(--color-btn-build-text);
+}
+.src-banner-check { width: 18px; height: 18px; margin-right: 8px; }
+.src-banner-label {
+    margin: 0;
+    padding: 0;
+    -unity-font-definition: url("../../Fonts/Atomic/BarlowCondensed-SemiBold.ttf");
+    font-size: 21px;
+}

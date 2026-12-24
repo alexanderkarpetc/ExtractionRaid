@@ -7,7 +7,7 @@ using View.UI.Inventory;
 namespace Tests.EditMode
 {
     /// <summary>
-    /// Pure weapon-comparison logic: baseline selection (active + flip, skip-self, none) and the
+    /// Pure weapon-comparison logic: baseline selection (active + flip, hovered already equipped, none) and the
     /// stat-diff row pairing (deltas + bars). View rendering is covered by eyeball.
     /// </summary>
     [TestFixture]
@@ -40,13 +40,22 @@ namespace Tests.EditMode
         }
 
         [Test]
-        public void Candidates_ExcludesHoveredItself()
+        public void Candidates_HoveredIsEquipped_Empty()
         {
             var w0 = Wpn(1);
             var w1 = Wpn(2);
-            // Hovering the equipped w0 → compare against the other equipped weapon, not itself.
-            var c = WeaponCompareTarget.Candidates(new[] { w0, w1 }, selectedSlot: 0, hovered: w0);
-            CollectionAssert.AreEqual(new[] { w1 }, c);
+            // Hovering either equipped weapon → single tooltip, no comparison.
+            Assert.AreEqual(0, WeaponCompareTarget.Candidates(new[] { w0, w1 }, selectedSlot: 0, hovered: w0).Count);
+            Assert.AreEqual(0, WeaponCompareTarget.Candidates(new[] { w0, w1 }, selectedSlot: 0, hovered: w1).Count);
+        }
+
+        [Test]
+        public void Candidates_HoveredNotEquipped_ReturnsEquipped()
+        {
+            var w0 = Wpn(1);
+            var w1 = Wpn(2);
+            var c = WeaponCompareTarget.Candidates(new[] { w0, w1 }, selectedSlot: 0, hovered: Wpn(3));
+            CollectionAssert.AreEqual(new[] { w0, w1 }, c);
         }
 
         [Test]
