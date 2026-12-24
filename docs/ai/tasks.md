@@ -205,9 +205,11 @@ Builder та матеріальна progression. Це робота над над
   у меню чи закриття гри посеред рейду = KIA (carried gear втрачається, stash цілий), з
   попередженням перед виходом; ще не перевірено в грі. Аварійне завершення не карається: лишається
   save, зроблений перед deploy, без нового луту. Решта VS01 відкрита.
-- **Результат extraction залежить від UI.**
-  [ExtractionHudPresenter](../../Assets/Scripts/View/ExtractionHudPresenter.cs) викликає
-  `RequestExtraction` лише після знаходження вікна. Завершення рейду має визначатися поза HUD → VS01.
+- **Результат extraction залежав від UI.**
+  [ExtractionHudPresenter](../../Assets/Scripts/View/ExtractionHudPresenter.cs) викликав
+  `RequestExtraction` лише після знаходження вікна. З 2026-12-24 рейд завершує `App.Tick` одразу після
+  тіка сесії, HUD лише показує стан. Додано EditMode-тести; їх ще не запускали, у грі не перевірено.
+  Решта VS01 відкрита.
 - **Save без захисту попереднього запису.**
   [SaveManager](../../Assets/Scripts/Save/SaveManager.cs) прямо перезаписував файл. З 2026-12-22 є
   атомарна заміна, резервна копія та відновлення з неї. Помилка й далі видима лише в логах → VS02.

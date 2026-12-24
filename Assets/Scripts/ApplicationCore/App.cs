@@ -419,6 +419,14 @@ namespace ApplicationCore
         {
             if (Arena != null && Arena.NeedsReset) ResetArena();
             RaidSession?.Tick();
+            FinishCompletedExtraction();
+        }
+
+        // Runs after the whole session tick, so a death confirmed in the same frame stands:
+        // RequestExtraction ignores a raid that already has a result.
+        void FinishCompletedExtraction()
+        {
+            if (Systems.ExtractionSystem.IsComplete(RaidSession?.RaidState)) RequestExtraction();
         }
 
         // The whole presenter fan-out shows up in the profiler as a single opaque

@@ -10,9 +10,8 @@ namespace View
     /// Drives the <see cref="ExtractionHudWindow"/> from <see cref="PlayerEntityState"/>:
     ///   * In a zone     → Progress mode, ring fills.
     ///   * Just left zone with partial progress → Interrupted flash for ~1.2s, then hide.
-    ///   * Progress hits 1 → Complete mode + <see cref="App.RequestExtraction"/> (once).
-    /// Lives in View because it touches App (system code can't); the system only
-    /// mutates the player's extraction fields.
+    ///   * App confirmed extraction → Complete mode, then hide; end-of-raid screen takes over.
+    /// Display only: <see cref="App.Tick"/> ends the raid whether or not this HUD exists.
     /// </summary>
     public class ExtractionHudPresenter : MonoBehaviour
     {
@@ -26,7 +25,6 @@ namespace View
         float _lastProgress;
         bool _showingInterrupted;
         float _interruptedHideAt;
-        bool _completed;
         string _lastZoneLabel = "";
 
         void Update()
@@ -37,8 +35,15 @@ namespace View
             var player = session?.RaidState?.PlayerEntity;
 
             // KIA keeps the stopped session alive for the results screen.
+            // Extraction has already cleared the session by the time this runs.
             if (player == null || !session.IsActive)
             {
+                if (_wasInZone && app.LastRaidOutcome == RaidOutcome.Extracted)
+                {
+                    _wasInZone = false;
+                    _window.Show(ExtractionHudWindow.HudMode.Complete, 1f, 0f, _lastZoneLabel);
+                    return;
+                }
                 ClearWidget();
                 return;
             }
@@ -47,22 +52,6 @@ namespace View
 
             bool inZone = player.ActiveExtractionPointId != EId.None;
             float progress = player.ExtractionProgress01;
-
-            // ── Completion path ────────────────────────────────
-            if (!_completed && progress >= 1f)
-            {
-                _completed = true;
-                _showingInterrupted = false;
-                string label = ResolveZoneLabel(session.RaidState, player.ActiveExtractionPointId)
-                               ?? _lastZoneLabel;
-                _window.Show(ExtractionHudWindow.HudMode.Complete, 1f, 0f, label);
-                // Hand off — RequestExtraction nulls the session, EndOfRaid screen takes over.
-                app.RequestExtraction();
-                return;
-            }
-
-            // ── Already extracted this raid — keep widget hidden, end-of-raid screen owns the view.
-            if (_completed) return;
 
             // ── In zone → progress mode ────────────────────────
             if (inZone)
@@ -117,7 +106,6 @@ namespace View
             _wasInZone = false;
             _lastProgress = 0f;
             _showingInterrupted = false;
-            _completed = false;
             if (_window != null && _window.IsVisible) _window.Hide();
         }
 

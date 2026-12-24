@@ -87,8 +87,8 @@ namespace ApplicationCore
             endOfRaidHost.AddComponent<EndOfRaidWindow>();
 
             // Extraction HUD — radial timer widget driven by PlayerEntityState
-            // extraction fields; ExtractionSystem ticks the progress, this presenter
-            // shows the visual state and triggers RequestExtraction on completion.
+            // extraction fields; ExtractionSystem ticks the progress, App ends the raid
+            // on completion, this presenter only shows the visual state.
             gameObject.AddComponent<ExtractionHudPresenter>();
             var extractionHudHost = new GameObject("ExtractionHudWindow");
             extractionHudHost.transform.SetParent(transform, false);

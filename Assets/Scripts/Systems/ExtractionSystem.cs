@@ -10,9 +10,8 @@ namespace Systems
     /// whether the player is currently standing inside any
     /// <see cref="ExtractionPointState"/>'s radius (XZ plane — height ignored).
     /// Leaving every zone resets progress to 0 and clears the active point id.
-    /// Reaching 1.0 stops there — the HUD presenter is the one that observes the
-    /// completion and calls <c>App.RequestExtraction()</c>, since systems are
-    /// forbidden from touching <c>App</c> (CLAUDE.md rule 4).
+    /// Reaching 1.0 stops there — <c>App.Tick</c> checks <see cref="IsComplete"/> right
+    /// after the session tick and ends the raid; systems never touch <c>App</c>.
     /// </summary>
     public static class ExtractionSystem
     {
@@ -21,8 +20,8 @@ namespace Systems
             var player = state.PlayerEntity;
             if (player == null) return;
             if (state.ExtractionPoints == null || state.ExtractionPoints.Count == 0) return;
-            // Already extracted — leave the 1.0 reading visible until the HUD acts on it.
-            if (player.ExtractionProgress01 >= 1f) return;
+            // Already extracted — hold 1.0 until App ends the raid.
+            if (IsComplete(state)) return;
 
             var inside = FindContainingZone(state, player.Position);
             if (inside == null)
@@ -40,6 +39,9 @@ namespace Systems
             float step = context.DeltaTime / duration;
             player.ExtractionProgress01 = Mathf.Clamp01(player.ExtractionProgress01 + step);
         }
+
+        public static bool IsComplete(RaidState state) =>
+            state?.PlayerEntity != null && state.PlayerEntity.ExtractionProgress01 >= 1f;
 
         static ExtractionPointState FindContainingZone(RaidState state, Vector3 playerPos)
         {
