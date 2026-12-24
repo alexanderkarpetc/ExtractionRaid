@@ -58,7 +58,7 @@ TrailRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 2100000, guid: 12d787ae05dc166489c884a9876abce6, type: 2}
+  - {fileID: 2100000, guid: e8f8f3dbd44ff4142971370fdfe20ae6, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
