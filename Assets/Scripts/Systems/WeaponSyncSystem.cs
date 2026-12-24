@@ -148,6 +148,7 @@ namespace Systems
                 DeliveryCore       = config.Delivery,
                 HasExotic          = config.Exotic.HasValue,
                 ExoticMod          = config.Exotic ?? default,
+                Attachments        = config.Attachments,
                 PayloadDefinition  = result.PayloadDefinition,
                 DeliveryDefinition = result.DeliveryDefinition,
                 ExoticDefinition   = result.ExoticDefinition,

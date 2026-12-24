@@ -41,7 +41,7 @@ namespace Quests
             {
                 case EnemyType.Scav: return "Scav";
                 case EnemyType.PMC:   return "PMC";
-                case EnemyType.BossA:  return "Boss";
+                case EnemyType.BossA:  return "BossPanther";
                 default:              return null;
             }
         }

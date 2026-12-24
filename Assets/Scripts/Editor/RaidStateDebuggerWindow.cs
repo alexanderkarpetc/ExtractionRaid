@@ -698,6 +698,8 @@ namespace Editor
                 Field("Delivery", $"{w.DeliveryCore.DefinitionId} ({w.DeliveryCore.Rarity})");
             if (w.HasExotic)
                 Field("Exotic", w.ExoticMod.DefinitionId);
+            if (w.Attachments != null && w.Attachments.Length > 0)
+                Field("Mods", string.Join(", ", System.Array.ConvertAll(w.Attachments, a => a.DefinitionId)));
 
             Field("EquipTime", w.Stats.EquipTime);
             Field("UnequipTime", w.Stats.UnequipTime);

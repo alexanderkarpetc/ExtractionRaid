@@ -11,6 +11,7 @@ namespace Constants
     {
         public const string HideoutLevelId = "hideout";
         public const string TestMapLevelId = "main_map";
+        public const string BossTestLevelId = "boss_test";
 
         public static string ToLevelId(MapId map)
         {

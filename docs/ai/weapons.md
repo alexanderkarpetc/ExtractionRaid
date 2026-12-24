@@ -50,7 +50,8 @@ offered round is usable and restockable.
   rounds the switch is refused.
 - A reload loads the active kind. Only an empty magazine with no such rounds left falls back to the
   lowest tier carried.
-- Bots fight on weapon base stats and drop the standard rounds of their caliber.
+- Bots fight on weapon base stats, plus random mods if their type has `Random Mods` on (they drop
+  with the gun), and drop the standard rounds of their caliber.
 - `Raid → Weapons → Set Up Lever Rifle and Ammo` adds missing assets, icons, balance rows and stock.
 
 ## Projectile collision

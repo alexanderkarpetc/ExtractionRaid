@@ -15,6 +15,8 @@ code/config and are intentionally not mirrored here.
   the damage curve stays continuous and wear lowers protection smoothly within and across classes.
 - Each class has a standard piece and an elite repaint of it: same model and class, slightly more
   protection, more durability, pricier and rarer.
+- On enemies the elite repaints are reserved for bosses, so a painted enemy always reads as a boss.
+  Do not give them to regular bots.
 - Body armor may absorb part of a hit; it does not create a separate “blocked” state.
 - A helmet may ricochet a hit, producing no HP damage while still consuming durability.
 - At zero durability armor becomes ineffective and its equipped visual is hidden/detached; the

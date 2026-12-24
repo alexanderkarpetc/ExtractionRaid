@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using Adapters;
 using ApplicationCore;
 using Constants;
@@ -30,15 +31,20 @@ namespace Systems.Bot
             // otherwise use the fixed WeaponConfig.
             // A pool entry carries an authored rarity — respect it. The fixed WeaponConfig is
             // Common/Common by construction, so roll each module there instead of shipping every
-            // bot with the same grey gun.
+            // bot with the same grey gun. Types with random mods keep their rarity: it decides the slots.
             var weaponConfig = weaponOverride
                 ?? (TryPickWeighted(config.WeaponPool, w => w.Weight, out var rolledWeapon)
                     ? rolledWeapon.Config
-                    : RollModuleRarities(config.WeaponConfig));
+                    : config.RandomMods ? config.WeaponConfig : RollModuleRarities(config.WeaponConfig));
             var weaponId   = state.AllocateEId();
             var weaponItem = ItemState.CreateWeapon(weaponId, "Weapon", weaponConfig);
             var registry   = coreDefinitions ?? (App.IsInitialized ? App.Instance.CoreDefinitions : null);
+            if (config.RandomMods && weaponOverride == null)
+                weaponItem.WeaponConfiguration.Attachments = RollMods(weaponItem, registry);
             bot.Weapon     = WeaponSyncSystem.BuildWeaponForItem(weaponItem, registry, events);
+
+            if (bot.Weapon != null && config.MagazineSize > 0 && weaponOverride == null)
+                bot.Weapon.Stats.MagazineSize = config.MagazineSize;
 
             // Start on a full magazine, derived rather than authored. Capacity depends on the
             // rolled rarity (and later attachments), so a fixed number in BotConstants can only
@@ -130,6 +136,25 @@ namespace Systems.Bot
             // AmmoInMagazine is carried over untouched. Rarity only ever goes up from the authored
             // Common, so a bigger composed magazine just means the bot starts it partially loaded.
             return new WeaponConfiguration(payload, delivery, config.Exotic, config.AmmoInMagazine);
+        }
+
+        /// <summary>One random compatible mod for every slot the weapon's rarity unlocks.</summary>
+        static AttachmentInstance[] RollMods(ItemState weapon, ICoreDefinitionRegistry registry)
+        {
+            if (registry == null) return null;
+
+            var mods = new List<AttachmentInstance>();
+            var candidates = new List<AttachmentDefinition>();
+            foreach (AttachmentSlot slot in System.Enum.GetValues(typeof(AttachmentSlot)))
+            {
+                candidates.Clear();
+                foreach (var mod in registry.AllAttachments)
+                    if (mod != null && mod.Slot == slot && AttachmentInstallSystem.CanInstall(weapon, mod, registry))
+                        candidates.Add(mod);
+                if (candidates.Count > 0)
+                    mods.Add(new AttachmentInstance(slot, candidates[Random.Range(0, candidates.Count)].Id));
+            }
+            return mods.ToArray();
         }
 
         /// <summary>

@@ -17,7 +17,12 @@ MonoBehaviour:
   ArmorPointsCap: 100
   DurabilityThreshold: 0.7
   DurabilityParabolicPower: 2
-  RicochetChance: 0.4
+  RicochetChance: 0.15
   ArmorDamageCap: 30
+  ArmorHUDEnabled: 1
+  ArmorHUDMarginX: 16
+  ArmorHUDMarginY: 40
+  ArmorHUDBarWidth: 220
+  ArmorHUDBarHeight: 30
   ForceNoArmor: 0
   ForceMaxArmor: 0

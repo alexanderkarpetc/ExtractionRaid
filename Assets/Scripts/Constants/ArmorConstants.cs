@@ -18,7 +18,7 @@ namespace Constants
         public const float DurabilityParabolicPower = 2f;
 
         // Helmet ricochet
-        public const float RicochetChance = 0.4f;
+        public const float RicochetChance = 0.15f;
 
         // ArmorDmg cap (flat points per hit)
         public const float ArmorDamageCap = 30f;

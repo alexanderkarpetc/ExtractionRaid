@@ -228,6 +228,9 @@ namespace ApplicationCore
                 case LaunchMode.Arena:
                     options = LaunchOptions.Arena();
                     break;
+                case LaunchMode.TestFight:
+                    options = LaunchOptions.TestFight();
+                    break;
                 case LaunchMode.TestScenario:
                     options = LaunchOptions.DefaultRaid(_defaultLevelId);
                     break;

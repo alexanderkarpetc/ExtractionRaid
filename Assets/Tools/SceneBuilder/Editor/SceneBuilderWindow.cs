@@ -91,6 +91,8 @@ namespace SceneBuilder.Editor
                         if (GUILayout.Button("Render")) Later(() => Render(recipe));
                     using (new EditorGUI.DisabledScope(!Directory.Exists(ProjectPath(recipe.RenderFolder))))
                         if (GUILayout.Button("Show Files")) EditorUtility.RevealInFinder(ProjectPath(recipe.RenderFolder));
+                    using (new EditorGUI.DisabledScope(!Directory.Exists(ProjectPath(recipe.RenderFolder))))
+                        if (GUILayout.Button("Delete Renders")) Later(() => DeleteRenders(recipe));
                 }
             }
             if (exists)
@@ -144,6 +146,23 @@ namespace SceneBuilder.Editor
             // The scene may have been switched between the click and this call.
             if (SceneManager.GetActiveScene().path != recipe.ScenePath) return;
             recipe.Render();
+            if (!this) return;
+            LoadPreviews();
+            Repaint();
+        }
+
+        // Only the numbered shots, including ones a recipe no longer has. Other files stay.
+        void DeleteRenders(SceneRecipe recipe)
+        {
+            string folder = ProjectPath(recipe.RenderFolder);
+            if (!Directory.Exists(folder)) return;
+            foreach (string file in Directory.GetFiles(folder, "*.png"))
+            {
+                string name = Path.GetFileName(file);
+                if (name.Length > 3 && char.IsDigit(name[0]) && char.IsDigit(name[1]) && name[2] == '_')
+                    File.Delete(file);
+            }
+            if (Directory.GetFileSystemEntries(folder).Length == 0) Directory.Delete(folder);
             if (!this) return;
             LoadPreviews();
             Repaint();

@@ -15,7 +15,7 @@ namespace SceneBuilder.Editor
         // Metres per texture tile on grass and roads.
         const float GroundTile = 6f;
 
-        static void CreateArenaMaterials()
+        internal static void CreateArenaMaterials()
         {
             const string source = Materials + "Props/Floor/M_Floor_Bunker.mat";
             brick = Textured("Arena_Brick", "Assets/Resources/Environment/Textures/WallBrick02.tga", new Color(0.84f, 0.76f, 0.72f), Vector2.one);
@@ -360,7 +360,7 @@ namespace SceneBuilder.Editor
         }
 
         // Backdrop building outside the fence.
-        static void Warehouse(float x, float z, float width, float depth, float height)
+        internal static void Warehouse(float x, float z, float width, float depth, float height)
         {
             foreach (float side in new[] { -1f, 1f })
             {
@@ -389,7 +389,7 @@ namespace SceneBuilder.Editor
             wall.ToObject("Facade");
         }
 
-        static void Tree(float x, float z, float scale) => P("ER_TreeMaple0" + (1 + random.Next(6)), x, z, random.Next(360), scale, -0.05f);
+        internal static void Tree(float x, float z, float scale) => P("ER_TreeMaple0" + (1 + random.Next(6)), x, z, random.Next(360), scale, -0.05f);
 
         static void WallLight(float x, float z, float yaw)
         {
@@ -440,7 +440,7 @@ namespace SceneBuilder.Editor
             }
         }
 
-        static void Assemble(string name, float x, float z, float yaw, Action<MeshSketch> draw)
+        internal static void Assemble(string name, float x, float z, float yaw, Action<MeshSketch> draw)
         {
             var sketch = new MeshSketch();
             draw(sketch);
@@ -550,7 +550,7 @@ namespace SceneBuilder.Editor
         }
 
         // Irregular flat spot.
-        static void Patch(float x, float z, float radius, Material material, float y)
+        internal static void Patch(float x, float z, float radius, Material material, float y)
         {
             const int Segments = 32;
             float a = random.Next(360), b = random.Next(360), c = random.Next(360), squash = 0.6f + 0.4f * (float)random.NextDouble();
@@ -564,7 +564,7 @@ namespace SceneBuilder.Editor
             Blob("Ground Patch", x, z, y, rim, material);
         }
 
-        static void Ground(float x0, float z0, float x1, float z1, float y, Material material)
+        internal static void Ground(float x0, float z0, float x1, float z1, float y, Material material)
         {
             var sketch = new MeshSketch();
             sketch.Face(new Vector3(x0, y, z0), Vector3.right * (x1 - x0), Vector3.forward * (z1 - z0), Vector3.up, material,

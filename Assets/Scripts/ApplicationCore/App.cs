@@ -29,6 +29,8 @@ namespace ApplicationCore
         public RaidSession RaidSession { get; private set; }
         public bool IsInHideout { get; private set; }
         public ArenaSession Arena { get; private set; }
+        string _testFightLevelId;
+        public bool IsTestFight => _testFightLevelId != null;
         public QuestDatabase QuestDatabase { get; private set; }
         public CoreDefinitionDatabase CoreDefinitionDatabase { get; private set; }
         public ICoreDefinitionRegistry CoreDefinitions { get; private set; }
@@ -214,6 +216,29 @@ namespace ApplicationCore
             StartRaid(Constants.ArenaConstants.LevelId);
         }
 
+        /// <summary>
+        /// Editor-only fight on any map (docs/ai/boss-test.md). Runs on a throwaway Player and
+        /// never writes the save file.
+        /// </summary>
+        public void EnterTestFight(string levelId)
+        {
+            Player = new Player();
+            _testFightLevelId = levelId;
+            StartRaid(levelId);
+        }
+
+        /// <summary>Starts the test fight over on the same map, with full health and a new loadout.</summary>
+        public void RestartTestFight()
+        {
+            if (!IsTestFight) return;
+            EndRaid();
+            DisposePresenters();
+            LastRaidOutcome = RaidOutcome.None;
+            LastRaidTimedOut = false;
+            SetGameplayInputBlocked(false);
+            StartRaid(_testFightLevelId);
+        }
+
         void ResetArena()
         {
             DisposePresenters();
@@ -281,6 +306,12 @@ namespace ApplicationCore
         /// </summary>
         public async UniTask ReturnToHideout()
         {
+            if (IsTestFight)
+            {
+                RestartTestFight();
+                return;
+            }
+
             // EndRaid is a no-op if RaidSession was already cleared (e.g. extraction
             // path nulls it; KIA path leaves the session live so the dead body still
             // ticks while the screen is up).
@@ -338,7 +369,7 @@ namespace ApplicationCore
         /// raid whose result is not decided yet. The hideout and the arena are never at risk.
         /// </summary>
         public bool LeavingForfeitsGear =>
-            RaidSession != null && !IsInHideout && Arena == null && LastRaidOutcome == RaidOutcome.None;
+            RaidSession != null && !IsInHideout && Arena == null && !IsTestFight && LastRaidOutcome == RaidOutcome.None;
 
         /// <summary>
         /// Leaving mid-raid counts as a death. Only marks the outcome; the shutdown that
@@ -464,7 +495,7 @@ namespace ApplicationCore
 
         void SavePlayer()
         {
-            if (Arena != null) return;
+            if (Arena != null || IsTestFight) return;
             SaveManager.Save(Player.ToSaveData());
         }
 

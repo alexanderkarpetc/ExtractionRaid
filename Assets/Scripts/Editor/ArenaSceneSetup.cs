@@ -26,8 +26,8 @@ namespace Editor
         const string TemplatePath = "Assets/Scenes/TestScene.unity"; // donor of AppBootstrap and EventSystem
         const string CameraPrefabPath = "Assets/Resources/Prefabs/Main Camera.prefab";
 
-        const int NavMeshLayers = 57345; // same mask as Level_01
-        const float MaxFloorHeight = 0.6f; // spawn on the floor, not on roofs or crates
+        internal const int NavMeshLayers = 57345; // same mask as Level_01
+        internal const float MaxFloorHeight = 0.6f; // spawn on the floor, not on roofs or crates
 
         static readonly Rect Map = new(0f, 0f, 90f, 66f);
         static readonly Rect BlueBase = new(3f, 54f, 18f, 9f);
@@ -64,7 +64,7 @@ namespace Editor
 
             BakeNavMesh();
             string report = AddSpawnPoints();
-            AddRuntimeObjects(scene);
+            AddRuntimeObjects(scene, LaunchMode.Arena, ArenaConstants.LevelId);
 
             EditorSceneManager.MarkSceneDirty(scene);
             EditorSceneManager.SaveScene(scene);
@@ -160,12 +160,15 @@ namespace Editor
             }
         }
 
-        static void AddRuntimeObjects(Scene scene)
+        /// <summary>Camera, AppBootstrap and EventSystem: all a scene needs to run by itself.</summary>
+        internal static void AddRuntimeObjects(Scene scene, LaunchMode mode, string levelId, bool active = true)
         {
             var cameraPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(CameraPrefabPath);
-            PrefabUtility.InstantiatePrefab(cameraPrefab, scene);
+            var cameraObject = (GameObject)PrefabUtility.InstantiatePrefab(cameraPrefab, scene);
+            cameraObject.SetActive(active);
 
             // TestScene already has both objects wired, including prefab references.
+            bool templateWasOpen = SceneManager.GetSceneByPath(TemplatePath).isLoaded;
             var template = EditorSceneManager.OpenScene(TemplatePath, OpenSceneMode.Additive);
             SceneManager.SetActiveScene(scene);
             foreach (var source in template.GetRootGameObjects())
@@ -179,11 +182,12 @@ namespace Editor
                 if (!isBootstrap) continue;
 
                 var serialized = new SerializedObject(copy.GetComponent<AppBootstrap>());
-                serialized.FindProperty("_launchMode").intValue = (int)LaunchMode.Arena;
-                serialized.FindProperty("_defaultLevelId").stringValue = ArenaConstants.LevelId;
+                serialized.FindProperty("_launchMode").intValue = (int)mode;
+                serialized.FindProperty("_defaultLevelId").stringValue = levelId;
                 serialized.ApplyModifiedPropertiesWithoutUndo();
+                copy.SetActive(active);
             }
-            EditorSceneManager.CloseScene(template, true);
+            if (!templateWasOpen) EditorSceneManager.CloseScene(template, true);
         }
 
         static void AddToBuildSettings()

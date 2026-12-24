@@ -12,6 +12,7 @@ namespace Constants
     ///   • Curated buckets (<see cref="WeaponCores"/>, <see cref="Attachments"/>) — hand-picked
     ///     id sets carved out of <see cref="ItemCategory.WeaponMod"/>, because "build cores"
     ///     and "attachments" are separate economies that share one item category.
+    ///     <see cref="BossGoods"/> and <see cref="BossTrophies"/> are the same idea for bosses.
     ///
     /// A bucket never contains a generic weapon shell or a quest item, so a loot config can't
     /// drop one by accident. WHICH item comes out of a bucket (and how big the stack is) is
@@ -29,6 +30,8 @@ namespace Constants
         Gear,
         WeaponCores,
         Attachments,
+        BossGoods,
+        BossTrophies,
     }
 
     public static class LootConstants
@@ -68,6 +71,37 @@ namespace Constants
             "LaserFocusing",
             "ScatterChoke",
             "AutoHeatSink",
+        };
+
+        /// <summary>Mid-tier boss loot: useful finds worth roughly 120-400 credits.</summary>
+        public static readonly string[] BossGoodsIds =
+        {
+            "Gyro_Stabilizer",
+            "Pulse_Emitter",
+            "Adaptive_Circuit",
+            "Nano_Filament",
+            "Magnetic_Alloy",
+            "Resonance_Plate",
+            "Synthetic_Quartz",
+            "Phase_Shard",
+            "Military_Intel",
+            "Bio_Sample_Case",
+            "Advanced_Medkit",
+            "PowerComp",
+            "SniperScope",
+            "LaserFocusing",
+            "ScatterChoke",
+            "AutoHeatSink",
+        };
+
+        /// <summary>The rarest materials, 500 credits and up. The prize of a boss fight.</summary>
+        public static readonly string[] BossTrophyIds =
+        {
+            "Phase_Battery",
+            "Smart_Targeting_Unit",
+            "Neural_Gel",
+            "Crystal_Matrix",
+            "Quantum_Relay",
         };
 
         public static ItemCategory ToItemCategory(LootCategory c) => c switch
@@ -131,6 +165,8 @@ namespace Constants
         {
             LootCategory.WeaponCores  => WeaponCoreIds,
             LootCategory.Attachments  => AttachmentIds,
+            LootCategory.BossGoods    => BossGoodsIds,
+            LootCategory.BossTrophies => BossTrophyIds,
             _                         => null,
         };
     }

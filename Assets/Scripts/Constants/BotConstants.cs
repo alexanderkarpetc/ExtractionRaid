@@ -60,6 +60,10 @@ namespace Constants
         // Same pipeline as player; bot weapon stats are now derived from Payload + Delivery cores
         // (full Penetration / ArmorDamage / BleedChance / HeadshotMultiplier support).
         public readonly WeaponConfiguration WeaponConfig;
+        // Keeps WeaponConfig's authored rarity and fills every slot it unlocks with a random mod.
+        public readonly bool RandomMods;
+        /// <summary>Magazine capacity in this bot's hands; 0 = the weapon's own. The dropped gun keeps its own.</summary>
+        public readonly int MagazineSize;
 
         // Optional weighted equipment pools (from a BotEquipmentConfigAsset). When a pool is
         // non-null/non-empty, BotSpawnSystem rolls that slot per spawn instead of using the
@@ -168,12 +172,16 @@ namespace Constants
             int grenadeMinCount = 0, int grenadeMaxCount = 0,
             float helmetDurabilityMin = 1f, float helmetDurabilityMax = 1f,
             float bodyArmorDurabilityMin = 1f, float bodyArmorDurabilityMax = 1f,
-            float headshotChanceMin = 0f, float headshotChanceMax = 0f)
+            float headshotChanceMin = 0f, float headshotChanceMax = 0f,
+            bool randomMods = false,
+            int magazineSize = 0)
         {
             TypeId = typeId;
             PrefabId = prefabId;
             BodyPrefabId = bodyPrefabId;
             WeaponConfig = weaponConfig;
+            RandomMods = randomMods;
+            MagazineSize = magazineSize;
             WeaponPool = weaponPool;
             HelmetPool = helmetPool;
             BodyArmorPool = bodyArmorPool;
@@ -573,17 +581,6 @@ namespace Constants
                      | BotBehaviorFlags.ThrowGrenade | BotBehaviorFlags.TakeCover
         );
 
-        public static readonly BotTypeConfig Boss = new(
-            typeId: "Boss", prefabId: "BotShell", weaponConfig: ShotgunWeapon,
-            maxHp: 200f, chaseSpeed: 5.5f,
-            visionRange: 40f, visionAngle: 140f,
-            targetMemoryDuration: 12f, reactionTime: 0.3f, accuracy: 0.65f,
-            engageRange: 15f, dodgeCooldown: 3f,
-            bodyArmorDefinitionId: "Armor_Flak",
-            behaviors: BotBehaviorFlags.Chase | BotBehaviorFlags.Shoot
-                     | BotBehaviorFlags.Dodge
-        );
-
         public static readonly BotTypeConfig Target = new(
             typeId: "Target", prefabId: "BotShell", weaponConfig: RifleWeapon,
             maxHp: 10000f,
@@ -796,7 +793,6 @@ namespace Constants
         {
             { Scav.TypeId, Scav },
             { PMC.TypeId, PMC },
-            { Boss.TypeId, Boss },
             { Target.TypeId, Target },
             { TargetWeak.TypeId, TargetWeak },
             { TargetPatrol.TypeId, TargetPatrol },

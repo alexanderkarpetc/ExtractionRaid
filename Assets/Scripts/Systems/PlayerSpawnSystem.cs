@@ -64,7 +64,7 @@ namespace Systems
         public static bool IsTestRange(string levelId) =>
             levelId == "shooting_range" || levelId == "kill_feel_range"
             || levelId == "horde_range" || levelId == "ranged_range"
-            || levelId == "feedback_range";
+            || levelId == "feedback_range" || levelId == MapIds.BossTestLevelId;
 
         // Gates the baseline-floor grant: fresh save or post-KIA-wipe (empty) → floor;
         // re-geared from stash / carrying loot (non-empty) → left alone.

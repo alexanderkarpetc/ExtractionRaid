@@ -176,9 +176,9 @@ namespace Tests.EditMode
         }
 
         [Test]
-        public void Tick_BossSpawnsMultiplePellets()
+        public void Tick_ShotgunSpawnsMultiplePellets()
         {
-            var state = CreateStateWithBotWantingToFire("Boss");
+            var state = CreateStateWithBotWantingToFire("FeedbackTarget_BShotgun");
             var ctx = TestContextFactory.Create();
 
             BotCombatSystem.Tick(state, in ctx);

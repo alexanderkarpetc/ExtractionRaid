@@ -1,0 +1,38 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 54316716e6188a1499d3b8829435141c, type: 3}
+  m_Name: BossPantherLoot
+  m_EditorClassIdentifier: Game::Constants.BotLootConfigAsset
+  grenadeMinCount: 0
+  grenadeMaxCount: 0
+  ammoMinRounds: 15
+  ammoMaxRounds: 25
+  _items:
+  - definitionId: Ammo_Shotgun_Advanced
+    minCount: 8
+    maxCount: 14
+  - definitionId: Ammo_Shotgun_Ultra
+    minCount: 3
+    maxCount: 6
+  - definitionId: Medkit
+    minCount: 1
+    maxCount: 2
+  - definitionId: Bandage
+    minCount: 2
+    maxCount: 3
+  _categories:
+  - category: 8
+    minPicks: 3
+    maxPicks: 3
+  - category: 9
+    minPicks: 1
+    maxPicks: 1

@@ -428,6 +428,39 @@ namespace Tests.EditMode
             Assert.AreEqual(2, materials, "Should pick exactly 2 distinct Material-category items");
         }
 
+        [Test]
+        public void CreateLootable_BossBuckets_DropThreeGoodsAndOneTrophy()
+        {
+            BotConstants.TryGetConfig("Scav", out var scav);
+            var bot = CreateBot("Scav", Vector3.zero);
+            var config = new BotTypeConfig(
+                typeId: "Scav", prefabId: "BotShell", weaponConfig: scav.WeaponConfig,
+                categoryLoot: new[]
+                {
+                    new CategoryLootRule(LootCategory.BossGoods, 3, 3),
+                    new CategoryLootRule(LootCategory.BossTrophies, 1, 1),
+                });
+
+            LootSystem.CreateLootable(_state, bot, in config, _events);
+
+            int goods = 0, trophies = 0;
+            foreach (var item in _state.Lootables[0].Inventory.Backpack)
+            {
+                if (item == null) continue;
+                if (System.Array.IndexOf(LootConstants.BossGoodsIds, item.DefinitionId) >= 0) goods++;
+                if (System.Array.IndexOf(LootConstants.BossTrophyIds, item.DefinitionId) >= 0) trophies++;
+            }
+            Assert.AreEqual(3, goods);
+            Assert.AreEqual(1, trophies);
+        }
+
+        [Test]
+        public void BossBuckets_EveryIdIsARealItem()
+        {
+            Assert.AreEqual(LootConstants.BossGoodsIds.Length, LootConstants.CandidatesFor(LootCategory.BossGoods).Count);
+            Assert.AreEqual(LootConstants.BossTrophyIds.Length, LootConstants.CandidatesFor(LootCategory.BossTrophies).Count);
+        }
+
         // ── Tier 6 G2: Module Loot Economy ────────────────────
 
         static readonly System.Collections.Generic.HashSet<string> ExpectedModuleIds =

@@ -156,6 +156,7 @@ namespace Tests.EditMode
         {
             Assert.IsTrue(PlayerSpawnSystem.IsTestRange("shooting_range"));
             Assert.IsTrue(PlayerSpawnSystem.IsTestRange("horde_range"));
+            Assert.IsTrue(PlayerSpawnSystem.IsTestRange("boss_test"));
             Assert.IsFalse(PlayerSpawnSystem.IsTestRange("main_map"));
             Assert.IsFalse(PlayerSpawnSystem.IsTestRange("hideout"));
         }

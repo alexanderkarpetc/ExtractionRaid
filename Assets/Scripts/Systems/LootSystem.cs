@@ -95,7 +95,11 @@ namespace Systems
                     payload:        bot.Weapon.PayloadCore,
                     delivery:       bot.Weapon.DeliveryCore,
                     exotic:         bot.Weapon.HasExotic ? bot.Weapon.ExoticMod : (ExoticModInstance?)null,
-                    ammoInMagazine: bot.Weapon.AmmoInMagazine) { AmmoId = bot.Weapon.AmmoId };
+                    ammoInMagazine: bot.Weapon.AmmoInMagazine)
+                {
+                    AmmoId = bot.Weapon.AmmoId,
+                    Attachments = bot.Weapon.Attachments,
+                };
                 var weaponItemId = state.AllocateEId();
                 inventory.Backpack[backpackSlot++] = ItemState.CreateWeapon(weaponItemId, "Weapon", droppedConfig);
             }

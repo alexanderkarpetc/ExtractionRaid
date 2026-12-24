@@ -47,6 +47,13 @@ namespace Constants
         [SerializeField] RarityTier _weaponRarity = RarityTier.Common;
         [Tooltip("Rounds loaded in the magazine at spawn.")]
         [SerializeField] int _magazineAmmo = 30;
+        [Tooltip("Magazine capacity while this bot holds the weapon, mods included. 0 = the weapon's own. " +
+                 "The gun it drops keeps its normal capacity.")]
+        [Min(0)]
+        [SerializeField] int _magazineSize;
+        [Tooltip("Fill every mod slot unlocked by the weapon rarity with a random compatible mod. " +
+                 "Also keeps Weapon Rarity as authored instead of rolling it per spawn.")]
+        [SerializeField] bool _randomMods;
 
         [Tooltip("Helmet worn (and dropped on death). (None) for a bare head.")]
         [ItemIdPicker(ItemSlotType.Helmet)]
@@ -187,7 +194,9 @@ namespace Constants
                 bodyArmorDurabilityMin: bodyDur.x,
                 bodyArmorDurabilityMax: bodyDur.y,
                 headshotChanceMin: _headshotChance.x,
-                headshotChanceMax: _headshotChance.y);
+                headshotChanceMax: _headshotChance.y,
+                randomMods: _randomMods,
+                magazineSize: _magazineSize);
         }
 
         WeaponConfiguration BuildWeaponConfig() =>

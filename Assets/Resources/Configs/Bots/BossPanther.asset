@@ -10,47 +10,50 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: f6182647053cc70479189d48153a00a6, type: 3}
-  m_Name: Boss
+  m_Name: BossPanther
   m_EditorClassIdentifier: Game::Constants.BotTypeConfigAsset
-  _typeId: Boss
+  _typeId: BossPanther
   _shellPrefabId: BotShell
-  _bodyPrefab: {fileID: 1612062852821883575, guid: d5b06130063e44a518996bc34d8c8e2e, type: 3}
+  _bodyPrefab: {fileID: 1612062852821883575, guid: 0f6f427b559b77e43a25c0d4ed59082c, type: 3}
   _equipmentSource: 0
   _equipment: {fileID: 0}
-  _payload: {fileID: 0}
-  _delivery: {fileID: 0}
+  _payload: {fileID: 11400000, guid: 17d8a75ec1a564ccd9233a4dc3a91e9c, type: 2}
+  _delivery: {fileID: 11400000, guid: 210b0f10101e442f9800dfab755267a6, type: 2}
   _exotic: {fileID: 0}
-  _weaponRarity: 0
+  _weaponRarity: 2
   _magazineAmmo: 30
-  _helmetDefinitionId: 
-  _bodyArmorDefinitionId: Armor_Flak
+  _magazineSize: 8
+  _randomMods: 1
+  _helmetDefinitionId: Helmet_Panther
+  _bodyArmorDefinitionId: Armor_Panther
   _helmetDurability: {x: 1, y: 1}
   _bodyArmorDurability: {x: 1, y: 1}
-  _loot: {fileID: 0}
+  _loot: {fileID: 11400000, guid: 495d4852e31a26042bb4cf7190cae482, type: 2}
   _maxHp: 300
-  _healAmount: 30
+  _healAmount: 60
   _healThreshold: 0.5
-  _healCooldown: 10
+  _healCooldown: 12
   _emergencyHealThreshold: 0.3
   _emergencyHealDelay: 1.5
-  _emergencyHealCooldown: 8
+  _emergencyHealCooldown: 12
   _healSafeDelay: 3
   _healSafeEnemyDistance: 10
-  _medkitCount: 1
-  _moveSpeed: 3
+  _medkitCount: 2
+  _moveSpeed: 4
   _patrolSpeed: 2
-  _chaseSpeed: 4
-  _visionRange: 40
+  _chaseSpeed: 5.2
+  _visionRange: 35
   _visionAngle: 140
   _hearingRange: 6
   _targetMemoryDuration: 12
-  _reactionTime: 0.3
-  _accuracy: 0.8
-  _engageRange: 25
+  _reactionTime: 0.4
+  _accuracy: 0.7
+  _engageRange: 12
+  _headshotChance: {x: 0.05, y: 0.1}
   _dodgeCooldown: 3
-  _grenadeCooldown: 5
+  _grenadeCooldown: 0
   _grenadeMinThrowDist: 5
   _meleeAttackRadius: 1.5
   _meleeAttackDamage: 10
   _meleeAttackCooldown: 1
-  _behaviors: 118
+  _behaviors: 55

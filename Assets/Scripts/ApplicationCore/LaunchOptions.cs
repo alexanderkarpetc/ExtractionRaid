@@ -7,6 +7,7 @@ namespace ApplicationCore
         TestScenario,
         Hideout,
         Arena,
+        TestFight,
     }
 
     public struct LaunchOptions
@@ -38,6 +39,15 @@ namespace ApplicationCore
             {
                 Mode = LaunchMode.Arena,
                 LevelId = Constants.ArenaConstants.LevelId,
+            };
+        }
+
+        public static LaunchOptions TestFight()
+        {
+            return new LaunchOptions
+            {
+                Mode = LaunchMode.TestFight,
+                LevelId = Constants.MapIds.BossTestLevelId,
             };
         }
 

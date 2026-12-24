@@ -94,6 +94,7 @@ passed unless they actually ran.
 | Armor / penetration / bleeding | `combat.md` |
 | Bot behavior | `bot-ai.md` |
 | Network team arena | `arena.md` |
+| Boss fight on any map, bosses | `boss-test.md` |
 | Inventory / loot / craft / quests | `inventory-and-items.md` |
 | Audio / SFX / mix / listening checks | `audio.md` |
 | Progression | `progression.md` |

@@ -70,6 +70,8 @@ namespace State
         public DeliveryCoreInstance DeliveryCore;
         public bool                 HasExotic;
         public ExoticModInstance    ExoticMod;
+        /// <summary>Installed mods, already applied to <see cref="Stats"/>. Null = none.</summary>
+        public AttachmentInstance[] Attachments;
 
         // ── Resolved definition refs (cache; null for non-builder weapons) ──
         public PayloadCoreDefinition  PayloadDefinition;

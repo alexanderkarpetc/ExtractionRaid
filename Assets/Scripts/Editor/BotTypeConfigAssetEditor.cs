@@ -18,7 +18,7 @@ namespace Editor
         static readonly HashSet<string> LoadoutProps = new()
         {
             "_equipmentSource", "_equipment",
-            "_payload", "_delivery", "_exotic", "_weaponRarity", "_magazineAmmo",
+            "_payload", "_delivery", "_exotic", "_weaponRarity", "_magazineAmmo", "_magazineSize", "_randomMods",
             "_helmetDefinitionId", "_bodyArmorDefinitionId",
             "_helmetDurability", "_bodyArmorDurability",
         };
@@ -76,6 +76,8 @@ namespace Editor
                 DrawProp("_exotic");
                 DrawProp("_weaponRarity");
                 DrawProp("_magazineAmmo");
+                DrawProp("_magazineSize");
+                DrawProp("_randomMods");
 
                 EditorGUILayout.Space(2);
                 EditorGUILayout.LabelField("Armor", EditorStyles.miniBoldLabel);

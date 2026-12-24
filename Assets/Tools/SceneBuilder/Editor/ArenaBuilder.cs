@@ -61,7 +61,8 @@ namespace SceneBuilder.Editor
             },
         };
 
-        static Material brick, mossyBrick, stone, steel, rust, darkRust, roofing, timber, bluePaint, redPaint, whitePaint, worn, grass, dirt,
+        // Shared with ConstructionSiteBuilder, like the internal helpers below.
+        internal static Material brick, mossyBrick, stone, steel, rust, darkRust, roofing, timber, bluePaint, redPaint, whitePaint, worn, grass, dirt,
             water, blueSteel, redSteel, yellowSteel;
 
         static void Compose()
@@ -90,7 +91,7 @@ namespace SceneBuilder.Editor
             Litter(zone => zone == 'w' || zone == 'u' ? 0.4 : 0.15);
         }
 
-        static void Daylight()
+        internal static void Daylight()
         {
             // Atmosphere() lights underground levels; the arena sits under a warm late sun.
             RenderSettings.ambientLight = new Color(0.5f, 0.52f, 0.58f);
@@ -131,7 +132,7 @@ namespace SceneBuilder.Editor
             Fence(0f, 66f, 0f, 9f, "");
         }
 
-        static Material Asphalt() =>
+        internal static Material Asphalt() =>
             SurfaceMaterial("Floor_asphalt_T_Asphalt14", Materials + "Props/Floor/M_Floor_Bunker.mat", "asphalt/T_Asphalt14", Color.white, -0.1f);
 
         static void Surroundings()

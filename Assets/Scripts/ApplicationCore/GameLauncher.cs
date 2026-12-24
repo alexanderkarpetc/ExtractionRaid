@@ -27,6 +27,10 @@ namespace ApplicationCore
                     App.Instance.EnterArena();
                     break;
 
+                case LaunchMode.TestFight:
+                    App.Instance.EnterTestFight(options.LevelId);
+                    break;
+
                 case LaunchMode.Hideout:
                     App.Instance.EnterHideout();
                     break;
