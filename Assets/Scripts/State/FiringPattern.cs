@@ -17,5 +17,7 @@ namespace State
         Rotary  = 3,
         /// <summary>One trigger pull produces a volley — series of shots with internal interval.</summary>
         Swarm   = 4,
+        /// <summary>One heavy, precise shot per trigger pull, then a long cycle of the lever.</summary>
+        LeverAction = 5,
     }
 }

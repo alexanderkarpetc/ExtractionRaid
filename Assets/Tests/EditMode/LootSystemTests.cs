@@ -372,10 +372,10 @@ namespace Tests.EditMode
         [Test]
         public void CreateLootable_AmmoLootTable_DropsTheGunsOwnCaliber()
         {
-            BotConstants.TryGetConfig("Scav", out var scav);   // Scav = BallisticRound → Ammo_Rifle
+            BotConstants.TryGetConfig("Scav", out var scav);   // Scav = ballistic pistol → Ammo_Pistol
             var bot = CreateBot("Scav", Vector3.zero);
 
-            // The caliber is never authored in the rule — it comes from the equipped payload,
+            // The caliber is never authored in the rule — it comes from the equipped weapon,
             // so a bot can only drop rounds its own weapon could fire.
             var config = new BotTypeConfig(
                 typeId: "Scav", prefabId: "BotShell", weaponConfig: scav.WeaponConfig,
@@ -384,8 +384,8 @@ namespace Tests.EditMode
             LootSystem.CreateLootable(_state, bot, in config, _events);
 
             var inv = _state.Lootables[0].Inventory;
-            var dropped = FindInBackpack(inv, "Ammo_Rifle");
-            Assert.IsNotNull(dropped, "Scav fires BallisticRound — the drop must be rifle ammo");
+            var dropped = FindInBackpack(inv, "Ammo_Pistol");
+            Assert.IsNotNull(dropped, "Scav fires a ballistic pistol — the drop must be pistol ammo");
             Assert.AreEqual(10, dropped.StackCount);
         }
 
@@ -431,7 +431,7 @@ namespace Tests.EditMode
         // ── Tier 6 G2: Module Loot Economy ────────────────────
 
         static readonly System.Collections.Generic.HashSet<string> ExpectedModuleIds =
-            new() { "BallisticRound", "LaserCharge", "SingleAction", "Auto", "Scatter" };
+            new() { "BallisticRound", "LaserCharge", "SingleAction", "Auto", "Scatter", "LeverAction" };
 
         [Test]
         public void ModuleCache_RegistryLookup_Succeeds()

@@ -81,9 +81,8 @@ namespace State
 
         // ── Denormalized identifiers (set by assembly OR factory) ──
         /// <summary>
-        /// Ammo type identifier used by <c>AmmoSystem</c> / <c>ShootingSystem</c>.
-        /// For builder-assembled weapons, mirrors <see cref="PayloadDefinition"/>'s
-        /// AmmoType. For bot weapons, may be null.
+        /// Caliber, from the payload + delivery pair (<c>AmmoCatalog.CaliberOf</c>).
+        /// For bot weapons, may be null.
         /// </summary>
         public string AmmoType;
 
@@ -96,6 +95,9 @@ namespace State
 
         // ── Runtime state ──────────────────────────────────
         public int         AmmoInMagazine;
+        /// <summary>Item id of the active rounds: in the magazine, or next to load while it is
+        /// empty. Null = the caliber's standard round.</summary>
+        public string      AmmoId;
         public float       LastFireTime;
         public WeaponPhase Phase;
         public float       PhaseStartTime;

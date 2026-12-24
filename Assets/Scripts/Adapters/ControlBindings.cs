@@ -13,7 +13,7 @@ namespace Adapters
         {
             ("W", "Move forward"), ("S", "Move back"), ("A", "Move left"), ("D", "Move right"),
             ("Shift", "Sprint"), ("Space", "Dodge / Roll"),
-            ("LMB", "Fire"), ("RMB", "Aim"), ("R", "Reload"), ("G", "Throw grenade"),
+            ("LMB", "Fire"), ("RMB", "Aim"), ("R", "Reload"), ("B", "Switch ammo"), ("G", "Throw grenade"),
             ("F", "Pick up / Interact"), ("E", "Workbench"), ("Tab", "Inventory"),
             ("M", "Map (hold)"), ("I", "Quests"), ("N", "Field notes"),
             ("K", "Progression"), ("O", "Controls"),

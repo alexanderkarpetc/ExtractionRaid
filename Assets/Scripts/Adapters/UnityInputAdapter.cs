@@ -227,6 +227,16 @@ namespace Adapters
             }
         }
 
+        public bool SwitchAmmoPressed
+        {
+            get
+            {
+                if (BlockGameplayInput) return false;
+                var kb = Keyboard.current;
+                return kb != null && kb[Adapters.ControlBindings.Bound("B")].wasPressedThisFrame;
+            }
+        }
+
         public bool DodgePressed
         {
             get

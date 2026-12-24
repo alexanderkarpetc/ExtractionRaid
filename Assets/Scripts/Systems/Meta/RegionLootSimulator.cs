@@ -17,7 +17,9 @@ namespace Systems.Meta
     /// </summary>
     public static class RegionLootSimulator
     {
-        const string SimAmmoBase = "Ammo_Rifle";
+        static string CaliberOf(in BotTypeConfig cfg) => AmmoCatalog.CaliberOf(
+            cfg.WeaponConfig.Payload.DefinitionId == "LaserCharge" ? "Ammo_EnergyCell" : "Ammo_Rifle",
+            cfg.WeaponConfig.Delivery.DefinitionId);
 
         public struct Rolled
         {
@@ -109,7 +111,7 @@ namespace Systems.Meta
 
             if (cfg.HasLootTable)
             {
-                if (cfg.AmmoLoot.HasValue) RollCaliberAmmo(cfg.AmmoLoot.Value, outItems);
+                if (cfg.AmmoLoot.HasValue) RollCaliberAmmo(cfg.AmmoLoot.Value, CaliberOf(in cfg), outItems);
 
                 if (cfg.GuaranteedItems != null)
                     foreach (var rule in cfg.GuaranteedItems)
@@ -124,7 +126,7 @@ namespace Systems.Meta
             }
             else
             {
-                outItems.Add(new Rolled(SimAmmoBase, 30));
+                outItems.Add(new Rolled(CaliberOf(in cfg), 30));
                 if (cfg.MedkitCount > 0) outItems.Add(new Rolled("Medkit", cfg.MedkitCount));
             }
 
@@ -154,12 +156,12 @@ namespace Systems.Meta
 
         // Mirrors LootSystem.DropCaliberAmmo: one caliber, count only. The AP/HP variant roll
         // that used to live here went away with those calibers (ammo audit, 2026-07-27).
-        static void RollCaliberAmmo(in AmmoLootRule rule, List<Rolled> outItems)
+        static void RollCaliberAmmo(in AmmoLootRule rule, string ammoId, List<Rolled> outItems)
         {
-            if (ItemDefinition.Get(SimAmmoBase) == null) return;
+            if (ItemDefinition.Get(ammoId) == null) return;
 
             int rounds = UnityEngine.Random.Range(rule.MinRounds, rule.MaxRounds + 1);
-            if (rounds > 0) outItems.Add(new Rolled(SimAmmoBase, rounds));
+            if (rounds > 0) outItems.Add(new Rolled(ammoId, rounds));
         }
 
         static void RollCategory(in CategoryLootRule rule, List<Rolled> outItems)

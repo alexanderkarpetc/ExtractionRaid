@@ -11,7 +11,7 @@ namespace Systems
     public static class ArenaLoadoutSystem
     {
         static readonly string[] Payloads = { "BallisticRound", "LaserCharge" };
-        static readonly string[] Deliveries = { "Auto", "SingleAction", "Scatter" };
+        static readonly string[] Deliveries = { "Auto", "SingleAction", "Scatter", "LeverAction" };
 
         public static RarityTier PickStarterRarity(float roll01)
             => roll01 < 0.5f ? RarityTier.Common : RarityTier.Uncommon;
@@ -65,7 +65,8 @@ namespace Systems
         public static void AddAmmo(InventoryState inventory, ICoreDefinitionRegistry registry,
             in WeaponConfiguration weapon, int magazines, Func<EId> allocateId)
         {
-            var ammoId = registry?.GetPayload(weapon.Payload.DefinitionId)?.AmmoType;
+            var ammoId = AmmoCatalog.CaliberOf(
+                registry?.GetPayload(weapon.Payload.DefinitionId)?.AmmoType, weapon.Delivery.DefinitionId);
             if (string.IsNullOrEmpty(ammoId)) return;
 
             int count = Mathf.Max(ArenaConstants.MinSpareAmmo, weapon.AmmoInMagazine * magazines);

@@ -1,3 +1,5 @@
+using System;
+using Constants;
 using State;
 
 namespace Systems
@@ -45,6 +47,17 @@ namespace Systems
             return amount - remaining;
         }
 
+        /// <summary>Item id of the active rounds: in the magazine, or next to load while it is empty.</summary>
+        public static string LoadedId(WeaponEntityState weapon) =>
+            string.IsNullOrEmpty(weapon.AmmoId) ? weapon.AmmoType : weapon.AmmoId;
+
+        /// <summary>Definition of the round the weapon fires next. Null when it has no caliber.</summary>
+        public static ItemDefinition LoadedRound(WeaponEntityState weapon)
+        {
+            var id = LoadedId(weapon);
+            return string.IsNullOrEmpty(id) ? null : ItemDefinition.Get(id);
+        }
+
         /// <summary>
         /// Called when reload timer finishes. Pulls ammo from inventory to fill magazine.
         /// </summary>
@@ -55,8 +68,79 @@ namespace Systems
             int needed = weapon.Stats.MagazineSize - weapon.AmmoInMagazine;
             if (needed <= 0) return;
 
-            int consumed = ConsumeAmmo(inventory, weapon.AmmoType, needed);
-            weapon.AmmoInMagazine += consumed;
+            var target = NextReloadId(weapon, inventory);
+            if (target == null) return;
+
+            // Only an empty magazine gets another kind, so rounds never mix.
+            if (target != LoadedId(weapon)) weapon.AmmoId = target;
+            weapon.AmmoInMagazine += ConsumeAmmo(inventory, target, needed);
+        }
+
+        /// <summary>
+        /// Makes the next kind of round the player carries active. The magazine is emptied into
+        /// the backpack, so the weapon has to be reloaded. False when there is nothing to switch to.
+        /// </summary>
+        public static bool TrySwitch(WeaponEntityState weapon, InventoryState inventory, Func<EId> allocateId)
+        {
+            var next = NextSwitchId(weapon, inventory);
+            if (next == null) return false;
+
+            int left = weapon.AmmoInMagazine;
+            if (left > 0) InventorySystem.AddToBackpack(inventory, LoadedId(weapon), left, allocateId);
+            weapon.AmmoInMagazine = 0;
+            weapon.AmmoId = next;
+            return true;
+        }
+
+        /// <summary>
+        /// Rounds a reload loads: more of the active ones, or, once the magazine is empty and
+        /// those have run out, the lowest tier the player still carries. Null = nothing fits.
+        /// </summary>
+        static string NextReloadId(WeaponEntityState weapon, InventoryState inventory)
+        {
+            var loaded = LoadedId(weapon);
+            if (CountReserve(inventory, loaded) > 0) return loaded;
+            if (weapon.AmmoInMagazine > 0) return null;
+
+            for (int tier = 0; tier < AmmoCatalog.TierCount; tier++)
+            {
+                var id = AmmoCatalog.RoundId(weapon.AmmoType, tier);
+                if (CountReserve(inventory, id) > 0) return id;
+            }
+            return null;
+        }
+
+        /// <summary>
+        /// Next kind of round of the weapon's caliber the player carries, going up from the
+        /// loaded one and wrapping around. Null when there is no other kind, or no room to take
+        /// the loaded rounds back.
+        /// </summary>
+        public static string NextSwitchId(WeaponEntityState weapon, InventoryState inventory)
+        {
+            if (string.IsNullOrEmpty(weapon.AmmoType)) return null;
+            var loaded = LoadedId(weapon);
+            if (weapon.AmmoInMagazine > 0 && !HasRoomFor(inventory, loaded, weapon.AmmoInMagazine)) return null;
+
+            int current = Math.Max(1, ItemDefinition.Get(loaded)?.AmmoTier ?? 1) - 1;
+            for (int step = 1; step < AmmoCatalog.TierCount; step++)
+            {
+                var id = AmmoCatalog.RoundId(weapon.AmmoType, (current + step) % AmmoCatalog.TierCount);
+                if (CountReserve(inventory, id) > 0) return id;
+            }
+            return null;
+        }
+
+        static bool HasRoomFor(InventoryState inventory, string ammoId, int count)
+        {
+            int stack = ItemDefinition.Get(ammoId)?.MaxStackSize ?? 0;
+            int room = 0;
+            for (int i = 0; i < InventoryState.BackpackSize && room < count; i++)
+            {
+                var item = inventory.Backpack[i];
+                if (item == null) room += stack;
+                else if (item.DefinitionId == ammoId) room += Math.Max(0, stack - item.StackCount);
+            }
+            return room >= count;
         }
 
         /// <summary>
@@ -66,7 +150,7 @@ namespace Systems
         {
             if (string.IsNullOrEmpty(weapon.AmmoType)) return false;
             if (weapon.AmmoInMagazine >= weapon.Stats.MagazineSize) return false;
-            return CountReserve(inventory, weapon.AmmoType) > 0;
+            return NextReloadId(weapon, inventory) != null;
         }
     }
 }

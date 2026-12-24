@@ -73,7 +73,10 @@ namespace Session
 
             w.WriteId(weapon.Id);
             var configuration = new WeaponConfiguration(weapon.PayloadCore, weapon.DeliveryCore,
-                weapon.HasExotic ? weapon.ExoticMod : (ExoticModInstance?)null, weapon.AmmoInMagazine);
+                weapon.HasExotic ? weapon.ExoticMod : (ExoticModInstance?)null, weapon.AmmoInMagazine)
+            {
+                AmmoId = weapon.AmmoId,
+            };
             w.WriteWeapon(in configuration);
         }
 

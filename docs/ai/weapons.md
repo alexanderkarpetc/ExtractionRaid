@@ -22,23 +22,36 @@ into cached runtime stats. `WeaponSyncSystem` rebuilds equipped state when the s
 driven by `WeaponStateMachineSystem`; shooting requests do not skip equip, reload, charge, burst or
 cooldown timing.
 
-- Single/Scatter fire once per press.
+- Single/Scatter/LeverAction fire once per press.
 - Auto may fire while held subject to cadence.
 - The player's fire interval runs from shot to shot and carries at most one frame of overshoot, so
   cadence matches `FireInterval` at any frame rate; a frame never fires more than one shot.
 - Charge payloads capture charge on release; burst delivery owns its remaining-shot state until done.
 - Empty magazines dry-fire and require reload; switching weapons preserves the source item state.
-- The live magazine count is written back to the equipped item every tick, without bumping its config
+- The live magazine, count and kind of round, is written back to the equipped item every tick, without bumping its config
   version. Attachments that shrink the magazine return the extra rounds to the backpack.
 - Manual and automatic reloads publish the effective duration, including progression modifiers.
   The audio presenter uses that duration and stops playback when the reload ends or is interrupted.
 
 ## Ammo and composition
 
-The payload selects the accepted ammo ID. At fire time, composed weapon stats and the loaded ammo
-definition produce projectile damage, penetration, armor damage and bleed chance. Magazine capacity
-is a hard invariant on all spawn/sync/reload paths. Ammo availability tests ensure every offered
-caliber is usable and restockable.
+Payload and delivery together select the caliber; `AmmoCatalog` owns that mapping and every round.
+A caliber is named by the ID of its standard round and comes in three tiers: higher ones pierce more.
+Advanced hurts flesh slightly less; ultra is better at everything and limited by price and rarity. A new payload or delivery needs its calibers added there, otherwise it
+falls back to the payload's own ammo ID.
+
+At fire time, composed weapon stats and the loaded round produce projectile damage, penetration,
+armor damage and bleed chance. A delivery may also scale payload damage and projectile speed. Magazine
+capacity is a hard invariant on all spawn/sync/reload paths. Ammo availability tests ensure every
+offered round is usable and restockable.
+
+- A magazine holds one kind of round. Switching makes the next tier the player carries active and
+  empties the magazine into the backpack; the player reloads separately. Without room for the old
+  rounds the switch is refused.
+- A reload loads the active kind. Only an empty magazine with no such rounds left falls back to the
+  lowest tier carried.
+- Bots fight on weapon base stats and drop the standard rounds of their caliber.
+- `Raid → Weapons → Set Up Lever Rifle and Ammo` adds missing assets, icons, balance rows and stock.
 
 ## Projectile collision
 

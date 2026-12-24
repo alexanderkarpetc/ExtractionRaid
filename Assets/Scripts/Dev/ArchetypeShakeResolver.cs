@@ -47,7 +47,8 @@ namespace Dev
             switch (p)
             {
                 case FiringPattern.Auto:    return cfg.AutoShape;
-                case FiringPattern.Scatter: return cfg.ScatterShape;
+                case FiringPattern.Scatter:
+                case FiringPattern.LeverAction: return cfg.ScatterShape;
                 default:                    return cfg.SingleActionShape;
             }
         }

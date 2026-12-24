@@ -12,7 +12,8 @@ namespace Systems
     /// Field mapping:
     ///   - common projectile stats come from Payload
     ///   - 13 stats come from Delivery
-    ///   - no overlap; each field is sourced from exactly one side
+    ///   - each field is sourced from one side; a delivery may also scale damage and
+    ///     projectile speed (heavier round)
     ///
     /// Ammo modifiers are NOT applied here — they are a separate channel,
     /// composed into projectiles at <c>ShootingSystem</c> fire time.
@@ -35,9 +36,9 @@ namespace Systems
             var stats = new WeaponStats
             {
                 // From Payload
-                Damage                   = ps.Damage,
+                Damage                   = ps.Damage * ScaleOf(ds.DamageMultiplier),
                 ImpactImpulse            = ps.ImpactImpulse,
-                ProjectileSpeed          = ps.ProjectileSpeed,
+                ProjectileSpeed          = ps.ProjectileSpeed * ScaleOf(ds.ProjectileSpeedMultiplier),
                 ProjectileLifetime       = ps.ProjectileLifetime,
                 HeadshotDamageMultiplier = ps.HeadshotDamageMultiplier,
                 BasePenetration          = ps.BasePenetration,
@@ -65,6 +66,8 @@ namespace Systems
 
             return stats;
         }
+
+        static float ScaleOf(float multiplier) => multiplier > 0f ? multiplier : 1f;
 
         /// <summary>
         /// Applies installed attachment stat deltas on top of composed Payload+Delivery

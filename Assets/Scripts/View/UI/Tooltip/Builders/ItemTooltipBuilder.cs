@@ -97,6 +97,8 @@ namespace View.UI.Tooltip.Builders
             if (def != null && !string.IsNullOrEmpty(def.AmmoType))
             {
                 var rows = new List<TooltipRow>();
+                if (def.DamageMultiplier != 1f) rows.Add(new TooltipRow("Damage", $"{def.DamageMultiplier * 100f:0}%"));
+                if (def.HeadshotBonus > 0f) rows.Add(new TooltipRow("Headshot", $"+{def.HeadshotBonus:0.##}×"));
                 if (def.Penetration > 0f) rows.Add(new TooltipRow("Penetration",   def.Penetration.ToString("0.##")));
                 if (def.ArmorDamage > 0f) rows.Add(new TooltipRow("Armor Damage",  def.ArmorDamage.ToString("0.##")));
                 if (def.BleedChance > 0f) rows.Add(new TooltipRow("Bleed Chance",  $"{def.BleedChance * 100f:0}%"));

@@ -44,6 +44,7 @@ namespace Session
             w.Write((byte)weapon.Delivery.Rarity);
             w.WriteText(weapon.Exotic?.DefinitionId);
             w.Write(weapon.AmmoInMagazine);
+            w.WriteText(weapon.AmmoId);
 
             int count = weapon.Attachments?.Length ?? 0;
             w.Write((byte)count);
@@ -62,12 +63,13 @@ namespace Session
             var deliveryRarity = (RarityTier)r.ReadByte();
             var exoticId = r.ReadText();
             int ammo = r.ReadInt32();
+            var ammoId = r.ReadText();
 
             var weapon = new WeaponConfiguration(
                 new PayloadCoreInstance(payloadId, payloadRarity),
                 new DeliveryCoreInstance(deliveryId, deliveryRarity),
                 string.IsNullOrEmpty(exoticId) ? (ExoticModInstance?)null : new ExoticModInstance(exoticId),
-                ammo);
+                ammo) { AmmoId = ammoId };
 
             int count = r.ReadByte();
             if (count > 0) weapon.Attachments = new AttachmentInstance[count];

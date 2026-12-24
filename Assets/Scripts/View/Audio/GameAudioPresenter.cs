@@ -480,6 +480,12 @@ namespace View.Audio
             return true;
         }
 
+        // The lever rifle has no recordings of its own: ballistic borrows the rifle set (pitched
+        // down), laser the pistol set, whose full charge is the closest to one heavy discharge.
+        static FiringPattern SoundPattern(FiringPattern pattern, bool laser) =>
+            pattern != FiringPattern.LeverAction ? pattern
+            : laser ? FiringPattern.Single : FiringPattern.Auto;
+
         static float ShotLevel(FiringPattern pattern) => pattern switch
         {
             FiringPattern.Single => Audio.CloseShot,
@@ -495,7 +501,8 @@ namespace View.Audio
                 return;
             }
 
-            var pattern = weapon.DeliveryDefinition?.Pattern ?? FiringPattern.Single;
+            var delivery = weapon.DeliveryDefinition?.Pattern ?? FiringPattern.Single;
+            var pattern = SoundPattern(delivery, laser: true);
             var chargeClip = _clips.LaserCharge(pattern);
             if (_chargeSource.clip != chargeClip)
             {
@@ -505,7 +512,7 @@ namespace View.Audio
             if (chargeClip == null) return;
             var config = DevCheats.Config?.Laser;
             float duration = Systems.WeaponChargeResolver.GetChargeTime(weapon,
-                config?.ChargeTimeMultiplierFor(pattern) ?? 1f, config?.ChargeTimeOverrideSeconds ?? 0f);
+                config?.ChargeTimeMultiplierFor(delivery) ?? 1f, config?.ChargeTimeOverrideSeconds ?? 0f);
             float age = elapsed - weapon.ChargeStartTime;
             float progress = duration > 0f ? Mathf.Clamp01(age / duration) : 1f;
             float ratio = config != null ? config.EvaluateChargeRatio(progress) : progress;
@@ -565,7 +572,7 @@ namespace View.Audio
 
         void PlayLaserShot(RaidEvent shot, bool local, Vector3 listener)
         {
-            var pattern = shot.DeliveryPattern;
+            var pattern = SoundPattern(shot.DeliveryPattern, laser: true);
             var clips = _clips.LaserShot(pattern);
             // WeaponFired carries the captured charge in Damage, including each burst pulse.
             var (gain, pitch, power, fullCharge) = LaserShotMix(pattern, shot.Damage);
@@ -594,7 +601,8 @@ namespace View.Audio
 
         void PlayBallisticShot(RaidEvent shot, bool local, Vector3 listener)
         {
-            var pattern = shot.DeliveryPattern;
+            var pattern = SoundPattern(shot.DeliveryPattern, laser: false);
+            float heavyPitch = shot.DeliveryPattern == FiringPattern.LeverAction ? 0.8f : 1f;
             var clips = _clips.Weapon(pattern);
             if (clips == null) return;
 
@@ -609,7 +617,7 @@ namespace View.Audio
             {
                 bool rifle = pattern == FiringPattern.Auto;
                 float shotGain = rifle ? PlayerRifleShotGain * Random.Range(0.96f, 1.04f) : 1f;
-                float pitch = rifle ? Random.Range(0.97f, 1.03f) : 1f;
+                float pitch = (rifle ? Random.Range(0.97f, 1.03f) : 1f) * heavyPitch;
                 PlayLocal(clips.Local, Volume(shotGain, gain), pitch, ShotReverbMix(pattern));
                 // The player's rifle casing rings on its first physical contact.
                 if (rifle) return;
@@ -631,9 +639,9 @@ namespace View.Audio
             float distantGain = pattern == FiringPattern.Single ? mix.DistantShot : gain;
             ResolveShotOcclusion(shot.Position, listener, distance, out float volume, out float cutoff);
             PlaySpatial(clips.Close, shot.Position, Volume((1f - blend) * volume, gain),
-                range, 0.98f, 1.02f, cutoff, reverbMix: ShotReverbMix(pattern));
+                range, 0.98f * heavyPitch, 1.02f * heavyPitch, cutoff, reverbMix: ShotReverbMix(pattern));
             PlaySpatial(clips.Distant, shot.Position, Volume(blend * 0.9f * volume, distantGain),
-                range, 0.97f, 1.01f, cutoff, reverbMix: 0f);
+                range, 0.97f * heavyPitch, 1.01f * heavyPitch, cutoff, reverbMix: 0f);
         }
 
         public static float DistantShotBlend(float distance) =>
@@ -654,7 +662,7 @@ namespace View.Audio
             bool laser = archetype == "Laser";
             if ((!laser && archetype != "Ballistic") || weapon.DeliveryDefinition == null)
                 return;
-            var pattern = weapon.DeliveryDefinition.Pattern;
+            var pattern = SoundPattern(weapon.DeliveryDefinition.Pattern, laser);
             var clips = _clips.Weapon(pattern);
             if (clips == null) return;
 

@@ -34,6 +34,7 @@ namespace Editor
             ("SingleAction",   "Single-Action (Delivery)"),
             ("Auto",           "Auto (Delivery)"),
             ("Scatter",        "Scatter (Delivery)"),
+            ("LeverAction",    "Lever-Action (Delivery)"),
         };
 
         // "Give Item" devcheat state — picker chooses an ItemDefinition.Id, qty

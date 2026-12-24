@@ -30,6 +30,7 @@ namespace Save
         public bool HasExotic;
         public string ExoticId;
         public int AmmoInMagazine;
+        public string AmmoId;
 
         // Missing on legacy saves, which load as a weapon without attachments.
         public List<AttachmentSaveData> Attachments;
@@ -43,6 +44,7 @@ namespace Save
                 DeliveryId = c.Delivery.DefinitionId,
                 DeliveryRarity = (int)c.Delivery.Rarity,
                 AmmoInMagazine = c.AmmoInMagazine,
+                AmmoId = c.AmmoId,
             };
             var exotic = c.Exotic;
             data.HasExotic = exotic.HasValue;
@@ -72,6 +74,7 @@ namespace Save
                 AmmoInMagazine)
             {
                 Attachments = RestoreAttachments(),
+                AmmoId = AmmoId,
             };
         }
 

@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using Adapters;
+using Constants;
 using State;
 using Systems;
 using View.UI;
@@ -68,6 +69,19 @@ namespace View.UI.Tooltip.Builders
             }
 
             var sections = new List<TooltipSection> { new("Stats", rows) };
+
+            var round = ItemDefinition.Get(AmmoCatalog.RoundOrStandard(
+                AmmoCatalog.CaliberOf(payloadDef.AmmoType, config.Delivery.DefinitionId), config.AmmoId) ?? "");
+            if (round != null)
+            {
+                // Highest armor class this gun shoots through with the loaded rounds at no loss.
+                int pierced = (int)((stats.BasePenetration + round.Penetration) / ArmorConstants.ArmorPointsPerClass);
+                sections.Add(new TooltipSection("Ammo", new[]
+                {
+                    new TooltipRow("Loaded", round.DisplayName),
+                    new TooltipRow("Pierces", pierced > 0 ? $"Armor class {pierced}" : "No armor"),
+                }));
+            }
 
             // Installed attachments — one row per occupied slot (slot → mod name).
             var attachRows = new List<TooltipRow>();

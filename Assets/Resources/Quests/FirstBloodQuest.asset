@@ -23,13 +23,13 @@ MonoBehaviour:
   Tasks:
   - rid: 2541323848873148504
   Rewards:
-  - ItemId: Ammo_Rifle
+  - ItemId: Ammo_Pistol
     Count: 60
   - ItemId: Gunpowder
     Count: 10
   - ItemId: Bandage
     Count: 3
-  UnlockNote:
+  UnlockNote: 
   references:
     version: 2
     RefIds:
@@ -38,6 +38,6 @@ MonoBehaviour:
       data:
         Description: Eliminate 2 locals roaming the area
         RequiredCount: 2
-        InOneRaid: 0
         EnemyType: 1
         HeadshotsOnly: 0
+        InOneRaid: 0

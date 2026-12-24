@@ -325,7 +325,7 @@ namespace Tests.EditMode
         {
             var model = ModuleTooltipBuilder.ForPayload(_ballistic);
             Assert.AreEqual("Ballistic", model.Title);
-            Assert.AreEqual("Payload · Ammo_Rifle", model.Subtitle);
+            Assert.AreEqual("Payload", model.Subtitle);
             Assert.IsTrue(HasRow(model, "Damage", "15"));
             Assert.IsFalse(HasRowLabel(model, "Charge"));
         }

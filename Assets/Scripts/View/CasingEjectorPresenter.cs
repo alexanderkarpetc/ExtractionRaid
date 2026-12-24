@@ -56,7 +56,7 @@ namespace View
                 // Laser / Foam / Rocket / etc. don't have brass shells; future per-archetype
                 // ejection effects (energy crackle, capsule drop, тощо) — окремі presenters.
                 if (e.StringPayload != "Ballistic") continue;
-                bool localRifle = e.DeliveryPattern == FiringPattern.Auto &&
+                bool localRifle = e.DeliveryPattern is FiringPattern.Auto or FiringPattern.LeverAction &&
                     session.RaidState?.PlayerEntity?.Id == e.Id;
                 SpawnCasing(e.Position, e.Direction, cfg, localRifle);
             }

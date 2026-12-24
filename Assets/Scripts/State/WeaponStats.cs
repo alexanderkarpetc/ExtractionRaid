@@ -52,6 +52,10 @@ namespace State
         // Ammo / reload
         public int   MagazineSize;
         public float ReloadTime;
+
+        // Scales of the payload stats, for deliveries that fire a heavier round. 0 = 1x.
+        public float DamageMultiplier;
+        public float ProjectileSpeedMultiplier;
     }
 
     /// <summary>

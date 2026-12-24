@@ -44,6 +44,7 @@ namespace Constants
             "SingleAction",
             "Auto",
             "Scatter",
+            "LeverAction",
         };
 
         /// <summary>

@@ -8,25 +8,22 @@ using UnityEngine;
 namespace Tests.EditMode
 {
     /// <summary>
-    /// Ammo audit (2026-07-27). A weapon can only ever chamber the exact ammo id its payload
-    /// core declares — <see cref="Systems.AmmoSystem"/> matches on <c>DefinitionId</c>, there is
-    /// no variant substitution. So every ammo the game hands out (shop stock, container drops,
-    /// craft output) must be an id some payload reads, otherwise the player is collecting dead
-    /// weight. That was real: the starting Ammo Box shipped 30-40 Ammo_Pistol rounds no weapon
+    /// Ammo audit (2026-07-27). A weapon can only ever chamber the rounds of its own caliber
+    /// (<see cref="AmmoCatalog"/>, payload + delivery). So every ammo the game hands out (shop
+    /// stock, container drops, craft output) must fit some weapon the Builder can produce,
+    /// otherwise the player is collecting dead weight. That was real: the starting Ammo Box shipped 30-40 Ammo_Pistol rounds no weapon
     /// could load, PMC bots dropped Ammo_Rifle_AP, and Rifle AP was craftable for
     /// Military_Components.
     ///
     /// These tests read the SHIPPED assets, not fixtures — they are here to catch a config
-    /// authored against a caliber the Weapon Builder doesn't have (yet). When ammo selection
-    /// lands and AP/HP become loadable, the usable set grows on its own and nothing here needs
-    /// editing.
+    /// authored against a caliber the Weapon Builder doesn't have (yet).
     /// </summary>
     [TestFixture]
     public class AmmoAvailabilityTests
     {
         static HashSet<string> _usable;
 
-        /// <summary>Ammo ids some payload core can actually chamber.</summary>
+        /// <summary>Ammo ids some payload + delivery pair can actually chamber.</summary>
         static HashSet<string> UsableAmmoIds()
         {
             if (_usable != null) return _usable;
@@ -37,7 +34,10 @@ namespace Tests.EditMode
             _usable = new HashSet<string>();
             foreach (var payload in db.Payloads)
                 if (payload != null && !string.IsNullOrEmpty(payload.AmmoType))
-                    _usable.Add(payload.AmmoType);
+                    foreach (var delivery in db.Deliveries)
+                        for (int tier = 0; delivery != null && tier < AmmoCatalog.TierCount; tier++)
+                            _usable.Add(AmmoCatalog.RoundId(
+                                AmmoCatalog.CaliberOf(payload.AmmoType, delivery.Id), tier));
 
             Assert.IsNotEmpty(_usable, "No payload declares an AmmoType — the audit below would pass vacuously.");
             return _usable;

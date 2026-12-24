@@ -17,6 +17,7 @@ namespace Tests.EditMode.Fakes
         public bool PickUpPressed { get; set; }
         public bool InteractPressed { get; set; }
         public bool ReloadPressed { get; set; }
+        public bool SwitchAmmoPressed { get; set; }
         public bool DodgePressed { get; set; }
         public bool GrenadePressed { get; set; }
         public int QuickSlotPressed { get; set; } = -1;

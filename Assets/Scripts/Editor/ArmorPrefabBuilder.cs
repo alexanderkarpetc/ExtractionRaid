@@ -155,7 +155,7 @@ namespace GameEditor
             return glass;
         }
 
-        static Sprite ImportIcon(string path)
+        internal static Sprite ImportIcon(string path)
         {
             if (AssetImporter.GetAtPath(path) is not TextureImporter importer) return null;
             if (importer.textureType != TextureImporterType.Sprite ||
@@ -170,7 +170,7 @@ namespace GameEditor
             return AssetDatabase.LoadAssetAtPath<Sprite>(path);
         }
 
-        static int AssignIcons(Dictionary<string, Sprite> icons)
+        internal static int AssignIcons(Dictionary<string, Sprite> icons, bool replace = false)
         {
             var registry = AssetDatabase.LoadAssetAtPath<ItemIconRegistryAsset>(IconRegistry);
             if (registry == null || icons.Count == 0) return 0;
@@ -197,7 +197,8 @@ namespace GameEditor
                 }
 
                 var icon = entry.FindPropertyRelative("Icon");
-                if (icon.objectReferenceValue != null) continue;
+                if (icon.objectReferenceValue == pair.Value
+                    || (icon.objectReferenceValue != null && !replace)) continue;
                 icon.objectReferenceValue = pair.Value;
                 assigned++;
             }

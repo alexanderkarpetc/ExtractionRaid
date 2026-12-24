@@ -66,10 +66,12 @@ namespace State
         // Player-facing armor class derived from ArmorPoints; 0 for anything that is not armor.
         public int ArmorClass => (int)Math.Round(ArmorPoints / ArmorConstants.ArmorPointsPerClass);
 
-        // Combat stats (ammo items) — modifiers added to weapon base at fire time.
-        // DamageModifier can be negative (AP trade-off: better pen, less flesh damage).
+        // Combat stats (ammo items) — applied to the weapon base at fire time.
+        // AmmoType is the caliber, AmmoTier 1-3 the quality within it (0 = not ammo).
+        public int AmmoTier;
         public float Penetration;
-        public float DamageModifier;
+        public float DamageMultiplier = 1f;
+        public float HeadshotBonus; // added to the weapon's headshot multiplier
         public float ArmorDamage;
         public float BleedChance;
 
@@ -119,34 +121,6 @@ namespace State
                     // not a stack of 200 items. See MedkitSystem / ItemState.Resource.
                     MaxStackSize = 1,
                     MaxResource = (int)Constants.MedConstants.TotalHealAmount,
-                },
-                ["Ammo_Rifle"] = new()
-                {
-                    Id = "Ammo_Rifle",
-                    DisplayName = "Rifle Ammo",
-                    Category = ItemCategory.Ammo,
-                    AllowedSlots = ItemSlotType.Backpack,
-                    MaxStackSize = 60,
-                    AmmoType = "Ammo_Rifle",
-                    Penetration = 10f,
-                    ArmorDamage = 5f,
-                    // Baseline 5% — every shot has a chance to bleed. HP variants escalate further.
-                    BleedChance = 0.05f,
-                },
-                ["Ammo_EnergyCell"] = new()
-                {
-                    Id = "Ammo_EnergyCell",
-                    DisplayName = "Energy Cell",
-                    Category = ItemCategory.Ammo,
-                    AllowedSlots = ItemSlotType.Backpack,
-                    MaxStackSize = 30,
-                    AmmoType = "Ammo_EnergyCell",
-                    // Laser payload does its damage through weapon base stats; ammo-level
-                    // pen/armor modifiers are zero in Tier 2 (AP/HP variants → Tier 4).
-                    // Baseline 5% bleed shared across all ammo for consistent feedback.
-                    Penetration = 0f,
-                    ArmorDamage = 0f,
-                    BleedChance = 0.05f,
                 },
                 // Ammo audit (2026-07-27): only calibers a payload core declares live here.
                 // Pistol / AP / HP definitions were deleted — AmmoSystem chambers by exact id,
@@ -889,9 +863,18 @@ namespace State
                     AllowedSlots = ItemSlotType.Backpack,
                     MaxStackSize = 1,
                 },
+                ["LeverAction"] = new()
+                {
+                    Id = "LeverAction",
+                    DisplayName = "Lever-Action Delivery",
+                    Category = ItemCategory.WeaponMod,
+                    AllowedSlots = ItemSlotType.Backpack,
+                    MaxStackSize = 1,
+                },
             };
 
             ArmorCatalog.AddTo(reg);
+            AmmoCatalog.AddTo(reg);
             ApplyLootValues(reg);
             return reg;
         }
@@ -907,17 +890,13 @@ namespace State
                 if (reg.TryGetValue(id, out var d)) d.Value = value;
             }
 
-            // Ammo — energy cells cost more per round than rifle brass, but kept modest so a
-            // full stack doesn't out-value a body armor.
-            Set("Ammo_Rifle", 8);   Set("Ammo_EnergyCell", 16);
-
-            // Meds / throwables. Armor carries its own Value (ArmorCatalog).
+            // Meds / throwables. Armor and ammo carry their own Value (ArmorCatalog, AmmoCatalog).
             Set("Bandage", 8); Set("Medkit", 45); Set("Advanced_Medkit", 110);
             Set("Grenade", 35);
 
             // Weapon-builder modules — valuable weapon parts.
             Set("BallisticRound", 55); Set("LaserCharge", 70);
-            Set("SingleAction", 45);   Set("Auto", 60); Set("Scatter", 55);
+            Set("SingleAction", 45);   Set("Auto", 60); Set("Scatter", 55); Set("LeverAction", 65);
 
             // Weapon attachment mods. Tiered like Tarkov relative to this economy: cheap
             // handling mods (grips/mags/brake ≈ a core), mid stocks/red-dot, premium

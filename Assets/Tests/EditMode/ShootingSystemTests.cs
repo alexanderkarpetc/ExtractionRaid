@@ -430,6 +430,27 @@ namespace Tests.EditMode
         }
 
         [Test]
+        public void Tick_LoadedRound_DecidesPenetrationAndDamage()
+        {
+            var state = EditModeTestsUtils.CreateStateWithPlayer(Vector3.zero);
+            state.PlayerEntity.FacingDirection = Vector3.forward;
+            var weapon = state.PlayerEntity.EquippedWeapon;
+            weapon.AmmoType = "Ammo_Rifle";
+            weapon.AmmoId = "Ammo_Rifle_Ultra";
+            weapon.AmmoInMagazine = 5;
+            var context = TestContextFactory.Create(new FakeInputAdapter { AttackPressed = true });
+
+            ShootingSystem.Tick(state, in context);
+
+            var ultra = ItemDefinition.Get("Ammo_Rifle_Ultra");
+            var shot = state.Projectiles[0];
+            Assert.AreEqual(weapon.Stats.BasePenetration + ultra.Penetration, shot.Penetration, 0.001f);
+            Assert.AreEqual(weapon.Stats.Damage * ultra.DamageMultiplier, shot.Damage, 0.001f);
+            Assert.AreEqual(weapon.Stats.HeadshotDamageMultiplier + ultra.HeadshotBonus,
+                shot.HeadshotDamageMultiplier, 0.001f);
+        }
+
+        [Test]
         public void Tick_NullAmmoType_InfiniteAmmo()
         {
             var state = EditModeTestsUtils.CreateStateWithPlayer(Vector3.zero);

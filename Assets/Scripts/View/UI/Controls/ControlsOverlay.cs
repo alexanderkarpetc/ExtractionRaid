@@ -70,6 +70,7 @@ namespace View.UI.Controls
                 new Binding("Fire", "LMB"),
                 new Binding("Aim", "RMB"),
                 new Binding("Reload", "R"),
+                new Binding("Switch ammo", "B"),
                 new Binding("Throw grenade", "G"),
             }),
             new Group("Items", new[]

@@ -1,5 +1,6 @@
 using Adapters;
 using ApplicationCore;
+using Constants;
 using Session;
 using State;
 using UnityEngine;
@@ -69,7 +70,7 @@ namespace Systems
         }
 
         /// <summary>
-        /// Copies live magazine counts back to the equipped items, so a weapon keeps its rounds when
+        /// Copies the live magazines, count and kind of round, back to the equipped items, so a weapon keeps its rounds when
         /// it is stowed, dropped, modified, saved or taken into the next raid. Runs every tick after
         /// shooting. Does not bump WeaponConfigVersion: that would rebuild the weapon on every shot.
         /// </summary>
@@ -86,6 +87,7 @@ namespace Systems
                 if (weapon.Id != item.Id || weapon.ConfigVersion != item.WeaponConfigVersion) continue;
 
                 item.WeaponConfiguration.AmmoInMagazine = weapon.AmmoInMagazine;
+                item.WeaponConfiguration.AmmoId = weapon.AmmoId;
             }
         }
 
@@ -133,6 +135,8 @@ namespace Systems
             var barrelPrefab = result.DeliveryDefinition?.BarrelPrefab;
             string prefabId  = basePrefab != null ? basePrefab.name : null;
 
+            string caliber = AmmoCatalog.CaliberOf(result.PayloadDefinition?.AmmoType, config.Delivery.DefinitionId);
+
             return new WeaponEntityState
             {
                 Id             = invItem.Id,
@@ -150,7 +154,8 @@ namespace Systems
 
                 Stats = result.Stats,
 
-                AmmoType       = result.PayloadDefinition?.AmmoType,
+                AmmoType       = caliber,
+                AmmoId         = AmmoCatalog.RoundOrStandard(caliber, config.AmmoId),
                 ConfigVersion  = invItem.WeaponConfigVersion,
                 // Capacity is composed (rarity + attachments), the stored count is authored, so the
                 // two can disagree — a Common bot pistol used to spawn holding 12 rounds in a

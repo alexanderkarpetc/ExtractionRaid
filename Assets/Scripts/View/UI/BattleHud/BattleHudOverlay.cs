@@ -33,8 +33,7 @@ namespace View.UI.BattleHud
         VisualElement _interaction;
         Label _interactionLabel, _interactionKey;
         VisualElement _ammoBlock;
-        int _shownConfigVersion;
-        ItemState _shownWeapon;
+        string _shownAmmoId;
         Label _ammoMag;
         Label _ammoReserve;
         Label _ammoType;
@@ -86,7 +85,7 @@ namespace View.UI.BattleHud
             _interactionKey = _interaction.Q<Label>("interaction-key");
             _interactionLabel = _interaction.Q<Label>("interaction-label");
             _statusRow = _root.Q<VisualElement>("status-row");
-            _shownWeapon = null;
+            _shownAmmoId = null;
             _ammoBlock = _root.Q<VisualElement>("ammo-block");
             _ammoMag = _root.Q<Label>("ammo-mag");
             _ammoReserve = _root.Q<Label>("ammo-reserve");
@@ -177,7 +176,7 @@ namespace View.UI.BattleHud
             if (_ammoBlock == null) return;
 
             // Hidden when disabled, holstered (no equipped weapon), or weapon has no ammo
-            // concept (null AmmoType — e.g. melee). Otherwise: mag / reserve / weapon name.
+            // concept (null AmmoType — e.g. melee). Otherwise: mag / reserve / loaded round.
             var weapon    = App.Instance?.RaidSession?.RaidState?.PlayerEntity?.EquippedWeapon;
             var inventory = App.Instance?.Player?.Inventory;
             bool show = cfg.AmmoEnabled && weapon != null && !string.IsNullOrEmpty(weapon.AmmoType);
@@ -210,18 +209,15 @@ namespace View.UI.BattleHud
             else _ammoBlock.style.width = StyleKeyword.Null;
             ApplyCornerAnchor(_ammoBlock, cfg.AmmoCorner, offset);
 
-            int index = App.Instance.RaidSession.RaidState.PlayerEntity.SelectedHotbarSlot;
-            var item = inventory != null && index >= 0 && index < inventory.WeaponSlots.Length
-                ? inventory.WeaponSlots[index] : null;
-            if (_shownWeapon != item || _shownConfigVersion != (item?.WeaponConfigVersion ?? 0))
+            var loadedId = AmmoSystem.LoadedId(weapon);
+            if (_shownAmmoId != loadedId)
             {
-                _shownWeapon = item;
-                _shownConfigVersion = item?.WeaponConfigVersion ?? 0;
-                _ammoType.text = WeaponDisplayName.For(item, App.Instance.CoreDefinitions);
+                _shownAmmoId = loadedId;
+                _ammoType.text = ItemDefinition.Get(loadedId)?.DisplayName ?? loadedId;
             }
 
             int mag     = weapon.AmmoInMagazine;
-            int reserve = inventory != null ? AmmoSystem.CountReserve(inventory, weapon.AmmoType) : 0;
+            int reserve = inventory != null ? AmmoSystem.CountReserve(inventory, loadedId) : 0;
             int magSize = weapon.Stats.MagazineSize;
 
             if (_ammoMag != null)     _ammoMag.text = mag.ToString();

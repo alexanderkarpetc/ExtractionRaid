@@ -1,4 +1,6 @@
 using System.Collections.Generic;
+using System.Linq;
+using State;
 
 namespace Constants
 {
@@ -139,31 +141,61 @@ namespace Constants
                 new CraftIngredient("Mechanical_Parts", 2),
             });
 
-        // ── Ammo ─────────────────────────────────────────────────
-        // One recipe per caliber a payload core declares, and nothing else: AmmoSystem
-        // chambers by exact id, so a recipe for a caliber no payload reads just costs the
-        // player materials for unloadable rounds. Pistol and AP/HP recipes were retired for
-        // exactly that (Cluster A 2026-05-01, ammo audit 2026-07-27). Guarded by
-        // AmmoAvailabilityTests — add the payload first, then the recipe.
-
-        public static readonly CraftRecipe RifleAmmo = new(
-            "RifleAmmo", "Rifle Ammo", "Standard rifle cartridges.",
-            CraftCategory.Ammo, "Ammo_Rifle", 5,
+        public static readonly CraftRecipe LeverActionModule = new(
+            "LeverActionModule", "Lever-Action (Delivery)",
+            "Lever-rifle mechanism — slow, heavy, precise shots.",
+            CraftCategory.Weapons, "LeverAction", 1,
             new[]
             {
-                new CraftIngredient("Gunpowder", 2),
-                new CraftIngredient("Metal_Parts", 2),
+                new CraftIngredient("Metal_Parts", 5),
+                new CraftIngredient("Mechanical_Parts", 3),
+                new CraftIngredient("Springs", 2),
             });
 
-        public static readonly CraftRecipe EnergyCellAmmo = new(
-            "EnergyCellAmmo", "Energy Cell", "Charged cells for laser payloads.",
-            CraftCategory.Ammo, "Ammo_EnergyCell", 5,
-            new[]
-            {
+        // ── Ammo ─────────────────────────────────────────────────
+        // One recipe per round: every caliber the Builder can produce stays restockable in all
+        // three grades. Better rounds take the same base plus rarer parts.
+
+        static IEnumerable<CraftRecipe> AmmoRecipes()
+        {
+            foreach (var round in Ballistic("RifleAmmo", "Ammo_Rifle", 5)) yield return round;
+            foreach (var round in Ballistic("PistolAmmo", "Ammo_Pistol", 8)) yield return round;
+            foreach (var round in Ballistic("ShotgunAmmo", "Ammo_Shotgun", 4)) yield return round;
+            foreach (var round in Ballistic("LeverAmmo", "Ammo_Lever", 2)) yield return round;
+            foreach (var round in Energy("EnergyCellAmmo", "Ammo_EnergyCell", 5)) yield return round;
+            foreach (var round in Energy("EnergyPistolAmmo", "Ammo_EnergyPistol", 6)) yield return round;
+            foreach (var round in Energy("EnergyShotgunAmmo", "Ammo_EnergyShotgun", 4)) yield return round;
+            foreach (var round in Energy("EnergyLeverAmmo", "Ammo_EnergyLever", 2)) yield return round;
+        }
+
+        static IEnumerable<CraftRecipe> Ballistic(string recipeId, string caliber, int count) =>
+            Grades(recipeId, caliber, count, "Cartridges for ballistic payloads.",
+                "Aluminum", "Military_Components",
+                new CraftIngredient("Gunpowder", 2),
+                new CraftIngredient("Metal_Parts", 2));
+
+        static IEnumerable<CraftRecipe> Energy(string recipeId, string caliber, int count) =>
+            Grades(recipeId, caliber, count, "Charged cells for laser payloads.",
+                "Ion_Battery", "Energy_Core",
                 new CraftIngredient("Electronics", 2),
                 new CraftIngredient("Metal_Parts", 1),
-                new CraftIngredient("Chemicals", 1),
-            });
+                new CraftIngredient("Chemicals", 1));
+
+        static IEnumerable<CraftRecipe> Grades(string recipeId, string caliber, int count,
+            string description, string advancedPart, string ultraPart, params CraftIngredient[] basis)
+        {
+            for (int tier = 0; tier < AmmoCatalog.TierCount; tier++)
+            {
+                var ingredients = new List<CraftIngredient>(basis);
+                if (tier >= 1) ingredients.Add(new CraftIngredient(advancedPart, 2));
+                if (tier >= 2) ingredients.Add(new CraftIngredient(ultraPart, 2));
+
+                string itemId = AmmoCatalog.RoundId(caliber, tier);
+                yield return new CraftRecipe(AmmoCatalog.RoundId(recipeId, tier),
+                    ItemDefinition.Get(itemId).DisplayName, description,
+                    CraftCategory.Ammo, itemId, count, ingredients.ToArray());
+            }
+        }
 
         // ── Weapon Mods: Scopes ──────────────────────────────────
 
@@ -289,20 +321,19 @@ namespace Constants
 
         // ── Registry ─────────────────────────────────────────────
 
-        static readonly CraftRecipe[] AllRecipes =
+        static readonly CraftRecipe[] AllRecipes = new[]
         {
             Bandage, FieldMedkit, AdvancedMedkit,
             // Weapon Builder modules (Cluster A 2026-05-01)
             BallisticRoundModule, LaserChargeModule,
-            SingleActionModule, AutoModule, ScatterModule,
-            RifleAmmo, EnergyCellAmmo,
+            SingleActionModule, AutoModule, ScatterModule, LeverActionModule,
             BasicScope, AdvancedScope,
             LongBarrel, ShortBarrel,
             Suppressor, Compensator,
             ExtendedMag, FastReloadMag,
             RecoilGrip, StabilizedStock,
             APBarrel, OverclockReceiver,
-        };
+        }.Concat(AmmoRecipes()).ToArray();
 
         static Dictionary<string, CraftRecipe> _registry;
         static Dictionary<CraftCategory, List<CraftRecipe>> _byCategory;

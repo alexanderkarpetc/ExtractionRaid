@@ -134,6 +134,7 @@ namespace Tests.EditMode
                     new AttachmentInstance(AttachmentSlot.Optic, "TestOptic"),
                     new AttachmentInstance(AttachmentSlot.Muzzle, "TestMuzzle"),
                 },
+                AmmoId = "Ammo_Rifle_Ultra",
             };
 
             var json = JsonUtility.ToJson(WeaponConfigSaveData.FromConfig(config));
@@ -141,6 +142,7 @@ namespace Tests.EditMode
 
             CollectionAssert.AreEqual(config.Attachments, restored.Attachments);
             Assert.AreEqual(17, restored.AmmoInMagazine);
+            Assert.AreEqual("Ammo_Rifle_Ultra", restored.AmmoId);
         }
 
         [Test]

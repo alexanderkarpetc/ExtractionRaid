@@ -196,6 +196,7 @@ namespace Game.Editor
                 "SingleAction" => 0.12f, // pistol
                 "Auto"         => 0.30f, // rifle
                 "Scatter"      => 0.40f, // shotgun
+                "LeverAction"  => 0.50f, // lever rifle
                 _              => 0.20f, // default
             };
 
@@ -245,6 +246,7 @@ namespace Game.Editor
                 "SingleAction"   => new Color(0.30f, 0.30f, 0.30f),
                 "Auto"           => new Color(0.25f, 0.25f, 0.30f),
                 "Scatter"        => new Color(0.20f, 0.20f, 0.20f),
+                "LeverAction"    => new Color(0.36f, 0.22f, 0.12f),
                 _                => Color.gray,
             };
 

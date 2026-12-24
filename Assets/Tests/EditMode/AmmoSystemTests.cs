@@ -230,5 +230,84 @@ namespace Tests.EditMode
 
             Assert.IsFalse(AmmoSystem.CanReload(weapon, inventory));
         }
+
+        // ── Switching the kind of round ─────────────────────────
+
+        static (WeaponEntityState weapon, InventoryState inventory) LoadedWith(string ammoId, int rounds)
+        {
+            var weapon = EditModeTestsUtils.NewRifleLikeWeapon(new EId(1));
+            weapon.AmmoId = ammoId;
+            weapon.AmmoInMagazine = rounds;
+            return (weapon, new InventoryState());
+        }
+
+        [Test]
+        public void NextSwitchId_GoesUpAndWrapsAround_SkippingWhatIsNotCarried()
+        {
+            var (weapon, inventory) = LoadedWith("Ammo_Rifle", 5);
+            inventory.Backpack[0] = ItemState.Create(new EId(2), "Ammo_Rifle_Ultra", 10);
+            inventory.Backpack[1] = ItemState.Create(new EId(3), "Ammo_Pistol_Advanced", 10);
+            Assert.AreEqual("Ammo_Rifle_Ultra", AmmoSystem.NextSwitchId(weapon, inventory));
+
+            weapon.AmmoId = "Ammo_Rifle_Ultra";
+            Assert.IsNull(AmmoSystem.NextSwitchId(weapon, inventory), "Nothing else of this caliber");
+
+            inventory.Backpack[2] = ItemState.Create(new EId(4), "Ammo_Rifle", 10);
+            Assert.AreEqual("Ammo_Rifle", AmmoSystem.NextSwitchId(weapon, inventory));
+        }
+
+        [Test]
+        public void TrySwitch_EmptiesTheMagazine_AndTheReloadLoadsTheActiveRound()
+        {
+            var (weapon, inventory) = LoadedWith("Ammo_Rifle", 12);
+            inventory.Backpack[0] = ItemState.Create(new EId(2), "Ammo_Rifle_Advanced", 40);
+
+            Assert.IsTrue(AmmoSystem.TrySwitch(weapon, inventory, () => new EId(99)));
+            Assert.AreEqual("Ammo_Rifle_Advanced", weapon.AmmoId);
+            Assert.AreEqual(0, weapon.AmmoInMagazine);
+            Assert.AreEqual(12, AmmoSystem.CountReserve(inventory, "Ammo_Rifle"));
+            Assert.AreEqual(40, AmmoSystem.CountReserve(inventory, "Ammo_Rifle_Advanced"));
+
+            AmmoSystem.CompleteReload(weapon, inventory);
+            Assert.AreEqual("Ammo_Rifle_Advanced", weapon.AmmoId);
+            Assert.AreEqual(30, weapon.AmmoInMagazine);
+            Assert.AreEqual(12, AmmoSystem.CountReserve(inventory, "Ammo_Rifle"));
+            Assert.AreEqual(10, AmmoSystem.CountReserve(inventory, "Ammo_Rifle_Advanced"));
+        }
+
+        [Test]
+        public void TrySwitch_WithoutRoomForTheOldRounds_IsRefused()
+        {
+            var (weapon, inventory) = LoadedWith("Ammo_Rifle", 12);
+            for (int i = 0; i < InventoryState.BackpackSize; i++)
+                inventory.Backpack[i] = ItemState.Create(new EId(10 + i), "Ammo_Rifle_Advanced", 60);
+
+            Assert.IsFalse(AmmoSystem.TrySwitch(weapon, inventory, () => new EId(99)));
+            Assert.AreEqual("Ammo_Rifle", weapon.AmmoId);
+            Assert.AreEqual(12, weapon.AmmoInMagazine);
+        }
+
+        [Test]
+        public void EmptyMagazine_FallsBackToTheLowestTierCarried()
+        {
+            var (weapon, inventory) = LoadedWith("Ammo_Rifle", 0);
+            inventory.Backpack[0] = ItemState.Create(new EId(2), "Ammo_Rifle_Ultra", 40);
+            inventory.Backpack[1] = ItemState.Create(new EId(3), "Ammo_Rifle_Advanced", 40);
+
+            Assert.IsTrue(AmmoSystem.CanReload(weapon, inventory));
+            AmmoSystem.CompleteReload(weapon, inventory);
+
+            Assert.AreEqual("Ammo_Rifle_Advanced", weapon.AmmoId);
+            Assert.AreEqual(30, weapon.AmmoInMagazine);
+        }
+
+        [Test]
+        public void PartialMagazine_IsNotSwappedByAPlainReload()
+        {
+            var (weapon, inventory) = LoadedWith("Ammo_Rifle", 5);
+            inventory.Backpack[0] = ItemState.Create(new EId(2), "Ammo_Rifle_Ultra", 40);
+
+            Assert.IsFalse(AmmoSystem.CanReload(weapon, inventory));
+        }
     }
 }

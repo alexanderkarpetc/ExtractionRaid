@@ -131,8 +131,8 @@ namespace Tests.EditMode
             Assert.AreEqual(0.4f, weapon.Stats.FireInterval);
             Assert.AreEqual(12,   weapon.Stats.MagazineSize);
             Assert.AreEqual(35f,  weapon.Stats.ConeHalfAngle);
-            Assert.AreEqual("Ammo_Rifle", weapon.AmmoType,
-                "Ballistic payload → Ammo_Rifle regardless of delivery");
+            Assert.AreEqual("Ammo_Pistol", weapon.AmmoType,
+                "Ballistic payload + SingleAction delivery → pistol caliber");
             Assert.AreEqual(12, weapon.AmmoInMagazine);
             Assert.IsEmpty(_events.WeaponAssemblyFailures);
         }

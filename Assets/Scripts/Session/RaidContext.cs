@@ -315,7 +315,7 @@ namespace Session
         public float ChargeTimeMultiplierFor(FiringPattern pattern) => pattern switch
         {
             FiringPattern.Auto    => AutoChargeMult,
-            FiringPattern.Scatter => ScatterChargeMult,
+            FiringPattern.Scatter or FiringPattern.LeverAction => ScatterChargeMult,
             _                     => SingleActionChargeMult,
         };
     }

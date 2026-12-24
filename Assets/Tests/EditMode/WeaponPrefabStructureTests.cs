@@ -150,6 +150,7 @@ namespace Tests.EditMode
         [TestCase("SingleAction")]
         [TestCase("Auto")]
         [TestCase("Scatter")]
+        [TestCase("LeverAction")]
         public void DeliveryAsset_HasBarrelPrefabWired(string assetName)
         {
             var path = $"{DeliveryAssetsFolder}/{assetName}.asset";
@@ -178,6 +179,7 @@ namespace Tests.EditMode
         [TestCase("SingleAction")]
         [TestCase("Auto")]
         [TestCase("Scatter")]
+        [TestCase("LeverAction")]
         public void DeliveryAsset_BarrelPrefabHasMuzzlePoint(string assetName)
         {
             var path = $"{DeliveryAssetsFolder}/{assetName}.asset";

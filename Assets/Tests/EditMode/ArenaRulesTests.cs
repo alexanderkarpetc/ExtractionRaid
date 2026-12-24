@@ -183,7 +183,7 @@ namespace Tests.EditMode
         {
             var weapon = new WeaponConfiguration(
                 new PayloadCoreInstance("LaserCharge", RarityTier.Epic),
-                new DeliveryCoreInstance("Scatter", RarityTier.Rare), null, 7);
+                new DeliveryCoreInstance("Scatter", RarityTier.Rare), null, 7) { AmmoId = "Ammo_EnergyShotgun_Ultra" };
             var source = ItemState.CreateWeapon(new EId(123), "Weapon", weapon);
 
             using var stream = new MemoryStream();
@@ -199,6 +199,7 @@ namespace Tests.EditMode
             Assert.AreEqual(RarityTier.Epic, copy.WeaponConfiguration.Payload.Rarity);
             Assert.AreEqual("Scatter", copy.WeaponConfiguration.Delivery.DefinitionId);
             Assert.AreEqual(7, copy.WeaponConfiguration.AmmoInMagazine);
+            Assert.AreEqual("Ammo_EnergyShotgun_Ultra", copy.WeaponConfiguration.AmmoId);
             Assert.IsNull(reader.ReadItem());
             Assert.AreEqual(stream.Length, stream.Position);
         }

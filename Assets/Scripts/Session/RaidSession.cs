@@ -420,6 +420,51 @@ namespace Session
             }
 
             SpawnArmorLineup();
+            SpawnAmmoBoxes();
+            SpawnWeaponBox("WeaponBox_Ballistic", "Ballistic Guns", "BallisticRound", new UnityEngine.Vector3(-24f, 0f, -9f));
+            SpawnWeaponBox("WeaponBox_Energy", "Energy Guns", "LaserCharge", new UnityEngine.Vector3(-24f, 0f, -6f));
+        }
+
+        static readonly string[] RangeDeliveries = { "SingleAction", "Auto", "Scatter", "LeverAction" };
+
+        // Two ready mid-tier guns of each kind, at the end of the ammo row of the same payload.
+        void SpawnWeaponBox(string typeId, string displayName, string payload, UnityEngine.Vector3 pos)
+        {
+            var config = new ContainerTypeConfig(typeId, displayName, minDrops: 0, maxDrops: 0, randomPool: null);
+            ContainerConstants.RegisterOrOverride(config); // the label and the loot title read it
+            LootSystem.CreateContainer(RaidState, in config, pos, _eventBuffer);
+
+            var backpack = RaidState.Lootables[RaidState.Lootables.Count - 1].Inventory.Backpack;
+            for (int i = 0; i < RangeDeliveries.Length * 2; i++)
+                backpack[i] = PlayerSpawnSystem.MakeRangeWeapon(RaidState.AllocateEId(), payload,
+                    RangeDeliveries[i / 2], _coreDefinitions);
+        }
+
+        // One box per caliber with a few stacks of each of its tiers, 10 m in front of the armor
+        // line-up: ballistic calibers in the row nearer the camera, energy ones behind.
+        void SpawnAmmoBoxes()
+        {
+            const int stacksPerTier = 5;
+            var payloads = new[] { "Ammo_EnergyCell", "Ammo_Rifle" };
+
+            for (int row = 0; row < payloads.Length; row++)
+            for (int column = 0; column < RangeDeliveries.Length; column++)
+            {
+                var caliber = AmmoCatalog.CaliberOf(payloads[row], RangeDeliveries[column]);
+                var drops = new LootDrop[AmmoCatalog.TierCount];
+                for (int tier = 0; tier < drops.Length; tier++)
+                {
+                    var round = ItemDefinition.Get(AmmoCatalog.RoundId(caliber, tier));
+                    int count = round.MaxStackSize * stacksPerTier;
+                    drops[tier] = new LootDrop(round.Id, count, count);
+                }
+
+                var config = new ContainerTypeConfig($"AmmoBox_{caliber}", ItemDefinition.Get(caliber).DisplayName,
+                    minDrops: 0, maxDrops: 0, randomPool: null, guaranteedDrops: drops);
+                ContainerConstants.RegisterOrOverride(config); // the label and the loot title read it
+                var pos = new UnityEngine.Vector3(-40f + column * 4f, 0f, -6f - row * 3f);
+                LootSystem.CreateContainer(RaidState, in config, pos, _eventBuffer);
+            }
         }
 
         // Every helmet + body armor set on killable dummies, left of the range (x -42…-22) and

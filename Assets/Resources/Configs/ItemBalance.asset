@@ -588,3 +588,118 @@ MonoBehaviour:
     DropWeight: 0.03
     MinDropCount: 1
     MaxDropCount: 1
+  - DefinitionId: LeverAction
+    Price: 65
+    DropWeight: 15
+    MinDropCount: 1
+    MaxDropCount: 1
+  - DefinitionId: Ammo_Pistol
+    Price: 6
+    DropWeight: 80
+    MinDropCount: 10
+    MaxDropCount: 30
+  - DefinitionId: Ammo_Pistol_Advanced
+    Price: 18
+    DropWeight: 20
+    MinDropCount: 5
+    MaxDropCount: 15
+  - DefinitionId: Ammo_Pistol_Ultra
+    Price: 90
+    DropWeight: 4
+    MinDropCount: 3
+    MaxDropCount: 10
+  - DefinitionId: Ammo_Rifle_Advanced
+    Price: 24
+    DropWeight: 20
+    MinDropCount: 5
+    MaxDropCount: 15
+  - DefinitionId: Ammo_Rifle_Ultra
+    Price: 120
+    DropWeight: 4
+    MinDropCount: 3
+    MaxDropCount: 10
+  - DefinitionId: Ammo_Shotgun
+    Price: 12
+    DropWeight: 60
+    MinDropCount: 5
+    MaxDropCount: 15
+  - DefinitionId: Ammo_Shotgun_Advanced
+    Price: 36
+    DropWeight: 15
+    MinDropCount: 2
+    MaxDropCount: 7
+  - DefinitionId: Ammo_Shotgun_Ultra
+    Price: 180
+    DropWeight: 3
+    MinDropCount: 1
+    MaxDropCount: 5
+  - DefinitionId: Ammo_Lever
+    Price: 25
+    DropWeight: 30
+    MinDropCount: 3
+    MaxDropCount: 10
+  - DefinitionId: Ammo_Lever_Advanced
+    Price: 75
+    DropWeight: 7.5
+    MinDropCount: 1
+    MaxDropCount: 5
+  - DefinitionId: Ammo_Lever_Ultra
+    Price: 375
+    DropWeight: 1.5
+    MinDropCount: 1
+    MaxDropCount: 3
+  - DefinitionId: Ammo_EnergyPistol
+    Price: 12
+    DropWeight: 60
+    MinDropCount: 5
+    MaxDropCount: 15
+  - DefinitionId: Ammo_EnergyPistol_Advanced
+    Price: 36
+    DropWeight: 15
+    MinDropCount: 2
+    MaxDropCount: 7
+  - DefinitionId: Ammo_EnergyPistol_Ultra
+    Price: 180
+    DropWeight: 3
+    MinDropCount: 1
+    MaxDropCount: 5
+  - DefinitionId: Ammo_EnergyCell_Advanced
+    Price: 48
+    DropWeight: 15.5
+    MinDropCount: 2
+    MaxDropCount: 7
+  - DefinitionId: Ammo_EnergyCell_Ultra
+    Price: 240
+    DropWeight: 3.1000001
+    MinDropCount: 1
+    MaxDropCount: 5
+  - DefinitionId: Ammo_EnergyShotgun
+    Price: 20
+    DropWeight: 40
+    MinDropCount: 3
+    MaxDropCount: 10
+  - DefinitionId: Ammo_EnergyShotgun_Advanced
+    Price: 60
+    DropWeight: 10
+    MinDropCount: 1
+    MaxDropCount: 5
+  - DefinitionId: Ammo_EnergyShotgun_Ultra
+    Price: 300
+    DropWeight: 2
+    MinDropCount: 1
+    MaxDropCount: 3
+  - DefinitionId: Ammo_EnergyLever
+    Price: 40
+    DropWeight: 20
+    MinDropCount: 2
+    MaxDropCount: 6
+  - DefinitionId: Ammo_EnergyLever_Advanced
+    Price: 120
+    DropWeight: 5
+    MinDropCount: 1
+    MaxDropCount: 3
+  - DefinitionId: Ammo_EnergyLever_Ultra
+    Price: 600
+    DropWeight: 1
+    MinDropCount: 1
+    MaxDropCount: 2

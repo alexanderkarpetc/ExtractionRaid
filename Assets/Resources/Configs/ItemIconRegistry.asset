@@ -22,9 +22,9 @@ MonoBehaviour:
   - DefinitionId: Medkit
     Icon: {fileID: 905027190, guid: 7feed2e0c43e2d249bb50d81e7a5ae72, type: 3}
   - DefinitionId: Ammo_Rifle
-    Icon: {fileID: 781255544, guid: 7feed2e0c43e2d249bb50d81e7a5ae72, type: 3}
+    Icon: {fileID: 21300000, guid: af7e8f3a5f296b344881099538982053, type: 3}
   - DefinitionId: Ammo_EnergyCell
-    Icon: {fileID: 464498188, guid: 7feed2e0c43e2d249bb50d81e7a5ae72, type: 3}
+    Icon: {fileID: 21300000, guid: df677b0ec923a004fb90ad4d04eef2d5, type: 3}
   - DefinitionId: Grenade
     Icon: {fileID: 538110778, guid: 7feed2e0c43e2d249bb50d81e7a5ae72, type: 3}
   - DefinitionId: Bandage
@@ -245,3 +245,49 @@ MonoBehaviour:
     Icon: {fileID: 21300000, guid: a7091c328c4522c4db7c3d6332ac1e0f, type: 3}
   - DefinitionId: Armor_Hellcat
     Icon: {fileID: 21300000, guid: 5e66bc14acb88d7489f911028ab4d8bd, type: 3}
+  - DefinitionId: Ammo_EnergyCell_Advanced
+    Icon: {fileID: 21300000, guid: 67c619ba074d23a48ad6fa291dc27949, type: 3}
+  - DefinitionId: Ammo_EnergyCell_Ultra
+    Icon: {fileID: 21300000, guid: 2800ae457ad6bf547bedec2638a936b8, type: 3}
+  - DefinitionId: Ammo_EnergyLever
+    Icon: {fileID: 21300000, guid: efa46b36e52f08c44bbe92e660ada17a, type: 3}
+  - DefinitionId: Ammo_EnergyLever_Advanced
+    Icon: {fileID: 21300000, guid: 1ac27b60dd0794e4c83c1b2a3f69f9de, type: 3}
+  - DefinitionId: Ammo_EnergyLever_Ultra
+    Icon: {fileID: 21300000, guid: 82bc0976ec13351499b64fd7c22c37b9, type: 3}
+  - DefinitionId: Ammo_EnergyPistol
+    Icon: {fileID: 21300000, guid: ae84b14ecd09f5a4ea9507d77202cbf0, type: 3}
+  - DefinitionId: Ammo_EnergyPistol_Advanced
+    Icon: {fileID: 21300000, guid: 8b2ee3bea6d4d7a4388713623464e4ce, type: 3}
+  - DefinitionId: Ammo_EnergyPistol_Ultra
+    Icon: {fileID: 21300000, guid: 5b93c57883051904285c592e88b8756b, type: 3}
+  - DefinitionId: Ammo_EnergyShotgun
+    Icon: {fileID: 21300000, guid: 875e26c58fed4ac49bc3e15f741a64da, type: 3}
+  - DefinitionId: Ammo_EnergyShotgun_Advanced
+    Icon: {fileID: 21300000, guid: bc1f43f8f1bc7cf44a2aa0f9f7f64dc0, type: 3}
+  - DefinitionId: Ammo_EnergyShotgun_Ultra
+    Icon: {fileID: 21300000, guid: 583e13a3684919d4c8f90462afd73954, type: 3}
+  - DefinitionId: Ammo_Lever
+    Icon: {fileID: 21300000, guid: 5dd7eee6ecd023941995b59ef892fe4e, type: 3}
+  - DefinitionId: Ammo_Lever_Advanced
+    Icon: {fileID: 21300000, guid: 7a1d73b9bd42e524690d158b629795b8, type: 3}
+  - DefinitionId: Ammo_Lever_Ultra
+    Icon: {fileID: 21300000, guid: 2004df01ced81be45b62263e85dc03d9, type: 3}
+  - DefinitionId: Ammo_Pistol
+    Icon: {fileID: 21300000, guid: 0ae20acf4c105f24a8dbee07ffd3c835, type: 3}
+  - DefinitionId: Ammo_Pistol_Advanced
+    Icon: {fileID: 21300000, guid: 96bca1dbbe2f4a64f8310e64f6823e6d, type: 3}
+  - DefinitionId: Ammo_Pistol_Ultra
+    Icon: {fileID: 21300000, guid: 4a093606bc7d16a4cbed19af090da9b0, type: 3}
+  - DefinitionId: Ammo_Rifle_Advanced
+    Icon: {fileID: 21300000, guid: aba15fff8fb703c48af868bd6a324536, type: 3}
+  - DefinitionId: Ammo_Rifle_Ultra
+    Icon: {fileID: 21300000, guid: 5ee60c1e091456b4daf3bfb13deccc69, type: 3}
+  - DefinitionId: Ammo_Shotgun
+    Icon: {fileID: 21300000, guid: 740c9b8cf39699746a3059e9682fdacb, type: 3}
+  - DefinitionId: Ammo_Shotgun_Advanced
+    Icon: {fileID: 21300000, guid: 5622efb9dca36d640826a2d387468170, type: 3}
+  - DefinitionId: Ammo_Shotgun_Ultra
+    Icon: {fileID: 21300000, guid: 4034cbfe3a3181d42adb936de4484bfe, type: 3}
+  - DefinitionId: LeverAction
+    Icon: {fileID: 21300000, guid: d7cfe12606bb1b34b93375f2321bf2ee, type: 3}

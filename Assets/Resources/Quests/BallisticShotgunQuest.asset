@@ -15,7 +15,7 @@ MonoBehaviour:
   Id: ballistic_shotgun
   DisplayName: Close-Range Persuasion
   Description: "Now that the Builder's lit up, let's see if you can swing it. Slap
-    a ballistic round into a scatter barrel and bring me a proper shotgun —
+    a ballistic round into a scatter barrel and bring me a proper shotgun \u2014
     the kind that turns doorways into final destinations. Close range, loud, dirty.
     My favourite kind of weapon."
   RequiredLevel: 0
@@ -29,9 +29,9 @@ MonoBehaviour:
     Count: 2
   - ItemId: Smart_Targeting_Unit
     Count: 2
-  - ItemId: Ammo_Rifle
-    Count: 60
-  UnlockNote:
+  - ItemId: Ammo_Shotgun
+    Count: 30
+  UnlockNote: 
   references:
     version: 2
     RefIds:

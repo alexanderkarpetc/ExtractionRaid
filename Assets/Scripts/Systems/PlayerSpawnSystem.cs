@@ -106,13 +106,13 @@ namespace Systems
             inventory.WeaponSlots[0] = ItemState.CreateWeapon(state.AllocateEId(), "Weapon", config);
 
             // Remaining rounds as spare (total stays at totalRounds).
-            string ammoId = payloadDef?.AmmoType ?? "Ammo_Rifle";
+            string ammoId = AmmoCatalog.CaliberOf(payloadDef?.AmmoType ?? "Ammo_Rifle", "SingleAction");
             inventory.Backpack[0] = ItemState.Create(state.AllocateEId(), ammoId, totalRounds - magSize);
             inventory.Backpack[1] = ItemState.Create(state.AllocateEId(), "Bandage");
             inventory.Backpack[2] = ItemState.Create(state.AllocateEId(), "Medkit");
         }
 
-        // CHEAT loadout — all 6 weapon variants (2 payloads × 3 deliveries) + armor +
+        // CHEAT loadout — all 8 weapon variants (2 payloads × 4 deliveries) + armor +
         // consumables, for testing weapon/combat permutations on the shooting ranges.
         // NOT used in real play (see GiveBaselineFloor).
         static void GiveTestRangeLoadout(RaidState state, InventoryState inventory)
@@ -122,9 +122,11 @@ namespace Systems
                 ("BallisticRound", "Auto",         30),
                 ("BallisticRound", "SingleAction", 12),
                 ("BallisticRound", "Scatter",      5),
+                ("BallisticRound", "LeverAction",  8),
                 ("LaserCharge",    "Auto",         30),
                 ("LaserCharge",    "SingleAction", 12),
                 ("LaserCharge",    "Scatter",      5),
+                ("LaserCharge",    "LeverAction",  8),
             };
 
             inventory.WeaponSlots[0] = MakeWeapon(state, combos[0]);
@@ -135,9 +137,40 @@ namespace Systems
             inventory.HelmetSlot = ItemState.Create(state.AllocateEId(), "Helmet_Steel");
             inventory.BodyArmorSlot = ItemState.Create(state.AllocateEId(), "Armor_Flak");
 
-            inventory.Backpack[5] = ItemState.Create(state.AllocateEId(), "Grenade");
-            inventory.Backpack[6] = ItemState.Create(state.AllocateEId(), "Medkit");
-            inventory.Backpack[7] = ItemState.Create(state.AllocateEId(), "Bandage");
+            inventory.Backpack[6] = ItemState.Create(state.AllocateEId(), "Grenade");
+            inventory.Backpack[7] = ItemState.Create(state.AllocateEId(), "Medkit");
+            inventory.Backpack[8] = ItemState.Create(state.AllocateEId(), "Bandage");
+
+            // Every kind of round for the two equipped guns, to compare them on the armor line-up.
+            for (int tier = 0; tier < AmmoCatalog.TierCount; tier++)
+            {
+                InventorySystem.AddToBackpack(inventory, AmmoCatalog.RoundId("Ammo_Rifle", tier), 60, state.AllocateEId);
+                InventorySystem.AddToBackpack(inventory, AmmoCatalog.RoundId("Ammo_Pistol", tier), 60, state.AllocateEId);
+            }
+        }
+
+        /// <summary>
+        /// A mid-tier gun for the range's weapon boxes: Rare cores, plain muzzle, grip and sight,
+        /// a full magazine of standard rounds. Magazine slot is left free.
+        /// </summary>
+        public static ItemState MakeRangeWeapon(EId id, string payload, string delivery,
+            ICoreDefinitionRegistry registry)
+        {
+            var config = new WeaponConfiguration(
+                new PayloadCoreInstance(payload, RarityTier.Rare),
+                new DeliveryCoreInstance(delivery, RarityTier.Rare),
+                exotic: null, ammoInMagazine: 0)
+            {
+                Attachments = new[]
+                {
+                    new AttachmentInstance(AttachmentSlot.Muzzle, delivery == "Scatter" ? "ScatterChoke" : "MuzzleBrake"),
+                    new AttachmentInstance(AttachmentSlot.Grip, "VerticalGrip"),
+                    new AttachmentInstance(AttachmentSlot.Optic, "RedDot"),
+                },
+            };
+            if (WeaponAssemblySystem.TryAssemble(config, registry, out var assembled, out _))
+                config.AmmoInMagazine = assembled.Stats.MagazineSize;
+            return ItemState.CreateWeapon(id, "Weapon", config);
         }
 
         static ItemState MakeWeapon(RaidState state, (string payload, string delivery, int magSize) combo)

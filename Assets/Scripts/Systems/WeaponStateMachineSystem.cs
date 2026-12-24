@@ -26,15 +26,14 @@ namespace Systems
             var phaseDuration = elapsed - weapon.PhaseStartTime;
             weapon.ShotTimeCarry = 0f;
 
+            if (context.Input != null && context.Input.SwitchAmmoPressed
+                && (weapon.Phase == WeaponPhase.Ready || weapon.Phase == WeaponPhase.Cooldown))
+                AmmoSystem.TrySwitch(weapon, App.Instance.Player.Inventory, state.AllocateEId);
+
             switch (weapon.Phase)
             {
                 case WeaponPhase.Ready:
-                    if (context.Input != null && context.Input.ReloadPressed
-                        && AmmoSystem.CanReload(weapon, App.Instance.Player.Inventory))
-                    {
-                        StartReload(weapon, state.ElapsedTime, in context);
-                    }
-                    else
+                    if (!TryStartReload(weapon, state.ElapsedTime, in context))
                     {
                         ProcessSwapIntent(player, weapon, state, in context);
                     }
@@ -87,13 +86,8 @@ namespace Systems
                         weapon.PhaseStartTime = elapsed;
                     }
 
-                    if (weapon.Phase == WeaponPhase.Ready && context.Input != null
-                        && context.Input.ReloadPressed
-                        && AmmoSystem.CanReload(weapon, App.Instance.Player.Inventory))
-                    {
-                        StartReload(weapon, state.ElapsedTime, in context);
-                    }
-                    else
+                    if (weapon.Phase != WeaponPhase.Ready
+                        || !TryStartReload(weapon, state.ElapsedTime, in context))
                     {
                         ProcessSwapIntent(player, weapon, state, in context);
                     }
@@ -139,6 +133,14 @@ namespace Systems
 
         static float ReloadDuration(WeaponEntityState weapon, in RaidContext context) =>
             weapon.Stats.ReloadTime * context.PlayerProgressionConfig.ReloadTimeMultiplier;
+
+        static bool TryStartReload(WeaponEntityState weapon, float elapsed, in RaidContext context)
+        {
+            if (context.Input == null || !context.Input.ReloadPressed
+                || !AmmoSystem.CanReload(weapon, App.Instance.Player.Inventory)) return false;
+            StartReload(weapon, elapsed, in context);
+            return true;
+        }
 
         internal static void StartReload(WeaponEntityState weapon, float elapsed, in RaidContext context)
         {

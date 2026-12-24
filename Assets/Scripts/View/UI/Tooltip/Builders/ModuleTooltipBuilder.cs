@@ -35,9 +35,7 @@ namespace View.UI.Tooltip.Builders
                 ? new[] { new TooltipSection("Stats", rows) }
                 : System.Array.Empty<TooltipSection>();
 
-            string subtitle = string.IsNullOrEmpty(def.AmmoType)
-                ? "Payload"
-                : $"Payload · {def.AmmoType}";
+            const string subtitle = "Payload"; // the ammo depends on the delivery too
 
             return new TooltipModel(
                 def.DisplayName,

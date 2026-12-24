@@ -136,7 +136,7 @@ namespace View.UI.Notes
                 {
                     "Aim with the mouse, fire with {LMB}, hold {RMB} to steady your aim. Reload with {R} and throw a grenade with {G}.",
                     "Armour soaks hits but degrades as it takes damage. Unarmoured spots take full damage.",
-                    "Ammo matters: <b>AP</b> rounds punch through armour, <b>HP</b> rounds cause heavy bleeding but are useless against armour. Standard sits in between.",
+                    "Every gun takes its own ammo, in three grades. <b>Advanced</b> rounds punch through heavier armour but hurt bare flesh a little less. <b>Ultra</b> rounds are better at everything, headshots included, and priced to match. {B} makes the next kind you carry active: the magazine empties into your backpack, so reload before you shoot.",
                 },
                 Callout = CalloutKind.Warn,
                 CalloutText = "Reloading mid-fight takes time. Top up between fights, not during them.",
@@ -145,6 +145,7 @@ namespace View.UI.Notes
                     new ControlHint("LMB", "Fire"),
                     new ControlHint("RMB", "Aim"),
                     new ControlHint("R", "Reload"),
+                    new ControlHint("B", "Switch ammo"),
                     new ControlHint("G", "Grenade"),
                 },
             },

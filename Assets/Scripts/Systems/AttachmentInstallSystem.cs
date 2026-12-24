@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using Adapters;
+using Constants;
 using State;
 
 namespace Systems
@@ -196,7 +197,8 @@ namespace Systems
             config.Attachments = next;
             if (!WeaponAssemblySystem.TryAssemble(config, registry, out var after, out _)) return true;
 
-            string ammoId = after.PayloadDefinition.AmmoType;
+            string ammoId = AmmoCatalog.RoundOrStandard(
+                AmmoCatalog.CaliberOf(after.PayloadDefinition.AmmoType, config.Delivery.DefinitionId), config.AmmoId);
             var ammo = string.IsNullOrEmpty(ammoId) ? null : ItemDefinition.Get(ammoId);
             // Authored counts can exceed the capacity; those extra rounds were never loaded.
             int loaded = Math.Min(config.AmmoInMagazine, before.Stats.MagazineSize);

@@ -1,3 +1,4 @@
+using Adapters;
 using ApplicationCore;
 using Systems;
 using NUnit.Framework;
@@ -136,6 +137,32 @@ namespace Tests.EditMode
             // No armor equipped → player has no ArmorMap entry.
             Assert.IsFalse(state.ArmorMap.ContainsKey(state.PlayerEntity.Id),
                 "Baseline floor has no armor, so no ArmorMap entry");
+        }
+
+        [Test]
+        public void MakeRangeWeapon_HasAFullMagazine_AndThreeModsThatFit()
+        {
+            var registry = new DatabaseCoreDefinitionRegistry(
+                Resources.Load<CoreDefinitionDatabase>("WeaponBuilder/CoreDefinitionDatabase"));
+
+            foreach (var payload in new[] { "BallisticRound", "LaserCharge" })
+            foreach (var delivery in new[] { "SingleAction", "Auto", "Scatter", "LeverAction" })
+            {
+                var item = PlayerSpawnSystem.MakeRangeWeapon(new EId(1), payload, delivery, registry);
+                var config = item.WeaponConfiguration;
+
+                Assert.IsTrue(WeaponAssemblySystem.TryAssemble(config, registry, out var gun, out var reason), reason);
+                Assert.Greater(config.AmmoInMagazine, 0);
+                Assert.AreEqual(gun.Stats.MagazineSize, config.AmmoInMagazine);
+                Assert.AreEqual(3, config.Attachments.Length);
+                foreach (var mod in config.Attachments)
+                {
+                    Assert.IsTrue(registry.TryGetAttachment(mod.DefinitionId, out var def), mod.DefinitionId);
+                    Assert.AreEqual(def.Slot, mod.Slot);
+                    Assert.IsTrue(AttachmentInstallSystem.CanInstall(item, def, registry),
+                        $"{mod.DefinitionId} on {payload}/{delivery}");
+                }
+            }
         }
     }
 }

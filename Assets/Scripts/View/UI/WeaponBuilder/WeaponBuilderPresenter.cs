@@ -242,7 +242,7 @@ namespace View.UI.WeaponBuilder
             // the first reload finds 0 EnergyCells in inventory and the weapon is dead.
             // 2× MagazineSize is enough for one full reload + a partial. Silent if
             // there's no inventory room — Build itself does not fail.
-            GrantAmmoReserve(payloadDef.AmmoType, stats.MagazineSize * 2);
+            GrantAmmoReserve(Constants.AmmoCatalog.CaliberOf(payloadDef.AmmoType, State.SelectedDelivery.DefinitionId), stats.MagazineSize * 2);
             _inventory.Version++;
 
             if (ApplicationCore.App.IsInitialized)

@@ -25,6 +25,7 @@ namespace Systems
             "SingleAction" => "One heavy shot, high commitment.",
             "Auto"         => "Sustained automatic fire.",
             "Scatter"      => "Close-range cone burst (multi-pellet).",
+            "LeverAction"  => "Slow, precise shot that hits hard and pierces armor.",
             _              => string.Empty,
         };
     }

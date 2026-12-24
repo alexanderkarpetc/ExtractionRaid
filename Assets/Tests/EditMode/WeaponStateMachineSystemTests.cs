@@ -506,6 +506,31 @@ namespace Tests.EditMode
         }
 
         [Test]
+        public void Tick_SwitchAmmoPressed_EmptiesTheMag_AndWaitsForAReload()
+        {
+            var (state, weapon) = Setup(phase: WeaponPhase.Ready, reloadTime: 1f, ammoInMag: 30);
+            var inventory = App.Instance.Player.Inventory;
+            inventory.Backpack[5] = ItemState.Create(state.AllocateEId(), "Ammo_Rifle_Ultra", 60);
+            int standard = AmmoSystem.CountReserve(inventory, "Ammo_Rifle");
+
+            var context = TestContextFactory.Create(new FakeInputAdapter { SwitchAmmoPressed = true });
+            WeaponStateMachineSystem.Tick(state, in context);
+            Assert.AreEqual(WeaponPhase.Ready, weapon.Phase);
+            Assert.AreEqual("Ammo_Rifle_Ultra", weapon.AmmoId);
+            Assert.AreEqual(0, weapon.AmmoInMagazine);
+            Assert.AreEqual(standard + 30, AmmoSystem.CountReserve(inventory, "Ammo_Rifle"));
+
+            context = TestContextFactory.Create(new FakeInputAdapter { ReloadPressed = true });
+            WeaponStateMachineSystem.Tick(state, in context);
+            Assert.AreEqual(WeaponPhase.Reloading, weapon.Phase);
+
+            state.ElapsedTime += 1.5f;
+            WeaponStateMachineSystem.Tick(state, in context);
+            Assert.AreEqual(30, weapon.AmmoInMagazine);
+            Assert.AreEqual(30, AmmoSystem.CountReserve(inventory, "Ammo_Rifle_Ultra"));
+        }
+
+        [Test]
         public void Tick_ReadyWithReloadPressed_FullMag_StaysReady()
         {
             var (state, weapon) = Setup(phase: WeaponPhase.Ready, ammoInMag: 30); // full

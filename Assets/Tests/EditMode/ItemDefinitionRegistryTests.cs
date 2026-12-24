@@ -25,7 +25,7 @@ namespace Tests.EditMode
         }
 
         [TestCase("Ammo_Rifle",      ExpectedResult = true)]  // brass: punches through armor
-        [TestCase("Ammo_EnergyCell", ExpectedResult = false)] // laser: damage comes from the weapon
+        [TestCase("Ammo_EnergyCell", ExpectedResult = true)]  // laser: less, the weapon itself adds more
         public bool Ammo_HasPenetration(string id)
         {
             var def = ItemDefinition.Get(id);

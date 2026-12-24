@@ -21,5 +21,23 @@ MonoBehaviour:
   - ItemDefId: Helmet_HardHat
     WeaponPreset: {fileID: 0}
     Quantity: 1
+  - ItemDefId: Ammo_Pistol
+    WeaponPreset: {fileID: 0}
+    Quantity: 60
+  - ItemDefId: Ammo_Shotgun
+    WeaponPreset: {fileID: 0}
+    Quantity: 30
+  - ItemDefId: Ammo_Lever
+    WeaponPreset: {fileID: 0}
+    Quantity: 20
+  - ItemDefId: Ammo_EnergyPistol
+    WeaponPreset: {fileID: 0}
+    Quantity: 30
+  - ItemDefId: Ammo_EnergyShotgun
+    WeaponPreset: {fileID: 0}
+    Quantity: 20
+  - ItemDefId: Ammo_EnergyLever
+    WeaponPreset: {fileID: 0}
+    Quantity: 12
   SellRatio: 0.5
   DefaultSellPrice: 1

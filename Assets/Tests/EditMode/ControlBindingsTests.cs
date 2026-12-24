@@ -26,13 +26,13 @@ namespace Tests.EditMode
         [Test]
         public void ConflictRequiresConfirmationAndSwapsCurrentKeys()
         {
-            Assert.IsNull(ControlBindings.TryAssign(_keys, "W", "B", false));
+            Assert.IsNull(ControlBindings.TryAssign(_keys, "W", "T", false));
             Assert.IsNotNull(ControlBindings.TryAssign(_keys, "W", "R", false));
-            Assert.AreEqual("B", _keys["W"]);
+            Assert.AreEqual("T", _keys["W"]);
             Assert.IsFalse(_keys.ContainsKey("R"));
             Assert.IsNull(ControlBindings.TryAssign(_keys, "W", "R", true));
             Assert.AreEqual("R", _keys["W"]);
-            Assert.AreEqual("B", _keys["R"]);
+            Assert.AreEqual("T", _keys["R"]);
         }
 
         [TestCase("Tab", "Escape")]

@@ -156,6 +156,18 @@ namespace Tests.EditMode
         }
 
         [Test]
+        public void Remove_BigMagazine_ReturnsTheKindOfRoundThatWasLoaded()
+        {
+            var (w, reg) = MagazineFixture(loaded: 30);
+            w.WeaponConfiguration.AmmoId = "Ammo_Rifle_Ultra";
+
+            Assert.IsTrue(AttachmentInstallSystem.Remove(w, reg, _inv, Alloc, AttachmentSlot.Magazine, out var err), err);
+
+            Assert.AreEqual(10, Count("Ammo_Rifle_Ultra"));
+            Assert.AreEqual(0, Count("Ammo_Rifle"));
+        }
+
+        [Test]
         public void SwapThenRemove_OnlyChangesEmitEvenWhenReturningRounds()
         {
             var (w, reg) = MagazineFixture(loaded: 30);

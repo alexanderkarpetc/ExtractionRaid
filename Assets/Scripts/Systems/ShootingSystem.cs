@@ -101,7 +101,7 @@ namespace Systems
             }
 
             // Dispatch by Delivery Core's FiringPattern.
-            // Single / Auto / Scatter — parametric siblings: shared HandleParametricFire,
+            // Single / Auto / Scatter / LeverAction — parametric siblings: shared HandleParametricFire,
             // differ only in Stats (FireInterval, ProjectilesPerShot, SpreadAngle).
             // Rotary / Swarm — dedicated behaviours with their own state machine phases,
             // arriving in Tier 3.
@@ -114,6 +114,7 @@ namespace Systems
                 case FiringPattern.Single:
                 case FiringPattern.Auto:
                 case FiringPattern.Scatter:
+                case FiringPattern.LeverAction:
                     // Falls through to parametric fire logic below.
                     break;
                 case FiringPattern.Rotary:
@@ -130,7 +131,8 @@ namespace Systems
             // Cooldown would auto-fire on the next Ready frame. This check enforces
             // "one click = one shot" for pistol / shotgun while keeping full-auto (Auto)
             // and laser-charge (releaseFire path) paths untouched.
-            bool semiAuto = pattern == FiringPattern.Single || pattern == FiringPattern.Scatter;
+            bool semiAuto = pattern == FiringPattern.Single || pattern == FiringPattern.Scatter
+                || pattern == FiringPattern.LeverAction;
             if (semiAuto && !releaseFire && !input.AttackJustPressed)
                 return;
 
@@ -213,22 +215,20 @@ namespace Systems
 
             // Compose combat stats: WeaponBase + Ammo. WeaponMod / CharTree sources
             // are architecturally documented (battle-design §1) but out of V0.1 scope.
-            float ammoPen = 0f, ammoDmg = 0f, ammoArmorDmg = 0f, ammoBleedChance = 0f;
-            if (!string.IsNullOrEmpty(weapon.AmmoType))
+            float ammoPen = 0f, ammoDmgMult = 1f, ammoHeadshot = 0f, ammoArmorDmg = 0f, ammoBleedChance = 0f;
+            var ammoDef = AmmoSystem.LoadedRound(weapon);
+            if (ammoDef != null)
             {
-                var ammoDef = ItemDefinition.Get(weapon.AmmoType);
-                if (ammoDef != null)
-                {
-                    ammoPen = ammoDef.Penetration;
-                    ammoDmg = ammoDef.DamageModifier;
-                    ammoArmorDmg = ammoDef.ArmorDamage;
-                    ammoBleedChance = ammoDef.BleedChance;
-                }
+                ammoPen = ammoDef.Penetration;
+                ammoDmgMult = ammoDef.DamageMultiplier;
+                ammoHeadshot = ammoDef.HeadshotBonus;
+                ammoArmorDmg = ammoDef.ArmorDamage;
+                ammoBleedChance = ammoDef.BleedChance;
             }
             // Preserve hard-cap invariants even though only WeaponBase + Ammo currently contribute.
             float totalPen = Mathf.Min(ArmorConstants.PenetrationCap,
                 weapon.Stats.BasePenetration + ammoPen);
-            float totalDamage = Mathf.Max(0f, weapon.Stats.Damage + ammoDmg); // floor at 0 — AP penalty can't make damage negative
+            float totalDamage = weapon.Stats.Damage * ammoDmgMult;
             float totalArmorDmg = Mathf.Min(ArmorConstants.ArmorDamageCap,
                 weapon.Stats.BaseArmorDamage + ammoArmorDmg);
             float totalBleedChance = weapon.Stats.BaseBleedChance + ammoBleedChance;
@@ -281,7 +281,7 @@ namespace Systems
                     weapon.Stats.ProjectileSpeed * cfg.ProjectileSpeedMultiplier,
                     state.ElapsedTime, lifetime,
                     totalDamage * cfg.DamageMultiplier,
-                    weapon.Stats.HeadshotDamageMultiplier,
+                    weapon.Stats.HeadshotDamageMultiplier + ammoHeadshot,
                     targetedEntityId,
                     penetration: totalPen,
                     armorDamage: totalArmorDmg,
@@ -448,21 +448,19 @@ namespace Systems
             var dir = toAim.normalized;
 
             // Compose stats (mirrors initial fire flow — chargeRatio from cached burst value).
-            float ammoPen = 0f, ammoDmg = 0f, ammoArmorDmg = 0f, ammoBleedChance = 0f;
-            if (!string.IsNullOrEmpty(weapon.AmmoType))
+            float ammoPen = 0f, ammoDmgMult = 1f, ammoHeadshot = 0f, ammoArmorDmg = 0f, ammoBleedChance = 0f;
+            var ammoDef = AmmoSystem.LoadedRound(weapon);
+            if (ammoDef != null)
             {
-                var ammoDef = ItemDefinition.Get(weapon.AmmoType);
-                if (ammoDef != null)
-                {
-                    ammoPen = ammoDef.Penetration;
-                    ammoDmg = ammoDef.DamageModifier;
-                    ammoArmorDmg = ammoDef.ArmorDamage;
-                    ammoBleedChance = ammoDef.BleedChance;
-                }
+                ammoPen = ammoDef.Penetration;
+                ammoDmgMult = ammoDef.DamageMultiplier;
+                ammoHeadshot = ammoDef.HeadshotBonus;
+                ammoArmorDmg = ammoDef.ArmorDamage;
+                ammoBleedChance = ammoDef.BleedChance;
             }
             float totalPen = Mathf.Min(ArmorConstants.PenetrationCap,
                 weapon.Stats.BasePenetration + ammoPen);
-            float totalDamage = Mathf.Max(0f, weapon.Stats.Damage + ammoDmg);
+            float totalDamage = weapon.Stats.Damage * ammoDmgMult;
             float totalArmorDmg = Mathf.Min(ArmorConstants.ArmorDamageCap,
                 weapon.Stats.BaseArmorDamage + ammoArmorDmg);
             float totalBleedChance = weapon.Stats.BaseBleedChance + ammoBleedChance;
@@ -487,7 +485,7 @@ namespace Systems
                     weapon.Stats.ProjectileSpeed * cfg.ProjectileSpeedMultiplier,
                     state.ElapsedTime, weapon.Stats.ProjectileLifetime,
                     totalDamage * cfg.DamageMultiplier,
-                    weapon.Stats.HeadshotDamageMultiplier,
+                    weapon.Stats.HeadshotDamageMultiplier + ammoHeadshot,
                     targetedEntityId: default,
                     penetration: totalPen,
                     armorDamage: totalArmorDmg,

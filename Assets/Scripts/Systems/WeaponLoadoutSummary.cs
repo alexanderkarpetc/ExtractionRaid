@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using Adapters;
+using Constants;
 using State;
 
 namespace Systems
@@ -54,12 +55,13 @@ namespace Systems
             var cfg = weapon.WeaponConfiguration;
             int loaded = loadedRounds;
 
-            // Ammo type is a property of the payload core.
+            // The rounds in the magazine; an untouched weapon holds its caliber's standard ones.
             if (registry != null
                 && registry.TryGetPayload(cfg.Payload.DefinitionId, out var payload) && payload != null
                 && !string.IsNullOrEmpty(payload.AmmoType))
             {
-                var ammoType = payload.AmmoType;
+                var ammoType = AmmoCatalog.RoundOrStandard(
+                    AmmoCatalog.CaliberOf(payload.AmmoType, cfg.Delivery.DefinitionId), cfg.AmmoId);
                 var ammoDef = ItemDefinition.Get(ammoType);
                 ammoName = ammoDef != null ? ammoDef.DisplayName : ammoType;
                 if (playerInventory != null)

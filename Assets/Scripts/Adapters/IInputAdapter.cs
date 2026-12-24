@@ -30,6 +30,8 @@ namespace Adapters
         /// <summary>Generic "interact with world object" — used by Workbench, doors, NPCs (Tier 1: Key.E).</summary>
         bool InteractPressed { get; }
         bool ReloadPressed { get; }
+        /// <summary>Load the next kind of round the player carries for this weapon.</summary>
+        bool SwitchAmmoPressed { get; }
         bool DodgePressed { get; }
         bool GrenadePressed { get; }
         int QuickSlotPressed { get; }

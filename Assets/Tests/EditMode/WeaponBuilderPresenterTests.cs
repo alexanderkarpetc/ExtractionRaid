@@ -220,7 +220,7 @@ namespace Tests.EditMode
 
             Assert.IsTrue(p.TryBuild(out _));
 
-            int totalAmmo = SumAmmoInBackpack("Ammo_Rifle");
+            int totalAmmo = SumAmmoInBackpack("Ammo_Pistol");
             Assert.AreEqual(24, totalAmmo, "Should grant 2× MagazineSize of matching ammo");
         }
 
@@ -235,9 +235,9 @@ namespace Tests.EditMode
 
             Assert.IsTrue(p.TryBuild(out _));
 
-            int totalAmmo = SumAmmoInBackpack("Ammo_EnergyCell");
+            int totalAmmo = SumAmmoInBackpack("Ammo_EnergyPistol");
             Assert.AreEqual(24, totalAmmo);
-            Assert.AreEqual(0, SumAmmoInBackpack("Ammo_Rifle"),
+            Assert.AreEqual(0, SumAmmoInBackpack("Ammo_Pistol"),
                 "Laser build must not grant rifle ammo");
         }
 
@@ -246,7 +246,7 @@ namespace Tests.EditMode
         {
             PlaceModulesInBackpack("BallisticRound", "SingleAction");
             // Pre-place a partial Ammo_Rifle stack so the grant should top it up.
-            _inventory.Backpack[5] = ItemState.Create(new EId(99), "Ammo_Rifle", 10);
+            _inventory.Backpack[5] = ItemState.Create(new EId(99), "Ammo_Pistol", 10);
 
             var p = MakePresenter();
             p.SelectPayload("BallisticRound");
@@ -257,7 +257,7 @@ namespace Tests.EditMode
             // 10 pre-existing + 24 granted = 34. Ammo_Rifle MaxStackSize is 60, so
             // it all fits in the original stack — no overflow.
             Assert.AreEqual(34, _inventory.Backpack[5].StackCount);
-            Assert.AreEqual(34, SumAmmoInBackpack("Ammo_Rifle"));
+            Assert.AreEqual(34, SumAmmoInBackpack("Ammo_Pistol"));
         }
 
         [Test]
@@ -265,7 +265,7 @@ namespace Tests.EditMode
         {
             PlaceModulesInBackpack("BallisticRound", "SingleAction");
             // Pre-place a near-full stack so overflow forces a second slot.
-            _inventory.Backpack[5] = ItemState.Create(new EId(99), "Ammo_Rifle", 55);
+            _inventory.Backpack[5] = ItemState.Create(new EId(99), "Ammo_Pistol", 55);
 
             var p = MakePresenter();
             p.SelectPayload("BallisticRound");
@@ -275,7 +275,7 @@ namespace Tests.EditMode
 
             // 55 + space = 5 → top-up to 60. Remaining 19 spill into a new slot.
             Assert.AreEqual(60, _inventory.Backpack[5].StackCount);
-            Assert.AreEqual(55 + 24, SumAmmoInBackpack("Ammo_Rifle"));
+            Assert.AreEqual(55 + 24, SumAmmoInBackpack("Ammo_Pistol"));
         }
 
         [Test]

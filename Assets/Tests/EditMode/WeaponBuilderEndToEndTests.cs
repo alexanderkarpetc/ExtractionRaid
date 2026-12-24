@@ -157,7 +157,7 @@ namespace Tests.EditMode
             Assert.AreEqual(previewStats.ReloadTime,   runtime.Stats.ReloadTime);
 
             // Initial runtime fields
-            Assert.AreEqual("Ammo_Rifle",     runtime.AmmoType, "AmmoType from payload definition");
+            Assert.AreEqual("Ammo_Pistol",    runtime.AmmoType, "Caliber from payload + delivery");
             Assert.AreEqual(12,               runtime.AmmoInMagazine, "Magazine starts full");
             Assert.AreEqual(WeaponPhase.Ready, runtime.Phase);
             Assert.AreEqual("Module_Payload_Ballistic", runtime.PrefabId, "PrefabId mirrors PayloadDefinition.BasePrefab.name");

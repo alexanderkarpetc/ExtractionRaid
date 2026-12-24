@@ -68,7 +68,7 @@ namespace View.UI
                 "Advanced_Scope" => "Basic_Scope",
                 "Fast_Reload_Mag" => "Extended_Mag",
                 "Short_Barrel" or "AP_Barrel" or "Suppressor" or "Compensator" => "Long_Barrel",
-                "Auto" or "Overclock_Receiver" => "SingleAction",
+                "Auto" or "LeverAction" or "Overclock_Receiver" => "SingleAction",
                 _ => null
             };
             if (module != null) return Resources.Load<Texture2D>("UI/Atomic/" + module);

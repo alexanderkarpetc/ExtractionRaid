@@ -25,9 +25,11 @@ namespace Systems
                 ("BallisticRound", "SingleAction") => "Reliable single-shot sidearm",
                 ("BallisticRound", "Auto")         => "Versatile sustained-fire rifle",
                 ("BallisticRound", "Scatter")      => "Close-range pellet burst",
+                ("BallisticRound", "LeverAction")  => "Slow, hard-hitting long-range rifle",
                 ("LaserCharge",    "SingleAction") => "High-damage charged pistol shot",
                 ("LaserCharge",    "Auto")         => "Charged auto-fire energy rifle",
                 ("LaserCharge",    "Scatter")      => "Charged scatter beam burst",
+                ("LaserCharge",    "LeverAction")  => "Charged long-range energy lance",
                 _                                  => string.Empty,
             };
         }

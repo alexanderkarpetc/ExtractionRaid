@@ -33,7 +33,7 @@ and consumption. Resource medkits preserve their remaining charge on the item in
 
 Loot generation is data-driven by `ItemBalance`/container configuration. Systems create item state;
 views only display and route transfer requests. Corpse loot is produced from the victim's actual
-equipment/inventory. Ammo drops resolve from the weapon payload caliber, preventing unusable ammo.
+equipment/inventory. Ammo drops resolve from the weapon caliber, preventing unusable ammo.
 
 Ctrl-click transfers half a stack (rounded down) to a free slot on the opposite side,
 or splits locally when only the backpack is open. Ctrl-drag selects the destination.

@@ -705,6 +705,7 @@ namespace Editor
             if (!string.IsNullOrEmpty(w.AmmoType))
             {
                 Field("AmmoType", w.AmmoType);
+                Field("AmmoId", w.AmmoId);
                 Field("Magazine", $"{w.AmmoInMagazine} / {w.Stats.MagazineSize}");
                 Field("ReloadTime", w.Stats.ReloadTime);
             }
@@ -843,7 +844,7 @@ namespace Editor
             }
 
             return $"{item.DefinitionId} [{cfg.Payload.DefinitionId}/{cfg.Payload.Rarity}, " +
-                   $"{cfg.Delivery.DefinitionId}/{cfg.Delivery.Rarity}{exotic}, mag={cfg.AmmoInMagazine}{mods}]";
+                   $"{cfg.Delivery.DefinitionId}/{cfg.Delivery.Rarity}{exotic}, mag={cfg.AmmoInMagazine} {cfg.AmmoId}{mods}]";
         }
     }
 }

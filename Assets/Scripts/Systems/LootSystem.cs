@@ -95,7 +95,7 @@ namespace Systems
                     payload:        bot.Weapon.PayloadCore,
                     delivery:       bot.Weapon.DeliveryCore,
                     exotic:         bot.Weapon.HasExotic ? bot.Weapon.ExoticMod : (ExoticModInstance?)null,
-                    ammoInMagazine: bot.Weapon.AmmoInMagazine);
+                    ammoInMagazine: bot.Weapon.AmmoInMagazine) { AmmoId = bot.Weapon.AmmoId };
                 var weaponItemId = state.AllocateEId();
                 inventory.Backpack[backpackSlot++] = ItemState.CreateWeapon(weaponItemId, "Weapon", droppedConfig);
             }
@@ -127,8 +127,7 @@ namespace Systems
         static void ApplyDefaultDrop(RaidState state, InventoryState inventory, ref int backpackSlot,
             BotEntityState bot)
         {
-            // Ammo derived з payload's AmmoType (e.g. BallisticRound → "Ammo_Rifle").
-            var ammoDefId = bot.Weapon?.PayloadDefinition?.AmmoType;
+            var ammoDefId = StandardRoundOf(bot.Weapon);
             if (!string.IsNullOrEmpty(ammoDefId))
                 DropStacks(state, inventory, ref backpackSlot, ammoDefId, 30);
 
@@ -175,12 +174,15 @@ namespace Systems
             }
         }
 
-        // Ammo drop for the gun's OWN caliber — resolved from the payload, never authored,
+        static string StandardRoundOf(WeaponEntityState weapon) => AmmoCatalog.CaliberOf(
+            weapon?.PayloadDefinition?.AmmoType, weapon?.DeliveryDefinition?.Id);
+
+        // Ammo drop for the gun's OWN caliber — resolved from the weapon, never authored,
         // so a bot can only ever drop rounds its weapon could actually fire.
         static void DropCaliberAmmo(RaidState state, InventoryState inventory, ref int backpackSlot,
             BotEntityState bot, in AmmoLootRule rule)
         {
-            var ammoId = bot.Weapon?.PayloadDefinition?.AmmoType;
+            var ammoId = StandardRoundOf(bot.Weapon);
             if (string.IsNullOrEmpty(ammoId) || ItemDefinition.Get(ammoId) == null) return;
 
             int rounds = Random.Range(rule.MinRounds, rule.MaxRounds + 1);

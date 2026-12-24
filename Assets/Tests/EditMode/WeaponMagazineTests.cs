@@ -138,6 +138,18 @@ namespace Tests.EditMode
         }
 
         [Test]
+        public void WriteBack_KeepsTheKindOfRound()
+        {
+            var (state, inventory, item) = Equip(Capacity, 2);
+            state.PlayerEntity.Hotbar[0].AmmoId = "Ammo_Pistol_Ultra";
+
+            WeaponSyncSystem.WriteBackMagazines(state.PlayerEntity, inventory);
+
+            Assert.AreEqual("Ammo_Pistol_Ultra",
+                WeaponSyncSystem.BuildWeaponForItem(item, _registry, _events).AmmoId);
+        }
+
+        [Test]
         public void WriteBack_DoesNotTriggerARebuild()
         {
             var (state, inventory, item) = Equip(Capacity, 4);

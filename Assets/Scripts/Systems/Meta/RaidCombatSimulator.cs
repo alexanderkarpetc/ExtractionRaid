@@ -1,5 +1,6 @@
 using Adapters;
 using Progression;
+using Constants;
 using State;
 using UnityEngine;
 
@@ -148,7 +149,9 @@ namespace Systems.Meta
             }
 
             plan.RoundsNeeded = Mathf.CeilToInt(plan.TotalEnemyHp / plan.BulletDamage * AccuracyCoef);
-            plan.RoundsAvailable = AmmoSystem.CountReserve(inv, plan.AmmoType);
+            // Any round of the caliber will do.
+            for (int tier = 0; tier < AmmoCatalog.TierCount; tier++)
+                plan.RoundsAvailable += AmmoSystem.CountReserve(inv, AmmoCatalog.RoundId(plan.AmmoType, tier));
             plan.Shortfall = Mathf.Max(0, plan.RoundsNeeded - plan.RoundsAvailable);
 
             // Running dry mid-fight scales the risk, but only down to ImprovisedPenalty: an empty
@@ -185,7 +188,9 @@ namespace Systems.Meta
         public static Outcome Resolve(Plan plan, InventoryState inv)
         {
             var outcome = new Outcome { Plan = plan };
-            outcome.RoundsSpent = AmmoSystem.ConsumeAmmo(inv, plan.AmmoType, plan.RoundsNeeded);
+            for (int tier = 0; plan.AmmoType != null && tier < AmmoCatalog.TierCount; tier++)
+                outcome.RoundsSpent += AmmoSystem.ConsumeAmmo(inv, AmmoCatalog.RoundId(plan.AmmoType, tier),
+                    plan.RoundsNeeded - outcome.RoundsSpent);
             outcome.Roll = Random.value;
             outcome.Survived = outcome.Roll < plan.SurviveChance;
             return outcome;
@@ -253,7 +258,8 @@ namespace Systems.Meta
 
                 bestDps = dps;
                 bestStats = s;
-                ammoType = result.PayloadDefinition?.AmmoType;
+                ammoType = AmmoCatalog.CaliberOf(
+                    result.PayloadDefinition?.AmmoType, item.WeaponConfiguration.Delivery.DefinitionId);
                 displayName = WeaponDisplayName.For(item, registry);
             }
             return bestDps > 0f;

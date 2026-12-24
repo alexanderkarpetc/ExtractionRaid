@@ -37,6 +37,9 @@ namespace State
 
         public int AmmoInMagazine;
 
+        /// <summary>Item id of the rounds in the magazine. Empty = the caliber's standard round.</summary>
+        public string AmmoId;
+
         public ExoticModInstance? Exotic
         {
             get => _hasExotic ? _exotic : (ExoticModInstance?)null;
@@ -59,6 +62,7 @@ namespace State
             _exotic        = exotic ?? default;
             AmmoInMagazine = ammoInMagazine;
             Attachments    = null;
+            AmmoId         = null;
         }
     }
 }

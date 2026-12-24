@@ -28,8 +28,8 @@ namespace Tests.EditMode
 
             var stats = WeaponStatComposer.Compose(
                 payload, RarityTier.Common, delivery, RarityTier.Common);
-            var ammo = ItemDefinition.Get(payload.AmmoType);
-            float damage = stats.Damage + (ammo?.DamageModifier ?? 0f);
+            var ammo = ItemDefinition.Get(AmmoCatalog.CaliberOf(payload.AmmoType, delivery.Id));
+            float damage = stats.Damage * (ammo?.DamageMultiplier ?? 1f);
             float penetration = stats.BasePenetration + (ammo?.Penetration ?? 0f);
             float armorDamage = stats.BaseArmorDamage + (ammo?.ArmorDamage ?? 0f);
 
