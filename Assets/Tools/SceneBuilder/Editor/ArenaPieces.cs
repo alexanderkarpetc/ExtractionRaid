@@ -100,7 +100,7 @@ namespace SceneBuilder.Editor
         // Ruined brick wall. Gaps are "kind from to" in metres from the first point: door (framed passage),
         // window (sill and lintel, can be shot through) or breach (collapsed passage with rubble beside it).
         // decay 0 leaves the crest straight, 1 makes it a ruin.
-        static void Wall(float x0, float z0, float x1, float z1, float height, string gaps, float decay = 1f)
+        internal static void Wall(float x0, float z0, float x1, float z1, float height, string gaps, float decay = 1f)
         {
             const float Half = 0.17f;
             BeginWall(x0, z0, x1, z1, out float length);
@@ -398,7 +398,7 @@ namespace SceneBuilder.Editor
             Point(x + front.x * 0.6f, 2.1f, z + front.z * 0.6f, Amber, 3.5f, 5f);
         }
 
-        static void Tyres(float x, float z, int count)
+        internal static void Tyres(float x, float z, int count)
         {
             for (int i = 0; i < count; i++) P("ER_CarTire_Damaged_A", x + 0.05f * (i % 2), z, i * 50f, 0.5f, i * 0.48f);
         }
@@ -438,6 +438,40 @@ namespace SceneBuilder.Editor
                 var support = from + line * ((i + 0.5f) / joints);
                 Box("Pipe Support", support.x, 0f, support.z, 0.5f, 0.32f, 0.5f, stone);
             }
+        }
+
+        // Ground the player walks on.
+        internal static void Floor(float x0, float z0, float x1, float z1, Material material)
+        {
+            const float Tile = 6f;
+            var sketch = new MeshSketch();
+            sketch.Face(new Vector3(x0, 0, z0), Vector3.right * (x1 - x0), Vector3.forward * (z1 - z0), Vector3.up, material,
+                new Vector2(x0, z0) / Tile, new Vector2((x1 - x0) / Tile, 0), new Vector2(0, (z1 - z0) / Tile));
+            sketch.ToObject("Floor", true);
+        }
+
+        // Square bar between two points.
+        internal static void Beam(MeshSketch sketch, Vector3 from, Vector3 to, float thickness, Material material)
+        {
+            var line = to - from;
+            sketch.Box((from + to) / 2f, new Vector3(thickness, thickness, line.magnitude), material, Quaternion.LookRotation(line));
+        }
+
+        // Invisible box, placed by its centre.
+        internal static void Blocker(string name, float x, float y, float z, float width, float height, float depth)
+        {
+            var go = new GameObject(name);
+            go.transform.SetParent(group);
+            go.transform.position = new Vector3(x, y, z);
+            go.AddComponent<BoxCollider>().size = new Vector3(width, height, depth);
+        }
+
+        // Empty object the Boss Test tool finds by name.
+        internal static void Marker(string name, float x, float z)
+        {
+            var go = new GameObject(name);
+            go.transform.SetParent(group);
+            go.transform.position = new Vector3(x, 0f, z);
         }
 
         internal static void Assemble(string name, float x, float z, float yaw, Action<MeshSketch> draw)

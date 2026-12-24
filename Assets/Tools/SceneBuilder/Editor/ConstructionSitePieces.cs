@@ -8,23 +8,6 @@ namespace SceneBuilder.Editor
     // Concrete work and machines the project has no prefabs for. Fronts face +Z at yaw 0.
     internal static partial class ConstructionSiteBuilder
     {
-        // Ground the player walks on.
-        static void Floor(float x0, float z0, float x1, float z1, Material material)
-        {
-            const float Tile = 6f;
-            var sketch = new MeshSketch();
-            sketch.Face(new Vector3(x0, 0, z0), Vector3.right * (x1 - x0), Vector3.forward * (z1 - z0), Vector3.up, material,
-                new Vector2(x0, z0) / Tile, new Vector2((x1 - x0) / Tile, 0), new Vector2(0, (z1 - z0) / Tile));
-            sketch.ToObject("Floor", true);
-        }
-
-        // Square bar between two points.
-        static void Beam(MeshSketch sketch, Vector3 from, Vector3 to, float thickness, Material material)
-        {
-            var line = to - from;
-            sketch.Box((from + to) / 2f, new Vector3(thickness, thickness, line.magnitude), material, Quaternion.LookRotation(line));
-        }
-
         // ---------------------------------------------------------------- concrete work
 
         static void Column(float x, float z, float height) => Assemble("Column", x, z, 0f, s =>
@@ -104,23 +87,6 @@ namespace SceneBuilder.Editor
         // Stops the player but not bullets: the top is at 0.6 m, like the arena canal.
         static void PitBlocker(float x, float z, float width, float depth)
             => Blocker("Pit Blocker", x, -0.3f, z, width, 1.8f, depth);
-
-        // Invisible box, placed by its centre.
-        static void Blocker(string name, float x, float y, float z, float width, float height, float depth)
-        {
-            var go = new GameObject(name);
-            go.transform.SetParent(group);
-            go.transform.position = new Vector3(x, y, z);
-            go.AddComponent<BoxCollider>().size = new Vector3(width, height, depth);
-        }
-
-        // Empty object the Boss Test tool finds by name.
-        static void Marker(string name, float x, float z)
-        {
-            var go = new GameObject(name);
-            go.transform.SetParent(group);
-            go.transform.position = new Vector3(x, 0f, z);
-        }
 
         // Timber posts with red and white boards. No collider, the blocker does the work.
         static void Guard(float x0, float z0, float x1, float z1)
