@@ -48,8 +48,8 @@ Material:
     - _Emission: 0
     - _Metallic: 0
     - _Occlusion: 1
-    - _Saturate: 0.5
-    - _Smoothness: 0
+    - _Saturate: 1
+    - _Smoothness: 0.66
     - _ZoneDitherEnabled: 1
     m_Colors:
     - _Color2: {r: 1, g: 1, b: 1, a: 1}
