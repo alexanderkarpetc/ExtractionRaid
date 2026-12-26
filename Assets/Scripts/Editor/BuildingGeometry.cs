@@ -96,7 +96,7 @@ namespace LevelDesign
                             return $"Стена {i + 1}. Проём упирается в перегородку {j + 1}.";
                 }
             }
-            return null;
+            return BuildingRoof.Validate(p);
         }
 
         public Mesh Build(Material fallback, Mesh buffer = null)

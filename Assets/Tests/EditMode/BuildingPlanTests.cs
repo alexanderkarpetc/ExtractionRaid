@@ -4,6 +4,7 @@ using NUnit.Framework;
 using UnityEditor;
 using UnityEngine;
 using View;
+using Shape = View.BuildingPlan.RoofShape;
 
 namespace Tests.EditMode
 {
@@ -27,12 +28,378 @@ namespace Tests.EditMode
         [TearDown]
         public void TearDown()
         {
+            var trim = p.trimPart ? p.trimPart.sharedMesh : null;
+            var glass = p.glassPart ? p.glassPart.sharedMesh : null;
+            var roof = p.roofPart ? p.roofPart.sharedMesh : null;
             var slab = p.floorPart ? p.floorPart.sharedMesh : p.roofPart ? p.roofPart.sharedMesh : null;
             Undo.FlushUndoRecordObjects();
             Undo.RevertAllDownToGroup(group);
             if (p) Object.DestroyImmediate(p.gameObject);
             if (mesh) Object.DestroyImmediate(mesh);
             if (slab) Object.DestroyImmediate(slab);
+            if (roof) Object.DestroyImmediate(roof);
+            if (trim) Object.DestroyImmediate(trim);
+            if (glass) Object.DestroyImmediate(glass);
+        }
+
+        [Test]
+        public void DoorTrimLeavesPassageClearAndFollowsWallDepth()
+        {
+            p.thickness = .48f;
+            p.walls[0].openings.Add(new BuildingPlan.Opening());
+            BuildingPlanEditor.Bake(p);
+            mesh = p.GetComponent<MeshFilter>().sharedMesh;
+            Assert.IsFalse(p.glassPart);
+            var collider = p.trimPart.GetComponent<MeshCollider>();
+            Assert.AreSame(p.trimPart.sharedMesh,collider.sharedMesh);
+            Assert.Greater(collider.sharedMesh.bounds.size.z,p.thickness);
+            bool Hit(float x,float y) => collider.Raycast(new Ray(new Vector3(x,y,5),Vector3.back),out _,3);
+            Assert.False(Hit(0,.01f));
+            Assert.False(Hit(0,1.8f));
+            Assert.True(Hit(.56f,1));
+            Assert.True(Hit(0,2.12f));
+        }
+
+        [Test]
+        public void DiagonalWindowUsesSinglePaneAndCorrectLocalAxes()
+        {
+            p.freeform = true;
+            p.walls.Clear();
+            var w = Segment(-2,-2,2,2);
+            w.openings.Add(new BuildingPlan.Opening { width=2, height=1.4f, sill=.8f });
+            p.trimStyle.columns=3;
+            p.trimStyle.rows=2;
+            BuildingPlanEditor.Bake(p);
+            mesh = p.GetComponent<MeshFilter>().sharedMesh;
+            var s = new BuildingGeometry.Strip(p,0);
+            var glass = p.glassPart.sharedMesh;
+            Assert.AreEqual(4,glass.vertexCount);
+            Assert.IsNull(p.glassPart.GetComponent<Collider>());
+            foreach (var point in glass.vertices)
+            {
+                Assert.AreEqual(0,Vector3.Dot(point-s.origin,s.normal),.0001f);
+                Assert.IsTrue(point.y > .8f && point.y < 2.2f);
+            }
+            var trim = p.trimPart.GetComponent<MeshCollider>();
+            Assert.True(trim.Raycast(new Ray(Vector3.up*1.5f+s.normal,-s.normal),out _,2));
+            Assert.False(trim.Raycast(new Ray(Vector3.up*1.25f+s.normal,-s.normal),out _,2));
+        }
+
+        [Test]
+        public void TrimKeepsEqualDensityOnBevelsWideFacesAndEndCaps()
+        {
+            p.walls[0].openings.Add(new BuildingPlan.Opening());
+            mesh = new BuildingTrim(p).Profiles();
+            var pos = mesh.vertices;
+            var uv = mesh.uv;
+            // The first rail contains eight quads, then two eight-vertex end caps.
+            for (int i = 0; i < 32; i += 4)
+            {
+                float along = Vector2.Distance(uv[i],uv[i+3])/Vector3.Distance(pos[i],pos[i+3]);
+                float across = Vector2.Distance(uv[i],uv[i+1])/Vector3.Distance(pos[i],pos[i+1]);
+                Assert.AreEqual(along,across,.0001f);
+                if (i == 0) Assert.AreEqual(1/p.trimRepeat,across,.0001f);
+            }
+            for (int i = 32; i < 40; i++)
+            {
+                int j = i == 39 ? 32 : i+1;
+                Assert.AreEqual(Vector3.Distance(pos[i],pos[j])/p.trimRepeat,Vector2.Distance(uv[i],uv[j]),.00001f);
+            }
+        }
+
+        [Test]
+        public void IndependentScalesAndOffsetsStayInBand()
+        {
+            p.trimKeepAspect = false;
+            p.trimRepeat = 2;
+            p.trimScaleU = 3;
+            p.trimScaleV = .5f;
+            p.trimOffsetU = -.25f;
+            p.trimOffsetV = 1;
+            var rect = BuildingTrim.ProfileUV(p,BuildingPlan.Band.Teal,2,.08f);
+            Assert.AreEqual(-.25f,rect.x);
+            Assert.AreEqual(3,rect.width);
+            Assert.AreEqual(.02f,rect.height,.00001f);
+            Assert.AreEqual(4.94f/8,rect.yMax,.00001f);
+            p.trimOffsetV = -1;
+            p.trimScaleV = 20;
+            foreach (BuildingPlan.Band band in System.Enum.GetValues(typeof(BuildingPlan.Band)))
+            {
+                rect = BuildingTrim.ProfileUV(p,band,2,.5f);
+                Assert.AreEqual((7.06f-(int)band%8)/8,rect.yMin,.00001f);
+                Assert.AreEqual((7.94f-(int)band%8)/8,rect.yMax,.00001f);
+                Assert.AreEqual(3,rect.width);
+            }
+        }
+
+        [Test]
+        public void PaletteShowsOneFullRepeatWithinEachOfThe32Bands()
+        {
+            var bands = System.Enum.GetValues(typeof(BuildingPlan.Band));
+            Assert.AreEqual(32,bands.Length);
+            foreach (BuildingPlan.Band band in bands)
+            {
+                var area = BuildingTrim.BandPreview(band);
+                int row = (int)band%8;
+                Assert.AreEqual(0,area.xMin);
+                Assert.AreEqual(1,area.xMax);
+                Assert.Greater(area.yMin,(7-row)/8f);
+                Assert.Less(area.yMax,(8-row)/8f);
+                Assert.AreEqual(.11f,area.height,.00001f);
+            }
+        }
+
+        [Test]
+        public void MixedTrimUsesOneSlotPerSheetAndKeepsGlassSeparate()
+        {
+            p.walls[0].openings.Add(new BuildingPlan.Opening { sill=.8f,height=1 });
+            p.trimStyle.window = BuildingPlan.Band.MetalCopper;
+            p.trimStyle.casing = BuildingPlan.Band.WoodBlue;
+            p.trimStyle.stool = BuildingPlan.Band.Rust;
+            BuildingPlanEditor.Bake(p);
+            mesh = p.GetComponent<MeshFilter>().sharedMesh;
+            var renderer = p.trimPart.GetComponent<MeshRenderer>();
+            var materials = renderer.sharedMaterials;
+            Assert.AreEqual(4,materials.Length);
+            var profiles = p.trimPart.sharedMesh;
+            Assert.AreEqual(4,profiles.subMeshCount);
+            var uv = profiles.uv;
+            var names = new[] { "Metal","PaintedWood","Draft","Damaged" };
+            var rows = new[] { 5,0,7,6 };
+            for (int i = 0; i < names.Length; i++)
+            {
+                Assert.AreEqual("T_OpeningTrim_"+names[i]+"_BaseColor",materials[i].mainTexture.name);
+                var indices = profiles.GetTriangles(i);
+                Assert.IsNotEmpty(indices);
+                foreach (int index in indices)
+                    Assert.That(uv[index].y,Is.InRange((7f-rows[i])/8,(8f-rows[i])/8));
+            }
+            Assert.AreEqual(1,p.glassPart.sharedMesh.subMeshCount);
+            p.trimStyle = new BuildingPlan.TrimStyle();
+            BuildingPlanEditor.Bake(p);
+            Assert.AreEqual(1,renderer.sharedMaterials.Length);
+            Assert.AreEqual(1,p.trimPart.sharedMesh.subMeshCount);
+        }
+
+        [Test]
+        public void RandomTrimPhaseIsStableAndDoesNotAffectGlass()
+        {
+            p.walls[0].openings.Add(new BuildingPlan.Opening { sill=.8f,height=1 });
+            p.trimRandomU = true;
+            var trim = new BuildingTrim(p);
+            mesh = trim.Profiles();
+            var before = mesh.uv;
+            var glass = trim.Glass();
+            try
+            {
+                Assert.AreNotEqual(before[0].x,before[48].x);
+                var pane = glass.uv;
+                new BuildingTrim(p).Profiles(mesh);
+                CollectionAssert.AreEqual(before,mesh.uv);
+                p.trimOffsetV = 1;
+                p.trimOffsetU = .3f;
+                new BuildingTrim(p).Glass(glass);
+                CollectionAssert.AreEqual(pane,glass.uv);
+            }
+            finally { Object.DestroyImmediate(glass); }
+        }
+
+        [Test]
+        public void CustomTrimUsesSelectedBandAndRepeatsAlongU()
+        {
+            var o = new BuildingPlan.Opening { width=2,trimMode=BuildingPlan.TrimMode.Custom };
+            o.custom.front = o.custom.back = o.custom.seal = false;
+            o.custom.door = BuildingPlan.Band.Oxide;
+            p.walls[1].openings.Add(o);
+            p.trimRepeat = .5f;
+            mesh = new BuildingTrim(p).Profiles();
+            var uv = mesh.uv;
+            Assert.IsTrue(System.Array.Exists(uv,v => Mathf.Abs(v.x-4)<.0001f));
+            foreach (var v in uv) Assert.That(v.y,Is.InRange(.126f,.249f));
+            o.trimMode = BuildingPlan.TrimMode.None;
+            Assert.IsNull(new BuildingTrim(p).Profiles());
+        }
+
+        [Test]
+        public void WindowAtFloorLevelCanDisableGlassAndUndoTrimRemoval()
+        {
+            var o = new BuildingPlan.Opening { kind=BuildingPlan.OpeningKind.Window };
+            p.walls[0].openings.Add(o);
+            p.trimStyle.glass = false;
+            p.trimCollisions = false;
+            p.createFloor = p.createRoof = false;
+            BuildingPlanEditor.Bake(p);
+            mesh = p.GetComponent<MeshFilter>().sharedMesh;
+            Assert.IsFalse(p.glassPart);
+            Assert.IsNull(p.trimPart.GetComponent<Collider>());
+            var old = p.trimPart.sharedMesh;
+            Assert.Greater(old.bounds.size.z,p.thickness+.1f);
+            Undo.FlushUndoRecordObjects();
+            Undo.IncrementCurrentGroup();
+            int edit = Undo.GetCurrentGroup();
+            Undo.RecordObject(p,"Hide trim");
+            p.trimEnabled = false;
+            BuildingPlanEditor.Bake(p);
+            var changed = p.GetComponent<MeshFilter>().sharedMesh;
+            Assert.IsFalse(p.trimPart);
+            Undo.FlushUndoRecordObjects();
+            Undo.RevertAllDownToGroup(edit);
+            Assert.AreSame(old,p.trimPart.sharedMesh);
+            Object.DestroyImmediate(changed);
+        }
+
+        static float RoofAreaXZ(Mesh roof)
+        {
+            var vertices = roof.vertices;
+            var indices = roof.triangles;
+            float area = 0;
+            for (int i = 0; i < indices.Length; i+=3)
+            {
+                var a = vertices[indices[i]];
+                var b = vertices[indices[i+1]];
+                var c = vertices[indices[i+2]];
+                var normal = Vector3.Cross(b-a,c-a);
+                Assert.Greater(normal.sqrMagnitude,0);
+                area += Mathf.Max(0,normal.y/2);
+            }
+            return area;
+        }
+
+        [TestCase(Shape.Parapet)]
+        [TestCase(Shape.Shed)]
+        [TestCase(Shape.Gable)]
+        [TestCase(Shape.Hip)]
+        public void RoofShapeLeavesFloorFlatAndUsesIndependentPaintUVs(Shape shape)
+        {
+            p.roofShape = shape;
+            p.roofPitch = 45;
+            p.roofOverhang = .25f;
+            BuildingPlanEditor.Bake(p);
+            mesh = p.GetComponent<MeshFilter>().sharedMesh;
+            var roof = p.roofPart.sharedMesh;
+            Assert.AreNotSame(roof,p.floorPart.sharedMesh);
+            Assert.AreEqual(80,TopArea(p.floorPart.sharedMesh),.001f);
+            Assert.AreEqual(shape == Shape.Parapet ? 10 : 10.5f,roof.bounds.size.x,.001f);
+            float rise = shape == Shape.Parapet ? p.parapetHeight : shape == Shape.Shed ? 8.5f : 4.25f;
+            Assert.AreEqual(rise+p.roofThickness,roof.bounds.max.y,.001f);
+            Assert.AreEqual(p.height,p.roofPart.GetComponent<MeshRenderer>().bounds.min.y,.001f);
+            Assert.IsNull(p.roofPart.GetComponent<Collider>());
+            if (shape != Shape.Parapet) Assert.AreEqual(10.5f*8.5f,RoofAreaXZ(roof),.001f);
+            var atlas = new System.Collections.Generic.List<Vector3>();
+            roof.GetUVs(4,atlas);
+            Assert.AreEqual(roof.vertexCount,atlas.Count);
+            foreach (var v in atlas)
+            {
+                Assert.That(v.x,Is.InRange(0f,1f));
+                Assert.That(v.y,Is.InRange(0f,1f));
+                Assert.AreEqual(-1,v.z);
+            }
+        }
+
+        [Test]
+        public void SwitchingRoofRestoresFlatMeshAndSlotsOnUndo()
+        {
+            var shader = Shader.Find("Hidden/InternalErrorShader");
+            p.roof = new Material(shader);
+            p.roofEdge = new Material(shader);
+            p.roofEnd = new Material(shader);
+            Mesh cover = null, floor = null, walls = null;
+            try
+            {
+                BuildingPlanEditor.Bake(p);
+                mesh = p.GetComponent<MeshFilter>().sharedMesh;
+                var original = p.roofPart.sharedMesh;
+                var renderer = p.roofPart.GetComponent<MeshRenderer>();
+                Undo.FlushUndoRecordObjects();
+                Undo.IncrementCurrentGroup();
+                int edit = Undo.GetCurrentGroup();
+                Undo.RecordObject(p,"Switch roof");
+                p.roofShape = Shape.Gable;
+                BuildingPlanEditor.Bake(p);
+                walls = p.GetComponent<MeshFilter>().sharedMesh;
+                cover = p.roofPart.sharedMesh;
+                floor = p.floorPart.sharedMesh;
+                Assert.AreEqual(3,cover.subMeshCount);
+                CollectionAssert.AreEqual(new[] { p.roof,p.roofEdge,p.roofEnd },renderer.sharedMaterials);
+                Assert.AreEqual(p.height,p.roofPart.transform.localPosition.y);
+                Undo.FlushUndoRecordObjects();
+                Undo.RevertAllDownToGroup(edit);
+                Assert.AreEqual(Shape.Flat,p.roofShape);
+                Assert.AreSame(original,p.floorPart.sharedMesh);
+                Assert.AreSame(original,p.roofPart.sharedMesh);
+                Assert.AreEqual(1,renderer.sharedMaterials.Length);
+                Assert.AreEqual(p.height+BuildingSurfaces.Depth,p.roofPart.transform.localPosition.y);
+            }
+            finally
+            {
+                foreach (var item in new Object[] { p.roof,p.roofEdge,p.roofEnd,cover,floor,walls })
+                    if (item) Object.DestroyImmediate(item);
+            }
+        }
+
+        [Test]
+        public void GableRotatesRidgeAndShedReversesHighSide()
+        {
+            p.createFloor = false;
+            p.roofPitch = 45;
+            p.roofOverhang = 0;
+            p.roofAlongX = true;
+            p.roofShape = Shape.Gable;
+            mesh = new BuildingRoof(p,null).Build();
+            Assert.AreEqual(5+p.roofThickness,mesh.bounds.max.y,.001f);
+            p.roofShape = Shape.Shed;
+            foreach (bool reverse in new[] { false,true })
+            {
+                p.roofReverse = reverse;
+                new BuildingRoof(p,null).Build(mesh);
+                foreach (var point in mesh.vertices)
+                    if (point.y > 10) Assert.AreEqual(reverse ? -5 : 5,point.x,.001f);
+                Assert.AreEqual(10+p.roofThickness,mesh.bounds.max.y,.001f);
+            }
+        }
+
+        [TestCase(Shape.Gable)]
+        [TestCase(Shape.Shed)]
+        [TestCase(Shape.Hip)]
+        public void FreeRoofRespectsReentrantCornerAndCourtyard(Shape shape)
+        {
+            p.freeform = true;
+            p.walls.Clear();
+            p.roofShape = shape;
+            p.roofOverhang = .2f;
+            Segment(0,0,8,0);
+            Segment(8,0,8,4);
+            Segment(8,4,4,4);
+            Segment(4,4,4,7);
+            Segment(4,7,0,7);
+            Segment(0,7,0,0);
+            Segment(1,1,3,1);
+            Segment(3,1,3,3);
+            Segment(3,3,1,3);
+            Segment(1,3,1,1);
+            Assert.IsNull(BuildingGeometry.Validate(p));
+            mesh = new BuildingRoof(p,null).Build();
+            float extra = p.thickness+2*p.roofOverhang;
+            Assert.AreEqual((8+extra)*(7+extra)-12-(2-extra)*(2-extra),RoofAreaXZ(mesh),.002f);
+            p.roofOverhang = 1;
+            Assert.IsNotNull(BuildingGeometry.Validate(p));
+        }
+
+        [Test]
+        public void HipFollowsDiagonalEdgesAndDoesNotSpanOpenLines()
+        {
+            p.freeform = true;
+            p.walls.Clear();
+            p.roofShape = Shape.Hip;
+            p.roofPitch = 45;
+            Segment(0,0,3,0);
+            Segment(3,0,0,4);
+            Assert.IsNull(new BuildingRoof(p,null).Build());
+            Segment(0,4,0,0);
+            mesh = new BuildingRoof(p,null).Build();
+            float radius = 1+p.thickness/2+p.roofOverhang;
+            Assert.AreEqual(radius+p.roofThickness,mesh.bounds.max.y,.001f);
+            Assert.AreEqual(6*radius*radius,RoofAreaXZ(mesh),.001f);
         }
 
         static float TopArea(Mesh slab)

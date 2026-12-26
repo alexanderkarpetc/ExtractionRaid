@@ -172,6 +172,11 @@ Shader "ExtractShaders/EnvironmentPropDither"
             float2 emissionUV : TEXCOORD6;
             #if defined(LIGHTMAP_ON)
             float2 lightmapUV : TEXCOORD7;
+            #elif defined(PROBE_VOLUMES_L1) || defined(PROBE_VOLUMES_L2)
+            half3 vertexSH : TEXCOORD7;
+            #if defined(USE_APV_PROBE_OCCLUSION)
+            float4 probeOcclusion : TEXCOORD8;
+            #endif
             #endif
             #if defined(REQUIRES_VERTEX_SHADOW_COORD_INTERPOLATOR)
             float4 shadowCoord : TEXCOORD4;
@@ -199,6 +204,9 @@ Shader "ExtractShaders/EnvironmentPropDither"
             output.fogFactor = ComputeFogFactor(positionInputs.positionCS.z);
             #if defined(LIGHTMAP_ON)
             OUTPUT_LIGHTMAP_UV(input.lightmapUV, unity_LightmapST, output.lightmapUV);
+            #elif defined(PROBE_VOLUMES_L1) || defined(PROBE_VOLUMES_L2)
+            OUTPUT_SH4(positionInputs.positionWS, output.normalWS,
+                GetWorldSpaceNormalizeViewDir(positionInputs.positionWS), output.vertexSH, output.probeOcclusion);
             #endif
             #if defined(REQUIRES_VERTEX_SHADOW_COORD_INTERPOLATOR)
             output.shadowCoord = GetShadowCoord(positionInputs);
@@ -247,6 +255,10 @@ Shader "ExtractShaders/EnvironmentPropDither"
             #if defined(LIGHTMAP_ON)
             inputData.bakedGI = SAMPLE_GI(input.lightmapUV, half3(0, 0, 0), normalWS);
             inputData.shadowMask = SAMPLE_SHADOWMASK(input.lightmapUV);
+            #elif defined(PROBE_VOLUMES_L1) || defined(PROBE_VOLUMES_L2)
+            inputData.bakedGI = SAMPLE_GI(input.vertexSH, GetAbsolutePositionWS(inputData.positionWS),
+                normalWS, inputData.viewDirectionWS, input.positionCS.xy,
+                input.probeOcclusion, inputData.shadowMask);
             #else
             inputData.bakedGI = SampleSH(normalWS);
             inputData.shadowMask = unity_ProbesOcclusion;
@@ -350,6 +362,8 @@ Shader "ExtractShaders/EnvironmentPropDither"
             #pragma multi_compile_instancing
             #pragma multi_compile_fog
             #pragma multi_compile _ LIGHTMAP_ON
+            #pragma multi_compile _ EVALUATE_SH_MIXED EVALUATE_SH_VERTEX
+            #include_with_pragmas "Packages/com.unity.render-pipelines.universal/ShaderLibrary/ProbeVolumeVariants.hlsl"
             #pragma multi_compile _ DIRLIGHTMAP_COMBINED
             #pragma multi_compile _ LIGHTMAP_SHADOW_MIXING
             #pragma multi_compile _ SHADOWS_SHADOWMASK

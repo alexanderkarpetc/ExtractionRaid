@@ -100,6 +100,7 @@ namespace LevelDesign
                 p.generated.RemoveAt(last);
             }
             UpdateSurfaces(p, buffer != null);
+            UpdateTrim(p,buffer != null);
             EditorUtility.SetDirty(p);
             return mesh;
         }
@@ -222,7 +223,7 @@ namespace LevelDesign
             p.createFloor = Toggle("Создавать пол", p.createFloor);
             if (p.createFloor) p.floor = Surface("Пол", p.floor);
             p.createRoof = Toggle("Создавать крышу", p.createRoof);
-            if (p.createRoof) p.roof = Surface("Крыша", p.roof);
+            if (p.createRoof) RoofSettings(p);
             if (p.freeform && !p.floorPart && !p.roofPart && (p.createFloor || p.createRoof))
                 HelpBox("Замкните контур в режиме «Стены». На готовом плане нажмите «Пересобрать». Перегородки не замыкают контур.", MessageType.Info);
             if (p.roofPart && p.createRoof)
@@ -237,6 +238,7 @@ namespace LevelDesign
                 }
             }
 
+            TrimSettings(p);
             Space();
             if (!p.freeform)
             using (new HorizontalScope())
@@ -249,7 +251,39 @@ namespace LevelDesign
             if (EditorGUI.EndChangeCheck()) Apply(before);
             if (warning != null) HelpBox(warning, MessageType.Warning);
             HelpBox("В Scene выберите стену по точке. Жёлтые маркеры двигают проём и его края. Перетащите материал или текстуру на поле отделки. Пустые поля стены наследуют отделку здания.", MessageType.Info);
-            LabelField($"Коллайдеры  {p.generated.Count + (p.wallMesh ? 1 : 0)}     Материалы  {p.GetComponent<MeshRenderer>().sharedMaterials.Length}");
+            LabelField($"Стены    Коллайдеры  {p.generated.Count + (p.wallMesh ? 1 : 0)}     Материалы  {p.GetComponent<MeshRenderer>().sharedMaterials.Length}");
+        }
+
+        static readonly string[] RoofNames = { "Плоская", "Плоская с парапетом", "Односкатная", "Двускатная", "Вальмовая" };
+
+        void RoofSettings(BuildingPlan p)
+        {
+            using var panel = new VerticalScope(EditorStyles.helpBox);
+            p.roofShape = (BuildingPlan.RoofShape)Popup("Тип крыши", (int)p.roofShape,RoofNames);
+            p.roof = Surface("Кровля",p.roof);
+            if (p.roofShape == BuildingPlan.RoofShape.Flat) return;
+            p.roofThickness = Mathf.Clamp(Metres("Толщина кровли, м",p.roofThickness),.025f,1f);
+            if (p.roofShape == BuildingPlan.RoofShape.Parapet)
+                p.parapetHeight = Mathf.Clamp(Metres("Высота парапета, м",p.parapetHeight),.05f,3f);
+            else
+            {
+                p.roofPitch = Slider("Уклон, °",p.roofPitch,3,65);
+                p.roofOverhang = Mathf.Clamp(Metres("Свес, м",p.roofOverhang),0,3);
+                if (p.roofShape == BuildingPlan.RoofShape.Shed)
+                {
+                    int direction = Popup("Подъём к",(p.roofAlongX ? 2 : 0)+(p.roofReverse ? 1 : 0),
+                        new[] { "+Z", "−Z", "+X", "−X" });
+                    p.roofAlongX = direction >= 2;
+                    p.roofReverse = direction % 2 == 1;
+                }
+                if (p.roofShape == BuildingPlan.RoofShape.Gable)
+                    p.roofAlongX = Popup("Конёк вдоль",p.roofAlongX ? 1 : 0,new[] { "X", "Z" }) == 1;
+                if (p.roofShape != BuildingPlan.RoofShape.Hip)
+                    p.roofEnd = Surface("Фронтоны",p.roofEnd);
+            }
+            p.roofEdge = Surface("Торцы и подшивка",p.roofEdge);
+            if (p.roofPart && p.roofPart.sharedMesh)
+                LabelField($"Высота над стенами   {p.roofPart.sharedMesh.bounds.size.y:0.##} м",EditorStyles.miniLabel);
         }
 
         void PaintPart(MeshFilter part, string label)
@@ -285,7 +319,7 @@ namespace LevelDesign
                 using var panel = new VerticalScope(EditorStyles.helpBox);
                 using (new HorizontalScope())
                 {
-                    LabelField($"{i+1}   {(o.sill > 0 ? "Окно" : "Дверь")}", EditorStyles.boldLabel);
+                    LabelField($"{i+1}   {(o.IsWindow ? "Окно" : "Дверь")}", EditorStyles.boldLabel);
                     if (GUILayout.Button("Удалить", GUILayout.Width(75)))
                     {
                         w.openings.RemoveAt(i);
@@ -297,6 +331,7 @@ namespace LevelDesign
                 o.width = Metres("Ширина", o.width);
                 o.height = Metres("Высота", o.height);
                 o.sill = Metres("От пола", o.sill);
+                OpeningSettings(p,o);
             }
             if ((p.freeform || index >= 4) && GUILayout.Button(p.freeform ? "Удалить стену" : "Удалить перегородку"))
             {
@@ -317,7 +352,7 @@ namespace LevelDesign
 
         void Insert(bool window)
         {
-            var o = new BuildingPlan.Opening();
+            var o = new BuildingPlan.Opening { kind = window ? BuildingPlan.OpeningKind.Window : BuildingPlan.OpeningKind.Door };
             if (window) { o.sill = .9f; o.height = 1.3f; o.width = 1.5f; }
             Plan.walls[index].openings.Add(o);
             FindSpace(v => o.center = v, new BuildingGeometry.Strip(Plan, index).half);

@@ -9,20 +9,22 @@ namespace LevelDesign
     {
         static void UpdateSurfaces(BuildingPlan p, bool continuingDrag)
         {
-            // Both parts use the same local slab. Only the floor participates in physics.
-            // The first drag event allocates a new mesh, preserving the original for Undo.
-            var part = p.floorPart ? p.floorPart : p.roofPart;
-            var buffer = continuingDrag && part && part.transform.parent == p.transform
+            bool shaped = p.createRoof && p.roofShape != BuildingPlan.RoofShape.Flat;
+            Mesh Buffer(MeshFilter part) => continuingDrag && part && part.transform.parent == p.transform
                 ? part.sharedMesh : null;
-            var slab = p.createFloor || p.createRoof ? BuildingSurfaces.Build(p,buffer) : null;
+            var buffer = Buffer(p.floorPart ? p.floorPart : p.roofPart);
+            var slab = p.createFloor || (p.createRoof && !shaped) ? BuildingSurfaces.Build(p,buffer) : null;
+            var builder = shaped ? new BuildingRoof(p,DefaultSurface) : null;
+            var roofBuffer = Buffer(p.roofPart);
+            var cover = shaped ? builder.Build(roofBuffer == slab ? null : roofBuffer) : slab;
             var floor = UpdatePart(p, p.floorPart, p.createFloor ? slab : null, p.floor, true);
-            var roof = UpdatePart(p, p.roofPart, p.createRoof ? slab : null, p.roof, false);
+            var roof = UpdatePart(p, p.roofPart, p.createRoof ? cover : null, p.roof, false,builder);
             Undo.RecordObject(p,Change);
             p.floorPart = floor;
             p.roofPart = roof;
         }
 
-        static MeshFilter UpdatePart(BuildingPlan p, MeshFilter part, Mesh mesh, Material finish, bool floor)
+        static MeshFilter UpdatePart(BuildingPlan p, MeshFilter part, Mesh mesh, Material finish, bool floor, BuildingRoof builder = null)
         {
             if (part && part.transform.parent != p.transform) part = null;
             if (!mesh)
@@ -43,10 +45,11 @@ namespace LevelDesign
             if (!renderer) renderer = Undo.AddComponent<MeshRenderer>(part.gameObject);
             var tr = part.transform;
             Undo.RecordObjects(new Object[] { tr, part, renderer }, Change);
-            tr.SetLocalPositionAndRotation(Vector3.up * (floor ? .005f : p.height + BuildingSurfaces.Depth), Quaternion.identity);
+            float elevation = floor ? .005f : p.height + (builder == null ? BuildingSurfaces.Depth : 0);
+            tr.SetLocalPositionAndRotation(Vector3.up * elevation, Quaternion.identity);
             tr.localScale = Vector3.one;
             part.sharedMesh = mesh;
-            renderer.sharedMaterial = finish ? finish : DefaultSurface;
+            renderer.sharedMaterials = builder?.Materials ?? new[] { finish ? finish : DefaultSurface };
             if (floor)
             {
                 var collider = part.GetComponent<MeshCollider>();
@@ -66,7 +69,7 @@ namespace LevelDesign
         public const float Depth = .1f;
         const float Epsilon = .00001f;
 
-        static List<List<Vector2>> Contours(BuildingPlan p)
+        internal static List<List<Vector2>> Contours(BuildingPlan p)
         {
             var loops = new List<List<Vector2>>();
             if (!p.freeform)
@@ -147,7 +150,7 @@ namespace LevelDesign
             return outlines;
         }
 
-        static float SignedArea(List<Vector2> ring)
+        internal static float SignedArea(List<Vector2> ring)
         {
             float sum = 0;
             for (int i = 0; i < ring.Count; i++)
@@ -159,7 +162,7 @@ namespace LevelDesign
             return sum/2;
         }
 
-        static bool Contains(List<Vector2> ring, Vector2 point)
+        internal static bool Contains(List<Vector2> ring, Vector2 point)
         {
             bool inside = false;
             for (int i = 0; i < ring.Count; i++)
@@ -180,16 +183,12 @@ namespace LevelDesign
             var uv = new List<Vector2>();
             var atlas = new BuildingPaintAtlas();
             var triangles = new List<int>();
-            var levels = new SortedSet<float>();
-            var edges = new List<(Vector2 a,Vector2 b)>();
             var down = Vector3.down*Depth;
             foreach (var ring in rings)
             for (int i = 0; i < ring.Count; i++)
             {
                 var a = ring[i];
                 var b = ring[(i+1)%ring.Count];
-                levels.Add(a.y);
-                edges.Add((a,b));
                 var x = BuildingGeometry.XZ(a);
                 var y = BuildingGeometry.XZ(b);
                 int n = vertices.Count;
@@ -217,6 +216,31 @@ namespace LevelDesign
             }
 
             int horizontal = uv.Count;
+            Tessellate(rings,Face);
+            var mesh = buffer ? buffer : new Mesh { name = "Building slab" };
+            mesh.Clear();
+            if (vertices.Count > 65535) mesh.indexFormat = UnityEngine.Rendering.IndexFormat.UInt32;
+            mesh.SetVertices(vertices);
+            mesh.SetUVs(0,uv);
+            atlas.Add(uv,horizontal,2);
+            atlas.Add(uv,horizontal+1,2);
+            atlas.Write(mesh,uv);
+            mesh.SetTriangles(triangles,0);
+            mesh.RecalculateNormals();
+            mesh.RecalculateTangents();
+            return mesh;
+        }
+
+        internal static void Tessellate(List<List<Vector2>> rings, System.Action<Vector2,Vector2,Vector2> Face)
+        {
+            var levels = new SortedSet<float>();
+            var edges = new List<(Vector2 a,Vector2 b)>();
+            foreach (var ring in rings)
+            for (int i = 0; i < ring.Count; i++)
+            {
+                levels.Add(ring[i].y);
+                edges.Add((ring[i],ring[(i+1)%ring.Count]));
+            }
             var cuts = new List<(Vector2 bottom, Vector2 top)>();
             float low = levels.Min;
             foreach (float high in levels)
@@ -239,18 +263,6 @@ namespace LevelDesign
                 }
                 low = high;
             }
-            var mesh = buffer ? buffer : new Mesh { name = "Building slab" };
-            mesh.Clear();
-            if (vertices.Count > 65535) mesh.indexFormat = UnityEngine.Rendering.IndexFormat.UInt32;
-            mesh.SetVertices(vertices);
-            mesh.SetUVs(0,uv);
-            atlas.Add(uv,horizontal,2);
-            atlas.Add(uv,horizontal+1,2);
-            atlas.Write(mesh,uv);
-            mesh.SetTriangles(triangles,0);
-            mesh.RecalculateNormals();
-            mesh.RecalculateTangents();
-            return mesh;
         }
     }
 }
