@@ -705,7 +705,8 @@ namespace SceneBuilder.Editor
                 // The first frames after a rebuild miss lighting and new materials, so spend them on discarded shots.
                 AimGameCamera(camera.transform, recipe.Shots[0].Target, recipe.Shots[0].Distance);
                 for (int i = 0; i < 4; i++) RenderPipeline.SubmitRenderRequest(camera, request);
-                foreach (var shot in recipe.Shots)
+                // The overview comes first in the list but is taken last: right after a rebuild its textures are still black.
+                foreach (var shot in recipe.Shots.Skip(1).Append(recipe.Shots[0]))
                 {
                     AimGameCamera(camera.transform, shot.Target, shot.Distance);
                     RenderPipeline.SubmitRenderRequest(camera, request);

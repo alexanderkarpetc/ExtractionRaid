@@ -12,7 +12,7 @@ namespace SceneBuilder.Editor
     // Coordinates below are on the usual 3 m grid; the finished level is scaled up to the proportions of HideoutScene_V3.
     internal static class TrialBunkerBuilder
     {
-        static readonly Vector3 HideoutScale = new Vector3(1.2f, 1.1f, 1.2f);
+        internal static readonly Vector3 HideoutScale = new Vector3(1.2f, 1.1f, 1.2f);
 
         // Middle: H trial hall, Q specimen hall, B control room, r corridors.
         // Ring: a stores, b canteen, c medbay, d dormitory, e lobby, X lift, f armoury, g laboratory, h washroom, i morgue, C cage,
@@ -101,7 +101,7 @@ namespace SceneBuilder.Editor
             },
         };
 
-        static SceneShot Shot(string name, float x, float z, float distance) =>
+        internal static SceneShot Shot(string name, float x, float z, float distance) =>
             new SceneShot(name, x * HideoutScale.x, z * HideoutScale.z, distance);
 
         // Start, two control points, end. Both ends lie on a tunnel mouth.
@@ -121,7 +121,7 @@ namespace SceneBuilder.Editor
             CreateArenaMaterials();
             ember = Lit("Ember", new Color(0.12f, 0.03f, 0.01f), 0f, 0.1f, new Color(1.9f, 0.42f, 0.05f));
             slime = Lit("ToxicSlime", new Color(0.05f, 0.2f, 0.07f), 0f, 0.85f, new Color(0.02f, 0.2f, 0.05f));
-            wet = Lit("WetFloor", new Color(0.06f, 0.08f, 0.09f, 0.6f), 0f, 0.92f, default, true);
+            wet = Lit("WetFloor", new Color(0.06f, 0.08f, 0.09f, 0.6f), 0f, 0.7f, default, true);
 
             Atmosphere(new Vector3(39f * HideoutScale.x, 0, 39f * HideoutScale.z));
             Floors(FloorKey);
@@ -135,7 +135,7 @@ namespace SceneBuilder.Editor
             GalleryWing(); GasWing(); SteamWing(); BurnerWing(); PoolWing();
             FightSetup();
             Litter(room => room == 'j' ? 0.6 : room == 'r' ? 0.25 : 0.12);
-            ScaleToHideout();
+            ScaleToHideout("Trial Bunker");
         }
 
         static Dictionary<char, Material> WallLooks()
@@ -162,10 +162,10 @@ namespace SceneBuilder.Editor
         }
 
         // Everything but lights, camera and volume goes under one root, the way the hideout itself was enlarged.
-        static void ScaleToHideout()
+        internal static void ScaleToHideout(string name)
         {
             var parts = SceneManager.GetActiveScene().GetRootGameObjects().Where(go => go.name != "Atmosphere").ToArray();
-            var root = new GameObject("Trial Bunker").transform;
+            var root = new GameObject(name).transform;
             foreach (var part in parts) part.transform.SetParent(root, true);
             root.localScale = HideoutScale;
             foreach (var light in root.GetComponentsInChildren<Light>()) light.range *= HideoutScale.x;
@@ -278,7 +278,7 @@ namespace SceneBuilder.Editor
             for (int i = 0; i < 4; i++) Quad("Pit Gap", x - 0.63f + i * 0.42f, 0.02f, z, 0.05f, 1.7f, black);
         }
 
-        static void Column(float x, float z)
+        internal static void Column(float x, float z)
         {
             Box("Column", x, 0, z, 0.9f, WallHeight, 0.9f, concrete);
             Box("Column Cap", x, WallHeight, z, 0.94f, 0.03f, 0.94f, black);
@@ -292,13 +292,13 @@ namespace SceneBuilder.Editor
             Blocker("Capsule", x, 1.3f, z, 1.9f, 2.6f, 1.9f);
         }
 
-        static void Rack(float x, float z, float yaw)
+        internal static void Rack(float x, float z, float yaw)
         {
             Server(x, z, yaw);
             Blocker("Server", x, 0.9f, z, 1.1f, 1.8f, 1.1f);
         }
 
-        static void Boiler(float x, float z)
+        internal static void Boiler(float x, float z)
         {
             Cylinder("Boiler Base", x, 0, z, 1.3f, 0.2f, metal);
             Cylinder("Boiler", x, 0.2f, z, 1.6f, 1.9f, darkRust);
@@ -325,7 +325,7 @@ namespace SceneBuilder.Editor
             Blocker("Pool", x, 0.2f, z, width + 0.4f, 0.4f, length + 0.4f);
         }
 
-        static void LightRow(Color color, float intensity, params Vector2[] spots)
+        internal static void LightRow(Color color, float intensity, params Vector2[] spots)
         {
             foreach (var spot in spots) Point(spot.x, 2.4f, spot.y, color, intensity, 7f);
         }
