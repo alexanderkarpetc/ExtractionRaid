@@ -154,37 +154,6 @@ namespace SceneBuilder.Editor
             go.AddComponent<BoxCollider>().size = new Vector3(0.6f, 3f, (to - from).magnitude + 0.4f);
         }
 
-        // Prefab that must stop the player and bullets: gets a box collider when it has none of its own.
-        static GameObject Solid(string name, float x, float z, float yaw, float scale, float y = 0f, Vector3 tilt = default)
-        {
-            var go = P(name, x, z, 0f, scale);
-            if (!go) return null;
-            var parts = new List<Transform> { go.transform };
-            var bounds = BoundsOf(go);
-            if (!go.GetComponentInChildren<Collider>())
-            {
-                var box = new GameObject(name + " Collider");
-                box.transform.SetParent(group);
-                box.transform.position = bounds.center;
-                box.AddComponent<BoxCollider>().size = bounds.size;
-                parts.Add(box.transform);
-            }
-            var turn = Quaternion.Euler(0, yaw, 0) * Quaternion.Euler(tilt);
-            foreach (var part in parts)
-                part.SetPositionAndRotation(bounds.center + turn * (part.position - bounds.center), turn * part.rotation);
-            float drop = y - BoundsOf(go).min.y;
-            foreach (var part in parts) part.position += Vector3.up * drop;
-            return go;
-        }
-
-        static Bounds BoundsOf(GameObject go)
-        {
-            var renderers = go.GetComponentsInChildren<Renderer>().Where(r => r.enabled && !(r is ParticleSystemRenderer)).ToArray();
-            var bounds = renderers[0].bounds;
-            foreach (var renderer in renderers) bounds.Encapsulate(renderer.bounds);
-            return bounds;
-        }
-
         // ---------------------------------------------------------------- road and borders
 
         static void Highway()

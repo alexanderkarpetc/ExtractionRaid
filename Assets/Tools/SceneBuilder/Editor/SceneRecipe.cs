@@ -18,6 +18,7 @@ namespace SceneBuilder.Editor
         {
             UndergroundLabBuilder.Recipe, CatShelterBuilder.Recipe, MilitaryGarageBuilder.Recipe, SchoolBuilder.Recipe,
             ArenaBuilder.Recipe, ConstructionSiteBuilder.Recipe, GasStationBuilder.Recipe,
+            TrialBunkerBuilder.Recipe,
         };
     }
 

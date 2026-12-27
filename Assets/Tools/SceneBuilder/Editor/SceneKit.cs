@@ -132,24 +132,29 @@ namespace SceneBuilder.Editor
             }
         }
 
-        // Walls take the style of the adjacent room that comes first in priority.
-        internal static void Walls(Dictionary<char, Material> styles, string priority, string unwalled = "")
+        // Walls take the style of the adjacent room that comes first in priority. Partitions are walls inside one room.
+        internal static void Walls(Dictionary<char, Material> styles, string priority, string unwalled = "",
+            HashSet<string> partitions = null)
         {
             Group("Walls");
             var joints = new Dictionary<Vector2Int, int>();
+            var ends = new HashSet<Vector2Int>();
 
             void Edge(int r, int c, bool south)
             {
                 char a = Room(r, c), b = south ? Room(r + 1, c) : Room(r, c + 1);
-                if (a == b) return;
-                if (unwalled.IndexOf(a) >= 0 || unwalled.IndexOf(b) >= 0) return;
                 string id = $"{r},{c},{(south ? 'S' : 'E')}";
+                if (a == b && (partitions == null || !partitions.Contains(id))) return;
+                if (unwalled.IndexOf(a) >= 0 || unwalled.IndexOf(b) >= 0) return;
                 float x = south ? (c + 0.5f) * Cell : (c + 1) * Cell;
                 float z = south ? Depth - (r + 1) * Cell : Depth - (r + 0.5f) * Cell;
                 var from = south ? new Vector2Int(c, r + 1) : new Vector2Int(c + 1, r);
                 var to = south ? new Vector2Int(c + 1, r + 1) : new Vector2Int(c + 1, r + 1);
                 foreach (var joint in new[] { from, to })
+                {
+                    if (joints.ContainsKey(joint)) ends.Remove(joint); else ends.Add(joint);
                     joints[joint] = (joints.TryGetValue(joint, out int mask) ? mask : 0) | (south ? 1 : 2);
+                }
                 if (Openings.Contains(id)) return;
 
                 bool door = Doors.Contains(id);
@@ -167,11 +172,11 @@ namespace SceneBuilder.Editor
                 if (c >= 0) Edge(r, c, true);
                 if (r >= 0) Edge(r, c, false);
             }
-            // Corners, junctions and opening ends get a pillar that hides the module seams.
+            // Corners, junctions, free ends and opening ends get a pillar that hides the module seams.
             foreach (var joint in joints)
             {
                 bool opening = Openings.Any(o => TouchesOpening(o, joint.Key));
-                if (joint.Value != 3 && !opening) continue;
+                if (joint.Value != 3 && !opening && !ends.Contains(joint.Key)) continue;
                 if (opening && joint.Value != 3 && InsideOpening(joint.Key)) continue;
                 float x = joint.Key.x * Cell, z = Depth - joint.Key.y * Cell;
                 Box("Pillar", x, 0, z, 0.44f, WallHeight + 0.02f, 0.44f, concrete);
@@ -486,6 +491,37 @@ namespace SceneBuilder.Editor
             var bounds = renderers[0].bounds;
             foreach (var renderer in renderers) bounds.Encapsulate(renderer.bounds);
             go.transform.position = new Vector3(x - bounds.center.x, y - bounds.min.y, z - bounds.center.z);
+        }
+
+        // Prefab that must stop the player and bullets: gets a box collider when it has none of its own.
+        internal static GameObject Solid(string name, float x, float z, float yaw, float scale, float y = 0f, Vector3 tilt = default)
+        {
+            var go = P(name, x, z, 0f, scale);
+            if (!go) return null;
+            var parts = new List<Transform> { go.transform };
+            var bounds = BoundsOf(go);
+            if (!go.GetComponentInChildren<Collider>())
+            {
+                var box = new GameObject(name + " Collider");
+                box.transform.SetParent(group);
+                box.transform.position = bounds.center;
+                box.AddComponent<BoxCollider>().size = bounds.size;
+                parts.Add(box.transform);
+            }
+            var turn = Quaternion.Euler(0, yaw, 0) * Quaternion.Euler(tilt);
+            foreach (var part in parts)
+                part.SetPositionAndRotation(bounds.center + turn * (part.position - bounds.center), turn * part.rotation);
+            float drop = y - BoundsOf(go).min.y;
+            foreach (var part in parts) part.position += Vector3.up * drop;
+            return go;
+        }
+
+        static Bounds BoundsOf(GameObject go)
+        {
+            var renderers = go.GetComponentsInChildren<Renderer>().Where(r => r.enabled && !(r is ParticleSystemRenderer)).ToArray();
+            var bounds = renderers[0].bounds;
+            foreach (var renderer in renderers) bounds.Encapsulate(renderer.bounds);
+            return bounds;
         }
 
         internal static GameObject Spawn(string name)
