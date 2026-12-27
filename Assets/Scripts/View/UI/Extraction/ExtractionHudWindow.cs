@@ -3,15 +3,6 @@ using UnityEngine.UIElements;
 
 namespace View.UI.Extraction
 {
-    /// <summary>
-    /// Single-widget extraction HUD. Three visual modes driven by class swaps:
-    ///   <c>is-progress</c>   — cyan ring fills 0→100% from 12 o'clock, seconds remaining inside.
-    ///   <c>is-interrupted</c> — red ring with "!" marker.
-    ///   <c>is-complete</c>    — green ring at 100% with "✓" + "Returning to hideout…".
-    /// The radial fill is drawn via <see cref="Painter2D"/> in <c>generateVisualContent</c>
-    /// because USS does not (yet) support conic gradients. Caller drives all transitions
-    /// through <see cref="Show"/> / <see cref="Hide"/>; no timer logic lives here.
-    /// </summary>
     [DefaultExecutionOrder(-100)]
     [RequireComponent(typeof(UIDocument))]
     public class ExtractionHudWindow : MonoBehaviour
@@ -19,13 +10,6 @@ namespace View.UI.Extraction
         public enum HudMode { Progress, Interrupted, Complete }
 
         public static ExtractionHudWindow Instance { get; private set; }
-
-        // Ring palette — matches the HTML concept so visuals stay consistent.
-        static readonly Color RingTrack       = new(1f, 1f, 1f, 0.06f);
-        static readonly Color RingProgress    = new(0.53f, 0.90f, 1f, 1f);
-        static readonly Color RingInterrupted = new(1f, 0.36f, 0.42f, 1f);
-        static readonly Color RingComplete    = new(0.42f, 1f, 0.76f, 1f);
-        const float RingThickness = 10f;
 
         UIDocument _doc;
         VisualElement _root;
@@ -66,6 +50,10 @@ namespace View.UI.Extraction
             }
 
             _doc = GetComponent<UIDocument>();
+            panel.scaleMode = PanelScaleMode.ScaleWithScreenSize;
+            panel.referenceResolution = new Vector2Int(1920, 1080);
+            panel.screenMatchMode = PanelScreenMatchMode.MatchWidthOrHeight;
+            panel.match = 0.5f;
             _doc.panelSettings = panel;
             _doc.visualTreeAsset = tree;
 
@@ -96,34 +84,33 @@ namespace View.UI.Extraction
         {
             if (_root == null) return;
 
+            if (!_isVisible || mode != _mode) ApplyMode(mode);
             _mode = mode;
             _progress01 = Mathf.Clamp01(progress01);
-            ApplyMode(mode);
+            _secondsSuffix.style.display = mode == HudMode.Progress ? DisplayStyle.Flex : DisplayStyle.None;
 
             switch (mode)
             {
                 case HudMode.Progress:
                     _seconds.text = Mathf.CeilToInt(remainingSeconds).ToString();
-                    _secondsSuffix.text = "seconds";
-                    _stateLabel.text = "Extracting";
-                    _hint.text = "Hold position — leaving resets the timer.";
+                    _stateLabel.text = "EXTRACTING";
+                    _hint.text = "Stay in the zone to extract.";
                     break;
                 case HudMode.Interrupted:
                     _seconds.text = "!";
-                    _secondsSuffix.text = "interrupted";
-                    _stateLabel.text = "Extraction Failed";
-                    _hint.text = "Step back inside the zone to retry.";
+                    _stateLabel.text = "INTERRUPTED";
+                    _hint.text = "Re-enter the zone to restart.";
                     break;
                 case HudMode.Complete:
                     _progress01 = 1f;
-                    _seconds.text = "✓";
-                    _secondsSuffix.text = "extracted";
-                    _stateLabel.text = "Extraction Complete";
+                    _seconds.text = "";
+                    _stateLabel.text = "EXTRACTED";
                     _hint.text = "Returning to hideout…";
                     break;
             }
 
-            _zoneName.text = string.IsNullOrEmpty(zoneName) ? "" : zoneName;
+            _zoneName.text = zoneName ?? "";
+            _zoneName.style.display = string.IsNullOrWhiteSpace(zoneName) ? DisplayStyle.None : DisplayStyle.Flex;
             _ringCanvas?.MarkDirtyRepaint();
 
             _root.style.display = DisplayStyle.Flex;
@@ -154,47 +141,48 @@ namespace View.UI.Extraction
             });
         }
 
-        // Painter2D ring — drawn from 12 o'clock clockwise, sweeping the configured arc.
-        // Uses the canvas element's resolved rect so it scales with USS sizing.
         void OnGenerateRing(MeshGenerationContext ctx)
         {
             var rect = _ringCanvas.contentRect;
-            if (rect.width <= 0 || rect.height <= 0) return;
-
-            float size = Mathf.Min(rect.width, rect.height);
-            var center = new Vector2(rect.width * 0.5f, rect.height * 0.5f);
-            float radius = size * 0.5f - RingThickness * 0.5f;
+            float radius = Mathf.Min(rect.width, rect.height) * 0.5f - 6f;
+            if (radius <= 0f) return;
 
             var painter = ctx.painter2D;
-            painter.lineWidth = RingThickness;
+            var center = rect.center;
+            var accent = _ringCanvas.resolvedStyle.color;
+            painter.lineWidth = 7f;
             painter.lineCap = LineCap.Butt;
 
-            // Track (background arc — full circle, faint).
-            painter.strokeColor = RingTrack;
-            painter.BeginPath();
-            painter.Arc(center, radius, 0f, 360f);
-            painter.Stroke();
+            // Keep the dial divisions fixed as the leading edge advances.
+            const float step = 15f;
+            const float gap = 3f;
+            float sweep = _mode == HudMode.Interrupted ? 360f : _progress01 * 360f;
+            for (float angle = 0; angle < 360f; angle += step)
+            {
+                float start = angle - 90f + gap * 0.5f;
+                float length = step - gap;
+                float filled = Mathf.Clamp(sweep - angle, 0f, length);
+                if (filled < length)
+                {
+                    painter.strokeColor = new Color(accent.r, accent.g, accent.b, 0.18f);
+                    painter.BeginPath();
+                    painter.Arc(center, radius, start, start + length);
+                    painter.Stroke();
+                }
+                if (filled <= 0f) continue;
+                painter.strokeColor = accent;
+                painter.BeginPath();
+                painter.Arc(center, radius, start, start + filled);
+                painter.Stroke();
+            }
 
-            // Active arc — color & sweep depend on mode.
-            float sweep = _progress01 * 360f;
-            if (_mode == HudMode.Complete) sweep = 360f;
-            if (_mode == HudMode.Interrupted) sweep = Mathf.Max(sweep, 6f); // tiny stub so the red is visible
-            if (sweep <= 0f) return;
-
-            painter.strokeColor = ColorFor(_mode);
+            if (_mode != HudMode.Complete) return;
+            painter.lineCap = LineCap.Round;
             painter.BeginPath();
-            // Painter2D.Arc starts at 0° = +X (3 o'clock) and sweeps CCW with positive angles.
-            // Game-feel expectation is to start at 12 o'clock and grow clockwise — shift the
-            // start by -90° and use negative sweep direction by swapping start/end.
-            painter.Arc(center, radius, -90f, -90f + sweep);
+            painter.MoveTo(center + new Vector2(-19f, 0f));
+            painter.LineTo(center + new Vector2(-6f, 13f));
+            painter.LineTo(center + new Vector2(20f, -14f));
             painter.Stroke();
         }
-
-        static Color ColorFor(HudMode mode) => mode switch
-        {
-            HudMode.Interrupted => RingInterrupted,
-            HudMode.Complete    => RingComplete,
-            _                   => RingProgress,
-        };
     }
 }

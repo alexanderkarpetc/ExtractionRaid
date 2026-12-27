@@ -95050,6 +95050,10 @@ PrefabInstance:
       propertyPath: m_Mesh
       value: 
       objectReference: {fileID: 1769363976}
+    - target: {fileID: 7910676566364225325, guid: 229aa6bc93d3e4d07920d71120acfce1, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 0.609
+      objectReference: {fileID: 0}
     - target: {fileID: 8120103900966008763, guid: 229aa6bc93d3e4d07920d71120acfce1, type: 3}
       propertyPath: m_Mesh
       value: 
@@ -95063,7 +95067,8 @@ PrefabInstance:
       value: 
       objectReference: {fileID: 2102399262}
     m_RemovedComponents: []
-    m_RemovedGameObjects: []
+    m_RemovedGameObjects:
+    - {fileID: 3075244538108064586, guid: 229aa6bc93d3e4d07920d71120acfce1, type: 3}
     m_AddedGameObjects: []
     m_AddedComponents: []
   m_SourcePrefab: {fileID: 100100000, guid: 229aa6bc93d3e4d07920d71120acfce1, type: 3}

@@ -1,6 +1,6 @@
 using Constants;
 using UnityEngine;
-using UnityEngine.SceneManagement;
+using Cysharp.Threading.Tasks;
 using View;
 using View.UI;
 using View.UI.CraftingMockup;
@@ -260,6 +260,11 @@ namespace ApplicationCore
         /// </summary>
         public static void QuitToMainMenu()
         {
+            SceneTransition.Load(MainMenuSceneName, "MAIN MENU", LeaveGame).Forget();
+        }
+
+        static void LeaveGame()
+        {
             Time.timeScale = 1f;
             if (App.IsInitialized) App.Instance.AbandonRaid();
 
@@ -268,8 +273,6 @@ namespace ApplicationCore
             // every child UI host down with it, so nothing leaks into the menu scene.
             if (owner != null)
                 Destroy(owner.gameObject);
-
-            SceneManager.LoadScene(MainMenuSceneName);
         }
 
         void OnApplicationQuit()

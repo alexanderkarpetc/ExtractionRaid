@@ -34,7 +34,6 @@ namespace View.Audio.Ambience
         readonly List<(float Distance, Vector3 Position)> _candidates = new();
         readonly List<Pending> _pending = new();
         readonly List<Voice> _voices = new();
-        readonly Dictionary<string, List<Transform>> _anchorScratch = new();
         readonly HashSet<string> _silenced = new();
 
         AudioClip[] _clips;
@@ -57,7 +56,7 @@ namespace View.Audio.Ambience
 
         public BirdZoneState StateAt(Vector3 position) => _zones.StateAt(position, Time.unscaledTime);
 
-        public void LateTick(RaidSession session)
+        public void LateTick(RaidSession session, IReadOnlyList<Vector3> trees)
         {
             var player = session?.RaidState?.PlayerEntity;
             if (player == null || !_config.Enabled) return;
@@ -68,7 +67,8 @@ namespace View.Audio.Ambience
             if (signature != _sceneSignature)
             {
                 _sceneSignature = signature;
-                CollectTrees();
+                _trees.Clear();
+                foreach (var tree in trees) _trees.Add(tree);
                 _zones.Clear();
                 _pending.Clear();
             }
@@ -165,16 +165,6 @@ namespace View.Audio.Ambience
                 list.AddRange(Resources.LoadAll<AudioClip>(_config.TakeoffFolder));
             if (list.Count == 0) Debug.LogWarning("[BirdReaction] No flock takeoff clips.");
             _clips = list.ToArray();
-        }
-
-        void CollectTrees()
-        {
-            _trees.Clear();
-            AmbientAnchorCollector.Collect(RandomAmbienceConfig.LoadOrDefault(), _anchorScratch);
-            if (_anchorScratch.TryGetValue("Tree", out var trees))
-                foreach (var t in trees)
-                    if (t != null && t.gameObject.activeInHierarchy) _trees.Add(t.position);
-            _anchorScratch.Clear();
         }
 
         static int SceneSignature()

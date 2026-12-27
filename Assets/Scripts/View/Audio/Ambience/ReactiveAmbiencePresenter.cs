@@ -36,7 +36,6 @@ namespace View.Audio.Ambience
         readonly List<Pending> _pendingDebris = new();
         readonly List<Transform> _walk = new();
         readonly List<GameObject> _roots = new();
-        readonly Dictionary<string, List<Transform>> _anchorScratch = new();
 
         AudioClip[] _rustleClips, _snapClips, _debrisClips, _grassClips;
         int _lastRustle = -1, _lastSnap = -1, _lastDebris = -1, _lastGrass = -1;
@@ -55,7 +54,7 @@ namespace View.Audio.Ambience
         public int BushCount => _bushes.Count;
         public int TreeCount => _trees.Count;
 
-        public void LateTick(RaidSession session)
+        public void LateTick(RaidSession session, IReadOnlyList<Vector3> trees)
         {
             var player = session?.RaidState?.PlayerEntity;
             if (player == null) return;
@@ -66,7 +65,7 @@ namespace View.Audio.Ambience
             if (signature != _sceneSignature)
             {
                 _sceneSignature = signature;
-                CollectPoints();
+                CollectPoints(trees);
                 _hasLastPosition = false;
                 _wasInBush = false;
             }
@@ -247,7 +246,7 @@ namespace View.Audio.Ambience
 
         // ---------- scene points ----------
 
-        void CollectPoints()
+        void CollectPoints(IReadOnlyList<Vector3> trees)
         {
             _bushes.Clear();
             for (int s = 0; s < SceneManager.sceneCount; s++)
@@ -273,11 +272,7 @@ namespace View.Audio.Ambience
             }
 
             _trees.Clear();
-            AmbientAnchorCollector.Collect(RandomAmbienceConfig.LoadOrDefault(), _anchorScratch);
-            if (_anchorScratch.TryGetValue("Tree", out var trees))
-                foreach (var t in trees)
-                    if (t != null && t.gameObject.activeInHierarchy) _trees.Add(t.position);
-            _anchorScratch.Clear();
+            foreach (var tree in trees) _trees.Add(tree);
 
             _grass.Collect(_config.GrassPrototypeNameContains);
             _inGrass = _wasInGrass = false;

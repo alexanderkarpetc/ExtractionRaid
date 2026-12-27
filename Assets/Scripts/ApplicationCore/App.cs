@@ -6,7 +6,6 @@ using Session;
 using State;
 using Unity.Profiling;
 using UnityEngine;
-using UnityEngine.SceneManagement;
 using View;
 using View.Audio;
 using View.Audio.Ambience;
@@ -260,20 +259,14 @@ namespace ApplicationCore
             Debug.Log("[App] Entered hideout.");
         }
 
-        public async UniTask DeployToRaid(string sceneName, string levelId)
+        public UniTask DeployToRaid(string sceneName, string levelId) =>
+            SceneTransition.Load(sceneName, "RAID", LeaveLevel, () => StartRaid(levelId),
+                () => _randomAmbiencePresenter.PrepareAnchors());
+
+        void LeaveLevel()
         {
             EndRaid();
             DisposePresenters();
-            await SceneManager.LoadSceneAsync(sceneName);
-
-            var cam = Camera.main;
-            _combatViewportAdapter.SetCamera(cam);
-            if (cam != null)
-            {
-                _inputAdapter.SetCamera(cam);
-            }
-
-            StartRaid(levelId);
         }
 
         /// <summary>
@@ -315,21 +308,13 @@ namespace ApplicationCore
             // EndRaid is a no-op if RaidSession was already cleared (e.g. extraction
             // path nulls it; KIA path leaves the session live so the dead body still
             // ticks while the screen is up).
-            EndRaid();
-            DisposePresenters();
-            await SceneManager.LoadSceneAsync(HideoutSceneName);
-
-            var cam = Camera.main;
-            _combatViewportAdapter.SetCamera(cam);
-            if (cam != null)
+            await SceneTransition.Load(HideoutSceneName, "HIDEOUT", LeaveLevel, () =>
             {
-                _inputAdapter.SetCamera(cam);
-            }
-
-            EnterHideout();
-            LastRaidOutcome = RaidOutcome.None;
-            LastRaidTimedOut = false;
-            _extractedStats = default;
+                EnterHideout();
+                LastRaidOutcome = RaidOutcome.None;
+                LastRaidTimedOut = false;
+                _extractedStats = default;
+            });
         }
 
         void DisposePresenters()
@@ -492,9 +477,11 @@ namespace ApplicationCore
                 _interiorZonePresenter.LateTick(RaidSession);
                 _ambiencePresenter.LateTick(RaidSession);
                 _ambientEmitterPresenter.LateTick(RaidSession);
-                _birdReactionPresenter.LateTick(RaidSession);
+                var trees = RaidSession?.RaidState?.PlayerEntity != null
+                    ? _randomAmbiencePresenter.PrepareAnchors() : System.Array.Empty<Vector3>();
+                _birdReactionPresenter.LateTick(RaidSession, trees);
                 _randomAmbiencePresenter.LateTick(RaidSession);
-                _reactiveAmbiencePresenter.LateTick(RaidSession);
+                _reactiveAmbiencePresenter.LateTick(RaidSession, trees);
                 _acousticsPresenter.LateTick(RaidSession);
             }
             Arena?.FlushEvents();

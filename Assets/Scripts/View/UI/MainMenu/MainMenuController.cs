@@ -2,7 +2,8 @@ using Save;
 using View.UI.PauseMenu;
 using View.Audio;
 using UnityEngine;
-using UnityEngine.SceneManagement;
+using ApplicationCore;
+using Cysharp.Threading.Tasks;
 using UnityEngine.UIElements;
 
 namespace View.UI.MainMenu
@@ -342,7 +343,7 @@ namespace View.UI.MainMenu
             _newGameBtn.clicked += OnNewGameClicked;
             _quitBtn.clicked += OnQuitClicked;
             _root.Q<Button>("arenaBtn").clicked += () =>
-                StartCoroutine(LeaveMenu(() => SceneManager.LoadScene(ArenaSceneName)));
+                StartCoroutine(LeaveMenu(() => SceneTransition.Load(ArenaSceneName, "FACTORY ARENA").Forget()));
             _confirmYes.clicked += OnConfirmYes;
             _confirmNo.clicked += HideConfirm;
 
@@ -413,7 +414,7 @@ namespace View.UI.MainMenu
 
         void LoadHideout()
         {
-            StartCoroutine(LeaveMenu(() => SceneManager.LoadScene(ApplicationCore.App.HideoutSceneName)));
+            StartCoroutine(LeaveMenu(() => SceneTransition.Load(App.HideoutSceneName, "HIDEOUT").Forget()));
         }
 
         static void QuitApplication()

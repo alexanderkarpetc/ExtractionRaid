@@ -57,4 +57,34 @@ namespace Tests.EditMode
             Assert.IsTrue(RandomAmbiencePicker.TypeAllowed(null, AcousticZoneType.Underground));
         }
     }
+
+    [TestFixture]
+    public class AmbienceAnchorSnapshotTests
+    {
+        [Test]
+        public void ActiveTrees_AreSharedUntilTheRaidIsDisposed()
+        {
+            var config = ScriptableObject.CreateInstance<RandomAmbienceConfig>();
+            config.Anchors = System.Array.Empty<RandomAmbienceConfig.AnchorRule>();
+            var presenter = new RandomAmbiencePresenter(config, null);
+            var tree = new GameObject("Test tree");
+            try
+            {
+                tree.AddComponent<AmbientAnchor>().Category = "Tree";
+                tree.transform.position = new Vector3(2001, 17, -371);
+                var first = presenter.PrepareAnchors();
+                CollectionAssert.Contains(first, tree.transform.position);
+                tree.SetActive(false);
+                Assert.AreSame(first, presenter.PrepareAnchors());
+                presenter.Dispose();
+                CollectionAssert.DoesNotContain(presenter.PrepareAnchors(), tree.transform.position);
+            }
+            finally
+            {
+                presenter.Dispose();
+                Object.DestroyImmediate(tree);
+                Object.DestroyImmediate(config);
+            }
+        }
+    }
 }

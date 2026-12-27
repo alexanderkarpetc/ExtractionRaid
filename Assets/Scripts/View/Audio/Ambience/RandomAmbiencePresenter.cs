@@ -42,6 +42,7 @@ namespace View.Audio.Ambience
         GameObject _root;
         int _sceneSignature;
         float _nextRecollectAt;
+        bool _resetTimers;
 
         public RandomAmbiencePresenter(RandomAmbienceConfig config, Func<AcousticZoneType> currentType)
         {
@@ -52,6 +53,21 @@ namespace View.Audio.Ambience
         /// <summary>Optional veto by event id and position, e.g. birds that fell silent after a gunshot.</summary>
         public Func<string, Vector3, bool> Suppress { get; set; }
 
+        // Bird and movement sounds use the same active tree positions on scene entry.
+        public IReadOnlyList<Vector3> PrepareAnchors()
+        {
+            int signature = SceneSignature();
+            float now = Time.unscaledTime;
+            if (signature != _sceneSignature || (_config.RecollectSeconds > 0f && now >= _nextRecollectAt))
+            {
+                _resetTimers |= signature != _sceneSignature;
+                _sceneSignature = signature;
+                _nextRecollectAt = now + _config.RecollectSeconds;
+                CollectAnchors();
+            }
+            return _anchors.TryGetValue("Tree", out var trees) ? trees : Array.Empty<Vector3>();
+        }
+
         public int AnchorCount(string category) => _anchors.TryGetValue(category, out var list) ? list.Count : 0;
 
         public void LateTick(RaidSession session)
@@ -61,14 +77,10 @@ namespace View.Audio.Ambience
 
             float now = Time.unscaledTime;
             EnsureRoot();
-            int signature = SceneSignature();
-            if (signature != _sceneSignature || (_config.RecollectSeconds > 0f && now >= _nextRecollectAt))
+            if (_resetTimers)
             {
-                bool sceneChanged = signature != _sceneSignature;
-                _sceneSignature = signature;
-                _nextRecollectAt = now + _config.RecollectSeconds;
-                CollectAnchors();
-                if (sceneChanged) ResetTimers(now);
+                ResetTimers(now);
+                _resetTimers = false;
             }
 
             var type = _currentType != null ? _currentType() : AcousticZoneType.Outdoor;
@@ -234,6 +246,7 @@ namespace View.Audio.Ambience
             _anchors.Clear();
             _anchorTransforms.Clear();
             _sceneSignature = 0;
+            _resetTimers = false;
             _nextRecollectAt = 0f;
         }
     }

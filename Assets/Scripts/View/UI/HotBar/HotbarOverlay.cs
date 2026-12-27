@@ -86,6 +86,19 @@ namespace View.UI.Hotbar
         /// </summary>
         public bool IsDragging => _isDragging || _isWeaponDragging;
 
+        internal void SetAimThrough(bool aiming)
+        {
+            if (_strip == null || _weaponStrip == null) return;
+            var mode = aiming ? PickingMode.Ignore : PickingMode.Position;
+            if (_strip.pickingMode == mode) return;
+
+            // Both the cells and the gaps between them normally receive pointer hits.
+            _strip.pickingMode = _weaponStrip.pickingMode = mode;
+            foreach (var slot in _slots) slot.pickingMode = mode;
+            foreach (var slot in _weaponSlots) slot.pickingMode = mode;
+            UiPanelHitTest.InvalidatePick();
+        }
+
         // ── Active-slot press flash ──────────────────────────
         // QuickSlotSystem sets PlayerEntityState.ActiveQuickSlot only while the
         // key is held. For a quick tap that's a single frame — visually invisible

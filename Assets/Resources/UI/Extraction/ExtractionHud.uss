@@ -1,107 +1,53 @@
-.root {
-    flex-grow: 1;
-    align-items: center;
-    justify-content: flex-end;
-}
+.root { flex-grow: 1; align-items: center; justify-content: flex-end; }
 
-/* Bottom-center anchor matching the concept mock. */
 .extraction-widget {
-    position: absolute;
-    bottom: 60px;
+    margin-bottom: 150px;
+    flex-direction: row;
     align-items: center;
-    width: 320px;
+    padding: 15px 24px 15px 16px;
+    background-image: url("../Atomic/Surfaces/Graphite.png");
+    -unity-slice-left: 34; -unity-slice-right: 34;
+    -unity-slice-top: 34; -unity-slice-bottom: 34;
+    color: var(--atomic-cream);
 }
 
-/* ── Ring ─────────────────────────────────────────────── */
+.extraction-widget Label { margin: 0; padding: 0; -unity-font-style: normal; }
+
 .ring-wrap {
-    width: 152px;
-    height: 152px;
+    width: 102px; height: 102px;
+    border-radius: 51px;
+    background-color: var(--atomic-line);
     align-items: center;
     justify-content: center;
+    -unity-font-definition: url("../../Fonts/Oswald/static/Oswald-Medium.ttf");
 }
 
-/* Painter2D draws here — sized to fill the wrap. */
 .ring-canvas {
     position: absolute;
     left: 0; right: 0; top: 0; bottom: 0;
 }
 
-.ring-core {
-    width: 116px;
-    height: 116px;
-    border-radius: 58px;
-    background-color: rgba(10, 14, 26, 0.85);
-    border-left-width: 1px;
-    border-right-width: 1px;
-    border-top-width: 1px;
-    border-bottom-width: 1px;
-    border-color: rgba(255, 255, 255, 0.06);
-    align-items: center;
-    justify-content: center;
-}
-
-.seconds {
-    font-size: 38px;
-    -unity-font-style: bold;
-    color: rgb(238, 244, 255);
-    -unity-text-align: middle-center;
-}
-
-.seconds-suffix {
-    font-size: 11px;
-    color: rgb(159, 176, 208);
-    letter-spacing: 3px;
-    -unity-text-align: middle-center;
-    margin-top: 2px;
-}
-
-/* ── Labels under the ring ────────────────────────────── */
-.widget-label {
-    align-items: center;
-    margin-top: 12px;
-}
-
+.seconds { height: 49px; font-size: 42px; -unity-text-align: middle-center; }
+.seconds-suffix { height: 20px; -unity-text-align: middle-center; font-size: 15px; letter-spacing: 2px; color: var(--atomic-gold); }
+.widget-label { width: 226px; margin-left: 18px; }
 .state {
-    font-size: 13px;
-    letter-spacing: 4px;
-    color: rgb(135, 230, 255);
-    -unity-text-align: middle-center;
-}
-
-.zone-name {
-    font-size: 17px;
-    color: rgb(238, 244, 255);
-    -unity-text-align: middle-center;
-    margin-top: 4px;
+    -unity-font-definition: url("../../Fonts/Atomic/BarlowCondensed-BoldItalic.ttf");
+    font-size: 30px;
     letter-spacing: 1px;
 }
-
+.zone-name {
+    -unity-font-definition: url("../../Fonts/Atomic/BarlowCondensed-SemiBold.ttf");
+    font-size: 23px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
 .hint {
-    font-size: 12px;
-    color: rgb(159, 176, 208);
-    -unity-text-align: middle-center;
-    margin-top: 2px;
+    -unity-font-definition: url("../../Fonts/Atomic/RobotoCondensed-Medium.ttf");
+    font-size: 17px;
+    color: var(--atomic-muted);
     white-space: normal;
 }
-
-/* ── State variants ───────────────────────────────────── */
-.extraction-widget.is-progress .state {
-    color: rgb(135, 230, 255);
-}
-
-.extraction-widget.is-interrupted .state {
-    color: rgb(255, 93, 108);
-}
-
-.extraction-widget.is-interrupted .seconds {
-    color: rgb(255, 93, 108);
-}
-
-.extraction-widget.is-complete .state {
-    color: rgb(106, 255, 193);
-}
-
-.extraction-widget.is-complete .seconds {
-    color: rgb(106, 255, 193);
-    font-size: 42px;
-}
+.is-progress .state, .is-progress .ring-canvas { color: var(--atomic-mint); }
+.is-interrupted .state, .is-interrupted .ring-canvas, .is-interrupted .seconds { color: var(--color-error); }
+.is-complete .state, .is-complete .ring-canvas, .is-complete .seconds { color: var(--atomic-gold); }

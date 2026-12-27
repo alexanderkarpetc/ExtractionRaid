@@ -39,6 +39,9 @@ namespace View
             // attack/crosshair mid-drag. Force UI mode until the drag releases.
             bool dragging = (InventoryWindow.Instance != null && InventoryWindow.Instance.IsDragging)
                          || (HotbarOverlay.Instance   != null && HotbarOverlay.Instance.IsDragging);
+            // An ADS gesture that started in the world keeps the pointer over the hotbar.
+            if (HotbarOverlay.Instance != null)
+                HotbarOverlay.Instance.SetAimThrough(player?.IsADS == true && !inMenu && !dragging);
             bool pointerOverUi = inGameplay && (dragging || UiPanelHitTest.IsScreenPointOverUi(mouseScreen));
             App.Instance?.SetPointerOverUi(pointerOverUi);
 

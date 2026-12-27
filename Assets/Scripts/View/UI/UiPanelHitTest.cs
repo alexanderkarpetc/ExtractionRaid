@@ -25,12 +25,14 @@ namespace View.UI
         static UIDocument[] _docsCache;
 
         // Result memo. PointerOverUiTracker calls this every frame, and panel.Pick walks
-        // the visual tree of every open panel. The answer can only change when the query
-        // point moves or the set of displayed panels changes, so both are keyed on.
+        // the visual tree of every open panel. Picking changes within a visible panel
+        // must invalidate the result even when the pointer hasn't moved.
         static Vector2 _memoPoint = new(float.NaN, float.NaN);
         static int _memoDisplayKey;
         static bool _memoValid;
         static bool _memoResult;
+
+        internal static void InvalidatePick() => _memoValid = false;
 
         /// <summary>
         /// Drop the cached UIDocument list. Call when modals are dynamically
