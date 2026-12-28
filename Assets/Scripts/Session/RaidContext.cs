@@ -415,8 +415,26 @@ namespace Session
         public static SlotConfig Default => new SlotConfig { Bet = 10, Triple = 12, Jackpot = 30 };
     }
 
+    public readonly struct RepairConfig
+    {
+        public readonly bool Available;
+        public readonly int RatePercent, LossPercent, FloorPercent, LossSpread, TargetSpread;
+
+        public RepairConfig(bool available, int ratePercent = 55, int lossPercent = 10, int floorPercent = 50,
+            int lossSpread = 2, int targetSpread = 5)
+        {
+            Available = available;
+            RatePercent = ratePercent;
+            FloorPercent = floorPercent;
+            LossPercent = lossPercent;
+            LossSpread = lossSpread;
+            TargetSpread = targetSpread;
+        }
+    }
+
     public readonly struct RaidContext
     {
+        public readonly RepairConfig RepairConfig;
         public readonly SlotConfig SlotConfig;
         public readonly float DeltaTime;
         public readonly IRaidEvents Events;
@@ -461,8 +479,10 @@ namespace Session
             RaidTimerConfig? raidTimerConfig = null,
             PlayerProgressionConfig? playerProgressionConfig = null,
             SlotConfig? slotConfig = null,
-            BotDormancyConfig? botDormancyConfig = null)
+            BotDormancyConfig? botDormancyConfig = null,
+            RepairConfig repairConfig = default)
         {
+            RepairConfig = repairConfig;
             SlotConfig = slotConfig ?? SlotConfig.Default;
             DeltaTime = deltaTime;
             Events = events;

@@ -81,6 +81,7 @@ namespace Systems
 
             armor ??= new ArmorState();
             armor.ArmorPoints = def.ArmorPoints;
+            armor.FactoryDurability = def.MaxDurability;
             armor.MaxDurability = item.HasCustomDurability ? item.MaxDurability : def.MaxDurability;
             armor.CurrentDurability = item.HasCustomDurability ? item.CurrentDurability : def.MaxDurability;
             return armor;

@@ -494,6 +494,11 @@ namespace Editor
                 Field($"Weapon [{i}]", item != null ? FormatWeaponItem(item) : "[empty]");
             }
 
+            if (state.PlayerEntity != null && state.ArmorMap.TryGetValue(state.PlayerEntity.Id, out var worn))
+            {
+                Field("Helmet factory max", (worn.Helmet?.FactoryDurability ?? 0f).ToString());
+                Field("Body factory max", (worn.BodyArmor?.FactoryDurability ?? 0f).ToString());
+            }
             Field("Helmet", inv.HelmetSlot != null ? inv.HelmetSlot.DisplayName : "[empty]");
             Field("Body Armor", inv.BodyArmorSlot != null ? inv.BodyArmorSlot.DisplayName : "[empty]");
 

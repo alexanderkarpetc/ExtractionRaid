@@ -4,7 +4,7 @@
     <Style src="InventoryWindow.uss"/>
     <ui:VisualElement name="backdrop" picking-mode="Ignore" class="inv-backdrop">
         <ui:VisualElement name="inner" picking-mode="Ignore" class="inv-inner">
-          <ui:VisualElement picking-mode="Ignore">
+          <ui:VisualElement name="inventoryFrame" picking-mode="Ignore">
             <ui:VisualElement class="panel-shadow" picking-mode="Ignore"/>
             <ui:VisualElement name="window" class="inv-window">
                 <ui:VisualElement class="inv-header row">
@@ -98,6 +98,29 @@
                 </ui:VisualElement>
             </ui:VisualElement>
           </ui:VisualElement>
+            <ui:VisualElement name="repairPane" class="inv-window">
+                <ui:VisualElement class="inv-header row">
+                    <ui:VisualElement class="glyph tools" picking-mode="Ignore"/>
+                    <ui:Label text="Bastion  /  Repair" class="inv-title"/>
+                    <ui:Label name="repairCredits" class="inv-credits"/>
+                    <ui:Button name="closeRepair" text="×" class="inv-close-btn"/>
+                </ui:VisualElement>
+                <ui:VisualElement class="rule" picking-mode="Ignore"/>
+                <ui:ScrollView name="repairItems" horizontal-scroller-visibility="Hidden"/>
+                <ui:VisualElement name="repairLegend" class="row">
+                    <ui:VisualElement class="repair-now"/><ui:Label text="Current"/>
+                    <ui:VisualElement class="repair-gain"/><ui:Label text="Restored"/>
+                    <ui:VisualElement class="repair-loss"/><ui:Label text="Permanent loss"/>
+                    <ui:VisualElement class="repair-old"/><ui:Label text="Previous wear"/>
+                </ui:VisualElement>
+                <ui:VisualElement name="repairFooter" class="row">
+                    <ui:VisualElement name="repairSummary">
+                        <ui:Label name="repairCount"/>
+                        <ui:Label name="repairRemaining"/>
+                    </ui:VisualElement>
+                    <ui:Button name="repairConfirm" class="primary" text="Repair"/>
+                </ui:VisualElement>
+            </ui:VisualElement>
             <ui:VisualElement name="preferences">
                 <ui:Label text="Inventory settings" class="name"/>
                 <ui:Label name="opacityLabel"/>

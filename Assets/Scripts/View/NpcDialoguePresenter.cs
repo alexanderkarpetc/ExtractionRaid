@@ -142,12 +142,17 @@ namespace View
             if (shopDef != null && IsShopUnlocked(shopDef, progress))
             {
                 string capturedNpcId = npcId;
-                string capturedDisplayName = displayName;
                 choices.Add(new NpcDialogueWindow.Choice
                 {
                     Label = "Trade",
-                    OnClick = () => OpenShop(shopDef, capturedNpcId, capturedDisplayName),
+                    OnClick = () => OpenShop(shopDef, capturedNpcId),
                 });
+                if (npcId == ShopSystem.Armorer && app.IsInHideout && !app.IsTestFight)
+                    choices.Add(new NpcDialogueWindow.Choice
+                    {
+                        Label = "Repair",
+                        OnClick = () => OpenShop(shopDef, capturedNpcId, repair: true),
+                    });
             }
 
             choices.Add(new NpcDialogueWindow.Choice
@@ -183,13 +188,14 @@ namespace View
             ShowDialogue(displayName, npcId, introLine);
         }
 
-        void OpenShop(ShopDefinitionAsset shopDef, string npcId, string displayName)
+        void OpenShop(ShopDefinitionAsset shopDef, string npcId, bool repair = false)
         {
             var app = App.Instance;
             var session = app?.RaidSession;
             var state = session?.RaidState;
             var npc = state != null ? FindNpcByNpcId(state, npcId) : null;
-            if (state == null || npc == null) return;
+            var window = InventoryWindow.Instance;
+            if (state == null || npc == null || window == null) return;
 
             var shop = ShopSystem.OpenShopFor(state, npc, shopDef);
             if (shop == null) return;
@@ -199,8 +205,8 @@ namespace View
             // window open. Without this, InventoryUI.Update would close it next
             // frame because none of its open-reason flags would be set.
             state.PlayerEntity.LootTargetId = shop.Id;
-
             _window.Hide();
+            window.Open(repair);
         }
 
         void OpenQuests(string npcId, string displayName)

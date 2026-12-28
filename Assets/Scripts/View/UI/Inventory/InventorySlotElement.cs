@@ -86,10 +86,7 @@ namespace View.UI.Inventory
             _name.pickingMode = PickingMode.Ignore;
             Add(_name);
 
-            // Price badge + resource/stack text live in one bottom flex row
-            // (space-between) — as independent absolute children they collided
-            // in shop slots ("120¢" over "200/200"). Footer is added before the
-            // durability bar so the bar keeps its own strip at the very bottom.
+            // Reserve the bottom edge for durability or stack count.
             var footer = new VisualElement();
             footer.AddToClassList("inv-slot__footer");
             footer.pickingMode = PickingMode.Ignore;
@@ -99,7 +96,7 @@ namespace View.UI.Inventory
             _priceBadge.AddToClassList("inv-slot__price");
             _priceBadge.pickingMode = PickingMode.Ignore;
             _priceBadge.style.display = DisplayStyle.None;
-            footer.Add(_priceBadge);
+            Add(_priceBadge);
 
             _resource = new Label();
             _resource.AddToClassList("inv-slot__resource");
@@ -148,9 +145,10 @@ namespace View.UI.Inventory
 
         public void SetShopPrice(int price)
         {
-            if (price < 0 || _priceBadge == null)
+            EnableInClassList("shop-item", price >= 0);
+            if (price < 0)
             {
-                if (_priceBadge != null) _priceBadge.style.display = DisplayStyle.None;
+                _priceBadge.style.display = DisplayStyle.None;
                 return;
             }
             _priceBadge.text = price + "¢";
@@ -231,7 +229,7 @@ namespace View.UI.Inventory
                 _quickSlotKey.style.display = DisplayStyle.None;
                 _quest.style.display = DisplayStyle.None;
                 _durabilityRoot.style.display = DisplayStyle.None;
-                _priceBadge.style.display = DisplayStyle.None;
+                SetShopPrice(-1);
                 _icon.style.display = DisplayStyle.None;
                 UpdateRarityFrame(null);
                 UpdateModPips(null);

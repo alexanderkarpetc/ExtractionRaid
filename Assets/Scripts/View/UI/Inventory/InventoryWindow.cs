@@ -185,6 +185,7 @@ namespace View.UI.Inventory
 
         void HandleFKey()
         {
+            if (_repairOpen) return;
             var hovered = _hoveredSlot;
             if (hovered == null || hovered.CurrentItem == null) return;
             var kb = Keyboard.current;
@@ -245,7 +246,9 @@ namespace View.UI.Inventory
             Open();
         }
 
-        public void Open()
+        public void Open() => Open(false);
+
+        internal void Open(bool repair)
         {
             if (_root == null) return;
 
@@ -257,7 +260,15 @@ namespace View.UI.Inventory
             _worldBlur.SetVisible(!IsBuilderOpen());
             _sourceCount = -1;
             _lootList.scrollOffset = Vector2.zero;
-            SwitchPage(_station == BuildingKind.Crafting ? "craft" : "bag");
+            SwitchPage(repair ? "repair" : _station == BuildingKind.Crafting ? "craft" : "bag");
+            if (repair)
+            {
+                SelectTradeTab(false);
+                _tradeTabs.style.display = DisplayStyle.None;
+                _vendor = FindNearbyShop();
+                _repairVersion = -1;
+                _repairItems.scrollOffset = Vector2.zero;
+            }
             _lastPlayerInvVersion = -1; // force first bind on open
             _root.style.display = DisplayStyle.Flex;
             if (_inner != null) _inner.AddToClassList(FadingClass);
@@ -274,6 +285,11 @@ namespace View.UI.Inventory
         {
             if (_root == null) return;
             CancelActiveDrag();
+            if (_repairOpen)
+            {
+                ClearRepairs();
+                _vendor = null;
+            }
             ClearSelection();
             _contextMenu?.Hide();
             ClearHoverFeedback();
@@ -392,6 +408,14 @@ namespace View.UI.Inventory
         void RefreshAll()
         {
             if (_isDragging) return; // Stale slot refs would break if we reconcile mid-drag.
+
+            if (_repairOpen)
+            {
+                if (!AtRepairCounter) Close();
+                else if (_repairVersion != App.Instance.Player.Inventory.Version || _repairBalance != App.Instance.Player.Credits)
+                    ListRepairs();
+                return;
+            }
 
             if (_creditsLabel != null)
                 _creditsLabel.text = $"{App.Instance?.Player?.Credits ?? 0:N0} ¢";
@@ -644,7 +668,9 @@ namespace View.UI.Inventory
                 _subPanels[key] = panel;
                 if (source == InventorySlotElement.SlotSource.Stash) _subPanelsHost.Add(panel);
                 panel.SetSourceMeta(source, lootableId);
-                panel.SetCellSize(SourceCellSize);
+                if (source == InventorySlotElement.SlotSource.Loot && ResolveLootable(lootableId)?.IsShop == true)
+                    panel.AddToClassList("shop-grid");
+                panel.SetCellSize(SourceCellSize(panel));
                 if (source == InventorySlotElement.SlotSource.Stash)
                     panel.AddStashControls(_filter.choices, () => SortItems(true));
                 else AddTakeAll(panel);
@@ -937,6 +963,7 @@ namespace View.UI.Inventory
         // Mirrors the legacy LootPopupView.HandleQuickSlotKeys path.
         void HandleQuickSlotKeys()
         {
+            if (_repairOpen) return;
             var hovered = _hoveredSlot;
             if (hovered == null || hovered.CurrentItem == null) return;
             if (hovered.Source != InventorySlotElement.SlotSource.Player) return;
@@ -974,6 +1001,7 @@ namespace View.UI.Inventory
             // technically fire. Starting a drag here would orphan the ghost
             // when Close()'s scheduled callback collapses display.
             if (!_isVisible) return;
+            if (_repairOpen) return;
 
             if (evt.button == 1)
             {

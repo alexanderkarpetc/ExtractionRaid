@@ -134,7 +134,7 @@ namespace Systems
         static float SlotWeight(ArmorState armor)
         {
             if (armor == null || armor.IsBroken) return 0f;
-            return PieceWeight(armor.ArmorPoints, armor.MaxDurability);
+            return PieceWeight(armor.ArmorPoints, armor.FactoryDurability > 0 ? armor.FactoryDurability : armor.MaxDurability);
         }
 
         static float PieceWeight(float armorPoints, float maxDurability) => armorPoints + maxDurability;

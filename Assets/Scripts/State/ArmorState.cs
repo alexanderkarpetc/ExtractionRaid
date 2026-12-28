@@ -5,6 +5,7 @@ namespace State
         public float ArmorPoints;
         public float CurrentDurability;
         public float MaxDurability;
+        public float FactoryDurability;
 
         public bool IsBroken => CurrentDurability <= 0f;
         public float DurabilityPercent => MaxDurability > 0f ? CurrentDurability / MaxDurability : 0f;

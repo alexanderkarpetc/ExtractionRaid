@@ -68,6 +68,11 @@ namespace View.UI.Dialogue
                 return;
             }
 
+            // Without this the asset scales by monitor DPI and the panel runs off screen.
+            panel.scaleMode = PanelScaleMode.ScaleWithScreenSize;
+            panel.referenceResolution = new Vector2Int(1920, 1080);
+            panel.screenMatchMode = PanelScreenMatchMode.MatchWidthOrHeight;
+            panel.match = 0.5f;
             _doc = GetComponent<UIDocument>();
             _doc.panelSettings = panel;
             _doc.visualTreeAsset = tree;

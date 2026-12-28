@@ -19,6 +19,32 @@ namespace Systems
     /// </summary>
     public static class ShopSystem
     {
+        public const string Armorer = "Bastion";
+
+        public static bool AtArmorer(RaidState state)
+        {
+            var actor = state?.PlayerEntity;
+            if (actor == null || !LootSystem.CanAccessLoot(state, actor.LootTargetId))
+                return false;
+            var target = LootSystem.GetLootable(state, actor.LootTargetId);
+            return target != null && target.IsShop && target.OwnerNpcId == Armorer;
+        }
+
+        // Extend only this vendor. Never resize the player's bag or mutate authored stock.
+        public static List<ItemDefinition> ArmorStock()
+        {
+            var models = new List<ItemDefinition>();
+            foreach (var model in ItemDefinition.Registry.Values)
+                if (model.Category == ItemCategory.Armor && model.ArmorPoints > 0)
+                    models.Add(model);
+            models.Sort((a, b) =>
+            {
+                int order = a.ArmorPoints.CompareTo(b.ArmorPoints);
+                return order != 0 ? order : string.CompareOrdinal(a.Id, b.Id);
+            });
+            return models;
+        }
+
         /// <summary>
         /// Spawns the NPC's stock as a shop-flagged lootable near them. Idempotent
         /// per-NPC: if a shop with the same OwnerNpcId is already open, the existing
@@ -37,12 +63,27 @@ namespace Systems
             var catalog = new Dictionary<string, int>(def.Stock?.Length ?? 0);
 
             int slot = 0;
+            bool armorer = npc.NpcId == Armorer;
+            if (armorer)
+            {
+                var models = ArmorStock();
+                inv.Backpack = new ItemState[models.Count + InventoryState.BackpackSize];
+                foreach (var model in models)
+                {
+                    int price = ItemBalanceAsset.PriceOf(model.Id);
+                    if (price <= 0) continue;
+                    catalog.Add(model.Id, price);
+                    inv.Backpack[slot++] = ItemState.Create(state.AllocateEId(), model.Id);
+                }
+            }
             if (def.Stock != null)
             {
                 foreach (var entry in def.Stock)
                 {
                     if (string.IsNullOrEmpty(entry.ItemDefId) || entry.Quantity <= 0) continue;
-                    if (slot >= InventoryState.BackpackSize) break;
+                    if (slot >= inv.Backpack.Length) break;
+                    if (armorer && catalog.ContainsKey(entry.ItemDefId) &&
+                        ItemDefinition.Get(entry.ItemDefId)?.Category == ItemCategory.Armor) continue;
 
                     var itemDef = ItemDefinition.Get(entry.ItemDefId);
                     if (itemDef == null)
@@ -69,7 +110,7 @@ namespace Systems
                     // so weapon entries occupy one slot per unit.
                     int remaining = entry.Quantity;
                     int maxStack = Mathf.Max(1, itemDef.MaxStackSize);
-                    while (remaining > 0 && slot < InventoryState.BackpackSize)
+                    while (remaining > 0 && slot < inv.Backpack.Length)
                     {
                         int count = Mathf.Min(remaining, maxStack);
                         var itemId = state.AllocateEId();
@@ -124,6 +165,8 @@ namespace Systems
         public static int GetSellPrice(LootableContainerState shop, ItemState item)
         {
             if (shop == null || item == null) return 0;
+            if (item.Definition?.Category == ItemCategory.Armor)
+                return ArmorSale(item, ItemBalanceAsset.PriceOf(item.DefinitionId), shop.SellRatio);
             int total;
             if (item.HasWeaponConfiguration)
                 // Guns aren't stocked, so there's no catalog price — value them by their parts.
@@ -175,7 +218,7 @@ namespace Systems
         }
 
         // Damaged gear is worth less. Duckov (reference game) scales price roughly linearly
-        // with the current/max durability ratio; we keep a floor so a near-broken piece still
+        // with current durability over factory durability; we keep a floor so a near-broken piece still
         // sells as scrap. Single source of truth — every sell path and the Meta loot-value
         // sort route through this. (For Tarkov's gentler curve, use Mathf.Sqrt(ratio).)
         public const float MinDurabilityValueMult = 0.1f;
@@ -187,7 +230,13 @@ namespace Systems
             float max = item.MaxDurability > 0f ? item.MaxDurability : def.MaxDurability;
             float cur = item.CurrentDurability >= 0f ? item.CurrentDurability : max; // -1 = full
             if (max <= 0f) return 1f;
-            return Mathf.Clamp(cur / max, MinDurabilityValueMult, 1f);
+            return Mathf.Clamp(cur / def.MaxDurability, MinDurabilityValueMult, 1f);
+        }
+
+        public static int ArmorSale(ItemState item, int price, float ratio)
+        {
+            if (price <= 0 || ratio <= 0f || item?.Definition?.Category != ItemCategory.Armor) return 0;
+            return ApplyDurability(Mathf.RoundToInt(price * ratio), item);
         }
 
         static int ApplyDurability(int total, ItemState item)
@@ -207,6 +256,8 @@ namespace Systems
         public static int GetGlobalSellPrice(ItemState item)
         {
             if (item == null) return 0;
+            if (item.Definition?.Category == ItemCategory.Armor)
+                return ArmorSale(item, ItemBalanceAsset.PriceOf(item.DefinitionId), DefaultGlobalSellRatio);
             EnsureGlobalCatalog();
             if (item.HasWeaponConfiguration)
                 return ApplyDurability(

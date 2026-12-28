@@ -89,8 +89,9 @@ namespace View.UI.Tooltip.Builders
                 {
                     new TooltipRow("Armor Class",  def.ArmorClass.ToString()),
                     new TooltipRow("Armor Points", def.ArmorPoints.ToString("0")),
-                    new TooltipRow("Durability",   $"{cur:0}/{max:0}"),
-                    new TooltipRow("Move Speed",   $"-{ArmorSystem.PieceSpeedPenalty(def.ArmorPoints, max) * 100f:0}%"),
+                    new TooltipRow("Durability",   $"{cur:0.##}/{max:0.##}"),
+                    new TooltipRow("Factory max", $"{def.MaxDurability:0.##}"),
+                    new TooltipRow("Move Speed",   $"-{ArmorSystem.PieceSpeedPenalty(def.ArmorPoints, def.MaxDurability) * 100f:0}%"),
                 }));
             }
 

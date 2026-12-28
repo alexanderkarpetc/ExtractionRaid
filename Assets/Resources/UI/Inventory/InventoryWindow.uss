@@ -5,7 +5,7 @@
     background-color: rgba(8,14,15,0.05);
 }
 .inv-backdrop.builder { align-items: flex-start; padding-left: var(--space-modal-edge-gap); background-color: transparent; }
-.inv-inner { flex-direction: row; transition-property: opacity; transition-duration: 0.15s; }
+.inv-inner { flex-direction: row; flex-shrink: 0; transition-property: opacity; transition-duration: 0.15s; }
 .inv-fading { opacity: 0; }
 .inv-window, #detail, .inv-ctx-menu {
     width: 670px; background-image: url("../Atomic/Surfaces/Graphite.png"); -unity-background-image-tint-color: rgba(255,255,255,0.96);
@@ -41,7 +41,7 @@
 .unit Label.caption { font-size: 17px; color: var(--atomic-muted); margin: 0 0 4px 2px; }
 .stats { margin-top: auto; margin-right: 8px; }
 #bag { margin-left: 13px; width: 388px; }
-.bag-head { height: 35px; margin-bottom: 10px; padding-right: 8px; }
+.bag-head { height: 35px; flex-shrink: 0; margin-bottom: 10px; padding-right: 8px; }
 .bag-head .section, .bag-head #count, .inv-subpanel .inv-subpanel__title {
     border-left-width: 4px; border-left-color: var(--atomic-mint); padding-left: 9px;
     font-size: 29px; -unity-font-style: normal; -unity-font-definition: url("../../Fonts/Atomic/BarlowCondensed-SemiBold.ttf");
@@ -60,7 +60,9 @@
 }
 .item-filter .unity-text-element { color: var(--atomic-cream); font-size: 24px; }
 .inv-inner .item-sort { width: 35px; height: 34px; margin-left: 5px; background-image: url("../Atomic/sort.png"); background-size: 70% 70%; background-repeat: no-repeat; background-position: center; }
-#backpackGrid, .inv-subpanel__grid { width: 100%; flex-direction: row; flex-wrap: wrap; flex-shrink: 0; }
+#backpackGrid { flex-shrink: 0; }
+#backpackGrid > .inv-slot { position: absolute; margin: 0; }
+.inv-subpanel__grid { width: 100%; flex-direction: row; flex-wrap: wrap; flex-shrink: 0; }
 .inv-drag-ghost .half-count { position: absolute; bottom: 2px; right: 5px; font-size: 25px; color: var(--atomic-cream); text-shadow: 1px 1px 2px #0a100a; }
 .foot { height: 48px;  justify-content: space-between; padding: 0 20px; font-size: 19px; color: var(--atomic-muted); }
 .portrait, .wire, #recipes, #sourceFrame, #detail { display: none; }
@@ -101,12 +103,67 @@
 #sourceWindow { position: absolute; top: 0; bottom: 0; width: 100%; }
 #sourceWindow .inv-header { flex-shrink: 0; }
 #sourceWindow .crate { width: 42px; height: 42px; }
-#sourceWindow .rule { position: relative; flex-shrink: 0; }
+#sourceWindow .rule, #repairPane .rule { position: relative; flex-shrink: 0; }
 #subPanels { flex-grow: 1; min-height: 0; padding: 18px 18px 12px 20px; }
 #subPanels > .inv-subpanel { margin-bottom: 0; }
 #tradeTabs, #buyback { display: none; }
-#tradeTabs { flex-shrink: 0; padding-top: 12px; }
-#tradeTabs .tab { min-width: 210px; }
+#tradeTabs { flex-shrink: 0; padding: 12px 18px 0 18px; }
+#tradeTabs .tab { min-width: 0; flex-grow: 1; padding: 0 7px; }
+.repair #inventoryFrame { display: none; }
+#repairPane { display: none; width: 820px; height: 790px; }
+.repair #repairPane { display: flex; }
+#repairPane .inv-header { flex-shrink: 0; }
+#repairPane .tools { width: 36px; height: 36px; }
+#repairPane Label { margin: 0; padding: 0; }
+#repairPane .inv-title { margin-left: 14px; }
+#repairItems { flex-grow: 1; min-height: 0; margin: 0 20px; }
+#repairEmpty { -unity-text-align: middle-center; margin-top: 120px; color: var(--atomic-muted); }
+#repairItems .repair-heading {
+    color: var(--atomic-mint); font-size: 21px; margin: 14px 0 8px 0;
+    border-left-width: 3px; border-left-color: var(--atomic-mint); padding-left: 9px;
+}
+.repair-row {
+    flex-shrink: 0; margin: 0 8px 10px 0; padding: 13px 16px;
+    background-color: #222e2a; border-radius: 13px; border-width: 1px; border-color: transparent;
+}
+.repair-row.chosen { border-color: #57988a; background-color: #233933; }
+.repair-row .sale-icon { width: 100px; height: 92px; }
+.repair-row .repair-name { font-size: 27px; white-space: normal; -unity-font-definition: url("../../Fonts/Atomic/BarlowCondensed-BoldItalic.ttf"); }
+.repair-row .repair-class { color: var(--atomic-muted); font-size: 18px; }
+#repairPane .repair-choice {
+    flex-direction: column; align-items: center; justify-content: center; flex-shrink: 0;
+    width: 148px; height: 96px; margin-left: 10px; padding: 0;
+    background-color: #192320; border-color: var(--atomic-border); border-radius: 10px;
+}
+#repairPane .repair-choice:hover, #repairPane .repair-choice:focus { border-color: var(--atomic-mint); background-color: #2c423c; }
+#repairPane .repair-choice.chosen { border-color: var(--atomic-mint); background-color: #28584d; border-width: 2px; }
+#repairPane .repair-choice:disabled { opacity: 0.6; }
+.repair-check {
+    display: none; position: absolute; top: 10px; left: 12px; width: 8px; height: 15px;
+    border-right-width: 3px; border-bottom-width: 3px; border-color: var(--atomic-mint); rotate: 45deg;
+}
+.repair-choice.chosen .repair-check { display: flex; }
+.repair-choice .price { color: var(--atomic-gold); font-size: 23px; -unity-font-definition: url("../../Fonts/Oswald/static/Oswald-Medium.ttf"); }
+.repair-choice .wear, .repair-choice .unavailable { font-size: 17px; color: var(--atomic-muted); }
+.repair-choice .wear, .repair-choice.expensive .price, #repairRemaining.short { color: #ff907a; }
+.repair-track { flex-direction: row; height: 10px; margin-top: 12px; background-color: #495049; border-radius: 2px; overflow: hidden; }
+.repair-now { background-color: var(--atomic-mint); }
+.repair-gain { background-color: #cefff2; color: #69bda8; }
+.repair-loss { background-color: #f48570; color: #683c35; }
+.repair-old { background-color: #202722; color: #727464; }
+#repairLegend { flex-shrink: 0; margin: 12px 22px 18px 22px; }
+#repairLegend > VisualElement { width: 22px; height: 10px; }
+#repairLegend Label { font-size: 17px; color: var(--atomic-muted); margin: 0 24px 0 7px; }
+#repairFooter { flex-shrink: 0; padding: 16px 22px 20px 22px; border-top-width: 1px; border-top-color: var(--atomic-line); }
+#repairSummary { flex-grow: 1; }
+#repairCount { font-size: 23px; }
+#repairRemaining { color: var(--atomic-muted); font-size: 18px; }
+#repairPane #repairConfirm {
+    min-width: 244px; height: 62px; background-image: url("../Atomic/Surfaces/Lit.png");
+    -unity-font-definition: url("../../Fonts/Atomic/BarlowCondensed-BoldItalic.ttf"); font-size: 26px;
+}
+#repairPane #repairConfirm:hover { -unity-background-image-tint-color: #beffef; }
+#repairPane #repairConfirm:disabled { background-image: url("../Atomic/Surfaces/Rest.png"); opacity: 0.65; }
 #buyback { flex-grow: 1; min-height: 0; padding: 6px 18px 18px 18px; }
 #buyback > Label { color: var(--atomic-mint); font-size: 22px; margin-bottom: 12px; -unity-text-align: middle-center; }
 #soldItems { flex-grow: 1; min-height: 0; }

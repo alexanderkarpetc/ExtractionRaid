@@ -20,6 +20,27 @@ namespace Session
         public bool IsActive => RaidState.IsRunning;
         public ArenaSession Arena { get; private set; }
 
+        // Inventory commands execute between ticks, using the last active config.
+        RepairConfig _repairConfig;
+        bool CanRepair => IsActive && Arena == null && LevelState.LevelId == "hideout" &&
+            App.Instance.RaidSession == this && App.Instance.IsInHideout && !App.Instance.IsTestFight &&
+            ShopSystem.AtArmorer(RaidState);
+
+        public bool QuoteRepair(InventorySlotRef slot, bool stash, ItemState item,
+            ArmorRepairSystem.Mode mode, out ArmorRepairSystem.Offer offer)
+        {
+            offer = default;
+            return CanRepair && item != null && !string.IsNullOrEmpty(item.DefinitionId) &&
+                ArmorRepairSystem.TryQuote(App.Instance.Player, slot, stash, item.Id, mode,
+                    ItemBalanceAsset.PriceOf(item.DefinitionId), _repairConfig, out offer);
+        }
+
+        public ArmorRepairSystem.Result Repair(IReadOnlyList<ArmorRepairSystem.Offer> order)
+        {
+            if (!CanRepair) return ArmorRepairSystem.Result.Stale;
+            return ArmorRepairSystem.TryRepair(App.Instance.Player, order, ItemBalanceAsset.PriceOf, _repairConfig);
+        }
+
         public SlotConfig SlotSettings => DevCheats.SlotMachineSettings;
         readonly System.Random _slotRandom = new System.Random();
         System.Action<SlotSpin?> _pendingSpin;
@@ -700,6 +721,7 @@ namespace Session
             var context = new RaidContext(
                 deltaTime: _timeAdapter.DeltaTime,
                 slotConfig: SlotSettings,
+                repairConfig: new RepairConfig(LevelState.LevelId == "hideout" && Arena == null),
                 events: _eventBuffer,
                 time: _timeAdapter,
                 input: _inputAdapter,
@@ -850,6 +872,7 @@ namespace Session
                 }
             );
 
+            _repairConfig = context.RepairConfig;
             Arena?.BeginTick();
 
             // Armor may have been changed in the inventory since the last tick.

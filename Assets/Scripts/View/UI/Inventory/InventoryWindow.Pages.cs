@@ -25,7 +25,8 @@ namespace View.UI.Inventory
         bool _builder;
         int _cellPixels;
         // Leave room for four source slots, their gaps, the divider and the scrollbar.
-        int SourceCellSize => Mathf.Min(_cellPixels, 112);
+        int SourceCellSize(LootSubPanelElement panel) =>
+            panel.ClassListContains("shop-grid") ? 112 : Mathf.Min(_cellPixels, 112);
         AtomicVitals _vitals;
         DropdownField _filter;
         VisualElement _detail;
@@ -51,6 +52,7 @@ namespace View.UI.Inventory
             _soldItems = _buyback.Q<ScrollView>("soldItems");
             _stockTab = _tradeTabs.Q<Button>("stockTab");
             _buybackTab = _tradeTabs.Q<Button>("buybackTab");
+            BuildRepairs();
             _stockTab.clicked += () => SelectTradeTab(false);
             _buybackTab.clicked += () => SelectTradeTab(true);
             foreach (string page in new[] { "bag", "stash", "quests" })
@@ -119,7 +121,7 @@ namespace View.UI.Inventory
             int pitch = cell + 8;
             int grid = columns * pitch;
             int side = _builder ? 2 * pitch + 33 : 514;
-            _inner.style.marginBottom = _builder ? 35 : 124;
+            _inner.style.marginBottom = _repairOpen ? 0 : _builder ? 35 : 124;
             _window.style.unityBackgroundImageTintColor = new Color(1, 1, 1, _opacity.value / 100f);
             _inner.Q("sourceWindow").style.unityBackgroundImageTintColor = _window.style.unityBackgroundImageTintColor;
             _settings.Q<Label>("sizeLabel").text = $"Cell size    {cell} px";
@@ -132,10 +134,18 @@ namespace View.UI.Inventory
                 ? StyleKeyword.Null : contentHeight + 18 + 19;
             _window.Q("bag").style.width = grid;
             _backpackGrid.style.width = grid;
-            foreach (var slot in _backpackSlots)
+            _backpackGrid.style.height = rows * pitch;
+            // Use the same column count as the height calculation. At fractional
+            // panel scales a flex row can wrap its last slot onto an extra line.
+            for (int i = 0; i < _backpackSlots.Length; i++)
+            {
+                var slot = _backpackSlots[i];
                 slot.style.width = slot.style.height = cell;
+                slot.style.left = (i % columns) * pitch;
+                slot.style.top = (i / columns) * pitch;
+            }
 
-            foreach (var panel in _subPanels.Values) panel.SetCellSize(SourceCellSize);
+            foreach (var panel in _subPanels.Values) panel.SetCellSize(SourceCellSize(panel));
             _window.Q("side").style.width = side;
             _equipmentRow.style.width = _builder ? 2 * pitch + 1 : StyleKeyword.Null;
             foreach (var slot in _equipmentRow.Query<InventorySlotElement>().ToList())
@@ -400,6 +410,11 @@ namespace View.UI.Inventory
 
             float extra = _settings.ClassListContains("visible") ? 302f : 0f;
             float scale = _builder ? 1f : Mathf.Min(1f, (viewport - 20f) / (width + extra));
+            // Fit the whole window above the hotbar instead of compressing its rows.
+            float availableHeight = _backdrop.resolvedStyle.height - _inner.style.marginBottom.value.value;
+            float height = _inner.resolvedStyle.height;
+            if (!_builder && availableHeight > 0 && height > availableHeight)
+                scale = Mathf.Min(scale, availableHeight / height);
             float space = (viewport - width * scale) * .5f;
             float shift = Mathf.Max(0, extra * scale - space);
             _inner.style.scale = new Scale(new Vector3(scale, scale, 1));
@@ -542,8 +557,9 @@ namespace View.UI.Inventory
                 foreach (var sale in player.Buyback)
                     if (sale.Vendor == shop.OwnerNpcId) vendorCount++;
                 _buybackTab.text = $"Buyback ({vendorCount})";
+                _buybackTab.SetEnabled(vendorCount > 0);
                 _tradeTabs.style.display = vendorCount > 0 ? DisplayStyle.Flex : DisplayStyle.None;
-                if (vendorCount == 0) SelectTradeTab(false);
+                if (vendorCount == 0 && _buybackOpen) SelectTradeTab(false);
                 _saleCredits = -1;
             }
             if (_buybackOpen && _saleCredits != player.Credits) RenderSales();

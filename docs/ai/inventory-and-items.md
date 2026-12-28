@@ -25,9 +25,35 @@ Equipping projects item data into raid runtime state. Before replacement, raid d
 back to the owned item; the newly equipped item then rebuilds runtime armor/weapon state. KIA and
 extraction apply persistence policy after this synchronization.
 
+Bastion lists each armor model once alongside the configured non-armor stock. Only the vendor inventory expands.
+Bastion offers Repair separately from Trade in the NPC dialogue. The repair window uses the same
+range and close checks as trading. Its item list has no buying, selling or drag actions.
+Players can choose one service per damaged helmet or vest across equipment, backpack and stash.
+Hover previews the result. Selecting a service changes the order only. On confirmation,
+[ArmorRepairSystem](../../Assets/Scripts/Systems/ArmorRepairSystem.cs) revalidates every item
+and price before one debit. Duplicate, stale or unaffordable orders change nothing.
+Repaired items stay in place and permanently lose maximum durability.
+Protection uses the remaining maximum. Weight and vendor value use factory durability.
+Vendors quote armor from the balance table even when they do not stock it.
+Equipped protection updates through the usual inventory sync on the next tick.
+
 Medicine uses one system-owned lifecycle whether started from a bound quick slot or the inventory
 `Use` action. UI only submits the backpack slot; systems validate health/status, delay, interruption
 and consumption. Resource medkits preserve their remaining charge on the item instance.
+
+### Armor repair
+
+- Repair works only at Bastion in the hideout, never in a raid, the arena or a test fight.
+- Quick repair is offered only below the full-protection threshold and brings the piece back to it
+  or slightly above. Overhaul restores it to full or nearly full.
+- The permanent maximum loss grows with the durability restored and is never zero, so repairing
+  scratches can wear a piece out faster than one larger repair.
+- The maximum cannot drop below a share of factory durability. The repair that reaches this floor is
+  marked `Last`; after it the piece can still be worn or sold, but not repaired.
+- Price follows the restored durability and the balance-table price of the piece.
+- The exact target and loss vary slightly per piece. They are derived from its model and current
+  condition, so reopening the window, moving the item or reloading cannot reroll an offer.
+- Tuning lives in `RepairConfig` and reaches the system through `RaidContext`.
 
 ## Loot
 
