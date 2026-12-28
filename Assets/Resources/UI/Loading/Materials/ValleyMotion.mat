@@ -32,7 +32,7 @@ Material:
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
     - _Pines:
-        m_Texture: {fileID: 0}
+        m_Texture: {fileID: 2800000, guid: fa7b36aeef7549943946283b300040bd, type: 3}
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
     - _Rail:
@@ -79,11 +79,11 @@ Material:
     - _NearWidth: 365
     - _NearY: 123
     - _PineAlpha: 1
-    - _PineBlend: 0.06
+    - _PineBlend: 0.066
     - _PineHeight: 0.77
     - _PineKey: 0.08
     - _PineLight: 1
-    - _PineOffset: 0.08
+    - _PineOffset: 0.244
     - _PineSoft: 0.97
     - _PineSpeed: 3
     - _PineWidth: 0.81
@@ -126,11 +126,11 @@ Material:
     - _SunX: 0
     - _SunY: 0
     - _SunZoom: 1
-    - _ValleyBlend: 64
-    - _ValleyHeight: 935
+    - _ValleyBlend: 140
+    - _ValleyHeight: 698
     - _ValleyLight: 1
-    - _ValleyOffset: 0.025
-    - _ValleyY: 660
+    - _ValleyOffset: 0.187
+    - _ValleyY: 653
     - _WideSky: 0.45
     - _WideValley: 1000
     - _Wind: 1

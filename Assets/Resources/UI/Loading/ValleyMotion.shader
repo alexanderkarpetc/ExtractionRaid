@@ -82,7 +82,7 @@ Shader "Hidden/Loading/ValleyMotion"
         _PineSpeed ("Параллакс", Range(-8,8)) = 3
         _PineOffset ("Начальный сдвиг", Range(0,1)) = .08
         _PineWidth ("Частота повторов", Range(.3,2)) = .81
-        _PineHeight ("Высота", Range(.1,1.5)) = .77
+        _PineHeight ("Масштаб сосен", Range(.1,1.5)) = .77
         _PineBlend ("Ширина стыка", Range(.01,.25)) = .06
         _PineAlpha ("Непрозрачность", Range(0,1)) = 1
         _PineTint ("Оттенок сосен", Color) = (1,1,1,1)
@@ -153,6 +153,7 @@ Shader "Hidden/Loading/ValleyMotion"
             float _ValleyOffset, _ValleyY, _ValleyHeight, _ValleyBlend, _WideValley;
             float _ValleyLight;
             half4 _ValleyTint;
+            float4 _Pines_TexelSize;
             float _PineSpeed, _PineOffset, _PineWidth, _PineHeight, _PineBlend;
             float _PineAlpha, _PineLight;
             half4 _PineTint;
@@ -267,7 +268,7 @@ Shader "Hidden/Loading/ValleyMotion"
 
             half3 pines(half3 color, float2 uv, half opacity)
             {
-                half3 c = filtered(_Pines,uv,_Lod - .4);
+                half3 c = filtered(_Pines,uv,_Lod - log2(_PineHeight));
                 half edge = max(c.r,c.b);
                 half alpha = 1 - smoothstep(_PineKey,max(_PineSoft,_PineKey+.001),sqrt(c.g) - sqrt(edge));
                 c.g = min(c.g,edge);
@@ -315,12 +316,21 @@ Shader "Hidden/Loading/ValleyMotion"
                 color = plume(color,float2(dx.y,p.y-_StackBY) / _StackBSize,
                               _Travel.x * _StackBSpeed + _StackBOffset,_StackBAlpha);
 
-                // Overlap the exposed rocks at the ends of the foreground strip.
-                float2 trees = float2(frac((uv.x + _Travel.y * _PineSpeed) * _PineWidth + _PineOffset) * (1-_PineBlend),height / _PineHeight);
+                // Scale both axes uniformly in the 16:9 render target. The atlas
+                // has a clear middle strip between the left and right outcrops.
+                float treeWidth = _PineHeight * (_Pines_TexelSize.z / _Pines_TexelSize.w) * (size.y / size.x);
+                float span = 1 - _PineBlend;
+                float repeatWidth = max(1 / _PineWidth, treeWidth * span);
+                float phase = (uv.x + _Travel.y * _PineSpeed) / repeatWidth + _PineOffset;
+                float x = frac(phase) * repeatWidth / treeWidth;
+                // Extend only the empty gap. Never stretch the painted branches or pole.
+                x -= clamp(x - .5, 0, max(0, repeatWidth / treeWidth - span));
+                float2 trees = float2(x, height / _PineHeight);
+                if (trees.y > 1) return half4(color * _Tint.rgb * _Exposure,1);
                 // Composite both tree silhouettes independently so the sky
                 // cannot bleed through trunks in the overlapping strip.
                 if (trees.x < _PineBlend)
-                    color = pines(color,trees + float2(1-_PineBlend,0),1 - smoothstep(_PineBlend*5/6,_PineBlend,trees.x));
+                    color = pines(color,trees + float2(span,0),1 - smoothstep(_PineBlend*5/6,_PineBlend,trees.x));
                 color = pines(color,trees,smoothstep(0,_PineBlend*.2,trees.x));
                 return half4(color * _Tint.rgb * _Exposure,1);
             }
