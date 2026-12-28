@@ -26,7 +26,7 @@ namespace View.UI
             document.panelSettings = _panel;
             _root = document.rootVisualElement;
             _root.style.flexGrow = 1;
-            _art = new LoadingScreenArtwork(_root, destination, LoadingScreenSettings.Load());
+            _art = new LoadingScreenArtwork(_root, destination);
             UiPanelHitTest.Invalidate();
         }
 
@@ -58,7 +58,10 @@ namespace View.UI
     public sealed class LoadingScreenArtwork
     {
         readonly VisualElement _root, _fill;
-        const float RailTop = .744f;
+        public const string MaterialPath = "UI/Loading/Materials/ValleyMotion";
+        public Material Source { get; }
+        float _railTop = .744f;
+        bool _syncMaterial = true;
         readonly Image _sky, _atom;
         // The preview and game can share the same Resources textures.
         static int _users;
@@ -68,13 +71,12 @@ namespace View.UI
         RenderTexture _frame;
         float _topCrop;
         readonly Label _percent, _destination;
-        readonly LoadingScreenSettings.Layout _settings;
         int _lastPercent = -1;
 
-        public LoadingScreenArtwork(VisualElement root, string destination, LoadingScreenSettings.Layout settings)
+        public LoadingScreenArtwork(VisualElement root, string destination)
         {
             _root = root;
-            _settings = settings;
+            Source = Resources.Load<Material>(MaterialPath);
             _root.styleSheets.Add(Resources.Load<StyleSheet>("UI/Loading/Loading"));
             _root.AddToClassList("journey");
 
@@ -91,7 +93,7 @@ namespace View.UI
             _fill = new VisualElement { name = "progress" };
             track.Add(_fill);
             _root.Add(track);
-            _root.RegisterCallback<GeometryChangedEvent>(Resize);
+            _root.RegisterCallback<GeometryChangedEvent>(evt => Resize(evt.newRect.size));
         }
 
         Image AddImage(Texture2D texture)
@@ -102,17 +104,16 @@ namespace View.UI
             return image;
         }
 
-        void Resize(GeometryChangedEvent evt)
+        void Resize(Vector2 size)
         {
             // Keep the rail at the same height when cropping for wide or narrow panels.
-            var size = evt.newRect.size;
             float width = Mathf.Max(size.x, size.y * 16f / 9);
             float height = width * 9f / 16;
-            _topCrop = Mathf.Clamp((height - size.y) * RailTop / Mathf.Max(height, 1), 0, .19f);
+            _topCrop = Mathf.Clamp((height - size.y) * _railTop / Mathf.Max(height, 1), 0, .19f);
             _sky.style.width = width;
             _sky.style.left = (size.x - width) * .5f;
             _sky.style.height = height;
-            _sky.style.top = (size.y - height) * RailTop;
+            _sky.style.top = (size.y - height) * _railTop;
         }
 
         internal void Release()
@@ -148,10 +149,31 @@ namespace View.UI
             if (_root.panel != null) Animate(time);
         }
 
+        public void RefreshMaterial() => _syncMaterial = true;
+
+        void SyncMaterial()
+        {
+            // Copy authored values only. The animation clock and layout never dirty the asset.
+            if (Source) _motion.CopyPropertiesFromMaterial(Source);
+            else
+            {
+                var fallback = LoadingScreenSettings.Load();
+                _motion.SetFloat("_Speed", fallback.Speed);
+                _motion.SetFloat("_Drift", fallback.Drift);
+                _motion.SetFloat("_RailSpeed", fallback.RailSpeed);
+            }
+            if (!_motion.GetTexture("_Clouds")) _motion.SetTexture("_Clouds", _clouds);
+            if (!_motion.GetTexture("_Sunset")) _motion.SetTexture("_Sunset", _sunset);
+            if (!_motion.GetTexture("_Pines")) _motion.SetTexture("_Pines", _pines);
+            if (!_motion.GetTexture("_Rail")) _motion.SetTexture("_Rail", _rail);
+            _motion.SetFloat("_Lod", Mathf.Log((float)_landscape.width / _frame.width, 2));
+            _railTop = _motion.GetFloat("_RailTop");
+            Resize(_root.layout.size);
+            _syncMaterial = false;
+        }
+
         void Animate(float time)
         {
-            time *= _settings.Speed;
-            _atom.style.rotate = new Rotate(Angle.Degrees(time * 85f));
             if (!_acquired)
             {
                 _acquired = true;
@@ -165,18 +187,14 @@ namespace View.UI
             }
             if (!_frame)
             {
-                var shader = Resources.Load<Shader>("UI/Loading/ValleyMotion");
+                var shader = Source ? Source.shader : Resources.Load<Shader>("UI/Loading/ValleyMotion");
                 if (!shader || !shader.isSupported) return;
                 _motion = CoreUtils.CreateEngineMaterial(shader);
-                _motion.SetTexture("_Clouds", _clouds);
-                _motion.SetTexture("_Sunset", _sunset);
-                _motion.SetTexture("_Pines", _pines);
-                _motion.SetTexture("_Rail", _rail);
+                _syncMaterial = true;
                 // Match the visible 16:9 artwork to the display up to UHD.
                 int width = Application.isPlaying
                     ? Mathf.Clamp(Mathf.Max(Screen.width, Mathf.CeilToInt(Screen.height * 16f / 9)), 1280, 3840)
                     : 3840;
-                _motion.SetFloat("_Lod", Mathf.Log((float)_landscape.width / width, 2));
                 _frame = new RenderTexture(width, Mathf.RoundToInt(width * 9f / 16), 0)
                 {
                     hideFlags = HideFlags.HideAndDontSave,
@@ -184,12 +202,17 @@ namespace View.UI
                 };
                 _sky.image = _frame;
             }
+            if (_syncMaterial) SyncMaterial();
+            time *= _motion.GetFloat("_Speed");
+            _atom.style.rotate = new Rotate(Angle.Degrees(time * 85f));
             _motion.SetFloat("_TopCrop", _topCrop);
-            _motion.SetVector("_Travel", new Vector4(time, time * _settings.Drift,
-                time * _settings.RailSpeed, RailTop));
+            _motion.SetVector("_Travel", new Vector4(time, time * _motion.GetFloat("_Drift"),
+                time * _motion.GetFloat("_RailSpeed"), _railTop));
+            var valley = Source ? Source.GetTexture("_MainTex") : null;
             var previous = RenderTexture.active;
-            try { Graphics.Blit(_landscape, _frame, _motion); }
+            try { Graphics.Blit(valley ? valley : _landscape, _frame, _motion); }
             finally { RenderTexture.active = previous; }
+            _sky.MarkDirtyRepaint();
         }
     }
 }

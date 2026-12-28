@@ -10,7 +10,8 @@ namespace Editor
         static readonly string[] Destinations = { "HIDEOUT", "RAID", "FACTORY ARENA", "MAIN MENU" };
         static readonly string[] Formats = { "16:9", "21:9", "4:3" };
         static readonly float[] Ratios = { 16f / 9, 21f / 9, 4f / 3 };
-        [SerializeField] LoadingScreenSettings.Layout _draft;
+        int _materialHash;
+        float _speed;
         [SerializeField] bool _playing = true;
         [SerializeField] int _destination, _format, _progress = 55;
         [SerializeField] float _time;
@@ -28,7 +29,6 @@ namespace Editor
 
         void CreateGUI()
         {
-            _draft ??= JsonUtility.FromJson<LoadingScreenSettings.Layout>(JsonUtility.ToJson(LoadingScreenSettings.Load()));
             rootVisualElement.Clear();
             rootVisualElement.Add(new IMGUIContainer(Controls));
             _stage = new VisualElement();
@@ -40,7 +40,9 @@ namespace Editor
             _screen.style.position = Position.Absolute;
             rootVisualElement.styleSheets.Add(Resources.Load<StyleSheet>("UI/Theme/_tokens"));
             _stage.Add(_screen);
-            _art = new LoadingScreenArtwork(_screen, Destinations[_destination], _draft);
+            _art = new LoadingScreenArtwork(_screen, Destinations[_destination]);
+            _speed = Speed;
+            _materialHash = MaterialHash;
             _stage.RegisterCallback<GeometryChangedEvent>(_ => Fit());
             _screen.RegisterCallback<GeometryChangedEvent>(_ => Draw());
             _last = EditorApplication.timeSinceStartup;
@@ -61,14 +63,26 @@ namespace Editor
             _screen.style.scale = new Scale(new Vector3(scale, scale, 1));
         }
 
+        float Speed => _art.Source ? _art.Source.GetFloat("_Speed") : 1;
+        int MaterialHash => _art.Source ? _art.Source.ComputeCRC() : 0;
+
         void Tick()
         {
             double now = EditorApplication.timeSinceStartup;
-            if (_playing)
+            // Also detect undo, edits from a second Inspector and paused changes.
+            int hash = MaterialHash;
+            bool changed = hash != _materialHash;
+            if (changed)
             {
-                _time += Mathf.Min(.05f, (float)(now - _last));
-                Draw();
+                _materialHash = hash;
+                float speed = Speed;
+                if (_speed > 0 && speed > 0) _time *= _speed / speed;
+                _speed = speed;
+                _art.RefreshMaterial();
+                Repaint();
             }
+            if (_playing) _time += Mathf.Min(.05f, (float)(now - _last));
+            if (_playing || changed) Draw();
             _last = now;
         }
 
@@ -83,7 +97,7 @@ namespace Editor
                 if (GUILayout.Button("Frame +", EditorStyles.toolbarButton))
                 {
                     _playing = false;
-                    _time += 1f / (24 * _draft.Speed);
+                    _time += 1f / (24 * Mathf.Max(.01f, Speed));
                 }
                 _destination = EditorGUILayout.Popup(_destination, Destinations, EditorStyles.toolbarPopup, GUILayout.Width(130));
                 int format = EditorGUILayout.Popup(_format, Formats, EditorStyles.toolbarPopup, GUILayout.Width(70));
@@ -94,41 +108,38 @@ namespace Editor
             }
             using (new EditorGUILayout.HorizontalScope())
             {
-                Slider("Valley", ref _draft.Drift, 0f, .05f);
-                Slider("Rail", ref _draft.RailSpeed, 0f, 1f);
-                float speed = _draft.Speed;
-                Slider("Speed", ref _draft.Speed, .1f, 2f);
-                if (speed != _draft.Speed) _time *= speed / _draft.Speed;
-                if (GUILayout.Button("Revert", GUILayout.Width(95)))
+                var material = _art.Source;
+                if (!material)
                 {
-                    JsonUtility.FromJsonOverwrite(JsonUtility.ToJson(LoadingScreenSettings.Load()), _draft);
-                    Draw();
+                    GUILayout.Label("Missing ValleyMotion material");
+                    return;
                 }
-                if (GUILayout.Button("Save to game", GUILayout.Width(95))) SaveLayout();
+                if (GUILayout.Button("Material", GUILayout.Width(85)))
+                {
+                    Selection.activeObject = material;
+                    EditorGUIUtility.PingObject(material);
+                }
+                Slider(material, "Valley", "_Drift", -.1f, .1f);
+                Slider(material, "Rail", "_RailSpeed", -2f, 2f);
+                Slider(material, "Speed", "_Speed", 0f, 3f);
+                if (GUILayout.Button("Save material", GUILayout.Width(110)))
+                {
+                    AssetDatabase.SaveAssetIfDirty(material);
+                    ShowNotification(new GUIContent("Material saved"));
+                }
             }
-            if (!GUI.changed) return;
-            Draw();
+            if (GUI.changed) Draw();
         }
 
-        static void Slider(string title, ref float value, float min, float max)
+        static void Slider(Material material, string title, string property, float min, float max)
         {
             GUILayout.Label(title, GUILayout.Width(45));
-            value = EditorGUILayout.Slider(value, min, max);
-        }
-
-        void SaveLayout()
-        {
-            var asset = Resources.Load<LoadingScreenSettings>(LoadingScreenSettings.Path);
-            if (!asset)
-            {
-                asset = CreateInstance<LoadingScreenSettings>();
-                AssetDatabase.CreateAsset(asset, "Assets/Resources/" + LoadingScreenSettings.Path + ".asset");
-            }
-            Undo.RecordObject(asset, "Change loading screen");
-            asset.Values = JsonUtility.FromJson<LoadingScreenSettings.Layout>(JsonUtility.ToJson(_draft));
-            EditorUtility.SetDirty(asset);
-            AssetDatabase.SaveAssetIfDirty(asset);
-            ShowNotification(new GUIContent("Loading screen saved"));
+            EditorGUI.BeginChangeCheck();
+            float value = EditorGUILayout.Slider(material.GetFloat(property), min, max);
+            if (!EditorGUI.EndChangeCheck()) return;
+            Undo.RecordObject(material, "Change loading screen " + title);
+            material.SetFloat(property, value);
+            EditorUtility.SetDirty(material);
         }
     }
 }

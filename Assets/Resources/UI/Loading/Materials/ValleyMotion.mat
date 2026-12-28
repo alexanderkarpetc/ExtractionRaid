@@ -1,0 +1,149 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!21 &2100000
+Material:
+  serializedVersion: 8
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_Name: ValleyMotion
+  m_Shader: {fileID: 4800000, guid: 6c47f4f25c33156469094e3c0d1ad3e2, type: 3}
+  m_Parent: {fileID: 0}
+  m_ModifiedSerializedProperties: 0
+  m_ValidKeywords: []
+  m_InvalidKeywords: []
+  m_LightmapFlags: 4
+  m_EnableInstancingVariants: 0
+  m_DoubleSidedGI: 0
+  m_CustomRenderQueue: -1
+  stringTagMap: {}
+  disabledShaderPasses: []
+  m_LockedProperties: 
+  m_SavedProperties:
+    serializedVersion: 3
+    m_TexEnvs:
+    - _Clouds:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _MainTex:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _Pines:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _Rail:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _Sunset:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    m_Ints: []
+    m_Floats:
+    - _Bend: 2.7
+    - _CloudKey: 0.025
+    - _CloudSoft: 0.78
+    - _Curl: 1.35
+    - _Despill: 0.67
+    - _Drift: 0.018
+    - _Exposure: 1
+    - _FadeStart: 0.35
+    - _FarAlpha: 0.69
+    - _FarJitter: 44
+    - _FarOffset: 163
+    - _FarSpacing: 485
+    - _FarSpeed: 12
+    - _FarVariation: 105
+    - _FarWidth: 260
+    - _FarY: 177
+    - _FilterWidth: 1
+    - _GlowCore: 65
+    - _GlowIntensity: 1
+    - _GlowRadius: 360
+    - _Horizon: 0.287
+    - _KeyGreen: 0.37
+    - _KeyGreenSoft: 0.21
+    - _KeyRed: 0.6
+    - _KeyRedSoft: 0.26
+    - _NearAlpha: 0.94
+    - _NearJitter: 43
+    - _NearOffset: 198
+    - _NearSpacing: 665
+    - _NearSpeed: 22
+    - _NearVariation: 100
+    - _NearWidth: 365
+    - _NearY: 123
+    - _PineAlpha: 1
+    - _PineBlend: 0.06
+    - _PineHeight: 0.77
+    - _PineKey: 0.08
+    - _PineLight: 1
+    - _PineOffset: 0.08
+    - _PineSoft: 0.97
+    - _PineSpeed: 3
+    - _PineWidth: 0.81
+    - _Radius: 3
+    - _RailHeight: 1040
+    - _RailHighlights: 0.87
+    - _RailLight: 1
+    - _RailOffset: 0
+    - _RailShade: 0.66
+    - _RailSpeed: 0.47
+    - _RailTop: 0.744
+    - _RailWidth: 1
+    - _RailY: 136
+    - _Rise: 50
+    - _ShadeBottom: 354
+    - _ShadeTop: 175
+    - _SkyEnd: 394
+    - _SkyFeather: 19
+    - _SkyLight: 1
+    - _SkyStart: 255
+    - _SmokeDensity: 1
+    - _SmokeDetail: 0.38
+    - _SmokeScale: 12
+    - _SmokeSoft: 1.32
+    - _SmokeSpeed: 1
+    - _Speed: 1
+    - _Spread: 14
+    - _StackAAlpha: 0.96
+    - _StackAOffset: 0
+    - _StackASize: 1
+    - _StackASpeed: 1
+    - _StackAX: 799
+    - _StackAY: 301
+    - _StackBAlpha: 0.87
+    - _StackBOffset: 5
+    - _StackBSize: 0.8196721
+    - _StackBSpeed: 0.83
+    - _StackBX: 1185
+    - _StackBY: 331
+    - _SunX: 0
+    - _SunY: 0
+    - _SunZoom: 1
+    - _ValleyBlend: 64
+    - _ValleyHeight: 935
+    - _ValleyLight: 1
+    - _ValleyOffset: 0.025
+    - _ValleyY: 660
+    - _WideSky: 0.45
+    - _WideValley: 1000
+    - _Wind: 1
+    m_Colors:
+    - _FarTint: {r: 1, g: 1, b: 1, a: 1}
+    - _NearTint: {r: 1, g: 1, b: 1, a: 1}
+    - _PineTint: {r: 1, g: 1, b: 1, a: 1}
+    - _RailTint: {r: 1, g: 1, b: 1, a: 1}
+    - _SkyTint: {r: 1, g: 1, b: 1, a: 1}
+    - _SmokeDark: {r: 0.41002086, g: 0.25766778, b: 0.22658285, a: 1}
+    - _SmokeLight: {r: 0.9776916, g: 0.67263293, b: 0.41687006, a: 1}
+    - _SunGlow: {r: 0.6012434, g: 0.37342668, b: 0.18281266, a: 1}
+    - _Tint: {r: 1, g: 1, b: 1, a: 1}
+    - _ValleyTint: {r: 1, g: 1, b: 1, a: 1}
+  m_BuildTextureStacks: []
+  m_AllowLocking: 1
