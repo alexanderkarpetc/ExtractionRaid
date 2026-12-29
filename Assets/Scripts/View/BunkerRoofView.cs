@@ -6,6 +6,7 @@ namespace View
     public sealed class BunkerRoofView : MonoBehaviour
     {
         [SerializeField] Renderer[] _roof;
+        [SerializeField, HideInInspector] Renderer[] _decalRenderers;
         [SerializeField] Bounds[] _localZones;
         [SerializeField, Min(0.01f)] float _fadeSeconds = 0.3f;
         [SerializeField, Min(0f)] float _exitMargin = 0.65f;
@@ -54,7 +55,14 @@ namespace View
         {
             _fade = fade;
             _block ??= new MaterialPropertyBlock();
-            foreach (var part in _roof)
+            ApplyTo(_roof, fade);
+            ApplyTo(_decalRenderers, fade);
+        }
+
+        void ApplyTo(Renderer[] parts, float fade)
+        {
+            if (parts == null) return;
+            foreach (var part in parts)
             {
                 if (!part) continue;
                 part.GetPropertyBlock(_block);
