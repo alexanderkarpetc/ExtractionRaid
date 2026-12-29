@@ -33,6 +33,30 @@ namespace Tests.EditMode
             LogAssert.Expect(LogType.Error, new Regex("Save file is damaged"));
 
         [Test]
+        public void EditorProfile_IsIndependentOfExistingPlayerSaveAndBackup()
+        {
+            var editor = SaveManager.GetProfilePath(_dir, Application.isEditor);
+            var player = SaveManager.GetProfilePath(_dir, isEditor: false);
+            Assert.AreEqual(_path, player);
+            Assert.AreEqual(Path.Combine(_dir, "save_editor.json"), editor);
+
+            Assert.IsTrue(SaveManager.Save(WithCredits(1), player));
+            Assert.IsTrue(SaveManager.Save(WithCredits(2), player));
+            Assert.IsFalse(SaveManager.HasSave(editor));
+            Assert.IsNull(SaveManager.Load(editor));
+
+            Assert.IsTrue(SaveManager.Save(WithCredits(10), editor));
+            Assert.IsTrue(SaveManager.Save(WithCredits(20), editor));
+            File.Delete(editor);
+            Assert.AreEqual(10, SaveManager.Load(editor).Credits);
+            SaveManager.Delete(editor);
+
+            Assert.IsFalse(SaveManager.HasSave(editor));
+            Assert.AreEqual(2, SaveManager.Load(player).Credits);
+            Assert.AreEqual(1, SaveManager.Load(player + ".bak").Credits);
+        }
+
+        [Test]
         public void Load_WithoutFiles_ReturnsNull()
         {
             Assert.IsFalse(SaveManager.HasSave(_path));

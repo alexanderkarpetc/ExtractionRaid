@@ -120,6 +120,7 @@ namespace Editor
                     EditorGUIUtility.PingObject(material);
                 }
                 Slider(material, "Valley", "_Drift", -.1f, .1f);
+                Slider(material, "Pines", "_PineDrift", -.4f, .4f);
                 Slider(material, "Rail", "_RailSpeed", -2f, 2f);
                 Slider(material, "Speed", "_Speed", 0f, 3f);
                 if (GUILayout.Button("Save material", GUILayout.Width(110)))

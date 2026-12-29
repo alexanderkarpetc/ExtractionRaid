@@ -88,6 +88,9 @@ namespace View
         Image _armorBgImage;
 
         public static WorldHealthBar Create(Transform parent, float maxHp, bool playerStyle = false)
+            => Create(parent, maxHp, playerStyle, Shader.Find("UI/HealthBarFill"));
+
+        public static WorldHealthBar Create(Transform parent, float maxHp, bool playerStyle, Shader shader)
         {
             float w = DevCheats.HBarWidth;
             float h = DevCheats.HBarHeight;
@@ -125,18 +128,31 @@ namespace View
 
             var image = fillGo.AddComponent<Image>();
 
-            // Create per-instance material from shader
-            var shader = Shader.Find("UI/HealthBarFill");
-            var mat = new Material(shader);
-            mat.SetFloat(PropPaddingX, PaddingX);
-            mat.SetFloat(PropPaddingY, PaddingY);
-            if (playerStyle)
+            // A stripped or unsupported effect must never interrupt player spawn.
+            var color = playerStyle ? new Color(0.60f, 1f, 0.41f) : ColorHigh;
+            Material mat = null;
+            if (shader != null && shader.isSupported)
             {
-                mat.EnableKeyword("ATOMIC_PLAYER_BAR");
-                mat.SetTexture("_MeterTex", Resources.Load<Texture2D>("UI/Atomic/Surfaces/Meter"));
-                mat.SetTexture("_SegmentsTex", Resources.Load<Texture2D>("UI/Atomic/Surfaces/Segments"));
+                mat = new Material(shader);
+                mat.SetFloat(PropPaddingX, PaddingX);
+                mat.SetFloat(PropPaddingY, PaddingY);
+                if (playerStyle)
+                {
+                    mat.EnableKeyword("ATOMIC_PLAYER_BAR");
+                    mat.SetTexture("_MeterTex", Resources.Load<Texture2D>("UI/Atomic/Surfaces/Meter"));
+                    mat.SetTexture("_SegmentsTex", Resources.Load<Texture2D>("UI/Atomic/Surfaces/Segments"));
+                }
+                mat.SetColor(PropBarColor, color);
+                mat.SetFloat(PropFill, 1f);
+                mat.SetFloat(PropTrailFill, 1f);
+                mat.SetFloat(PropFlashT, 1f);
+                image.material = mat;
             }
-            image.material = mat;
+            else
+            {
+                fillRect.offsetMin = fillRect.offsetMax = Vector2.zero;
+                image.color = color;
+            }
 
             var bar = go.AddComponent<WorldHealthBar>();
             bar._playerStyle = playerStyle;
@@ -147,13 +163,6 @@ namespace View
             bar._fillRect = fillRect;
             bar._currentHp = maxHp;
             bar._maxHp = maxHp;
-
-            // Initialize shader with full-HP defaults so there's no visual pop on first damage
-            // World-space UI passes through scene grading before the HUD is composited.
-            mat.SetColor(PropBarColor, playerStyle ? new Color(0.60f, 1f, 0.41f) : ColorHigh);
-            mat.SetFloat(PropFill, 1f);
-            mat.SetFloat(PropTrailFill, 1f);
-            mat.SetFloat(PropFlashT, 1f);
 
             // The player's overhead bar shows health only.
             if (!playerStyle) bar.CreateArmorBar(go.transform, w, h);
@@ -335,6 +344,8 @@ namespace View
                 _flashTimer = 1f;
             }
 
+            if (_material == null && _fill != newFill)
+                _fillRect.anchorMax = new Vector2(newFill, 1f);
             _fill = newFill;
 
             if (_playerStyle) return; // Keep the same green at all fill levels as AtomicVitals.
@@ -349,7 +360,8 @@ namespace View
             else
                 barColor = ColorLow;
 
-            _material.SetColor(PropBarColor, barColor);
+            if (_material != null) _material.SetColor(PropBarColor, barColor);
+            else _image.color = barColor;
         }
 
         void LateUpdate()
@@ -420,6 +432,8 @@ namespace View
                     _lastFontSize = fontSize;
                 }
             }
+
+            if (_material == null) return;
 
             var fillOffset = new Vector2(
                 w * PaddingX / (1f - 2f * PaddingX),

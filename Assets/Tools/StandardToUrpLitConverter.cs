@@ -1,3 +1,4 @@
+#if UNITY_EDITOR
 // StandardToShaderConverter.cs
 // Положи файл в Assets/Editor/
 // В Unity: Tools > Materials > Convert Standard Materials
@@ -496,3 +497,4 @@ public class StandardToShaderConverter : EditorWindow
         }
     }
 }
+#endif

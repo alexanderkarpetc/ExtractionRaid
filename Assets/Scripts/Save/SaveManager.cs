@@ -13,11 +13,14 @@ namespace Save
     /// </summary>
     public static class SaveManager
     {
-        const string FileName = "save.json";
         const string TempSuffix = ".tmp";
         const string BackupSuffix = ".bak";
 
-        static string FilePath => Path.Combine(Application.persistentDataPath, FileName);
+        static string FilePath => GetProfilePath(Application.persistentDataPath, Application.isEditor);
+
+        // Play Mode and the standalone game can share the same persistentDataPath.
+        public static string GetProfilePath(string directory, bool isEditor) =>
+            Path.Combine(directory, isEditor ? "save_editor.json" : "save.json");
 
         public static bool Save(SaveData data) => Save(data, FilePath);
         public static SaveData Load() => Load(FilePath);

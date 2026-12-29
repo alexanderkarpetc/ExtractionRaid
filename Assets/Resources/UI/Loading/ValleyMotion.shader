@@ -4,6 +4,7 @@ Shader "Hidden/Loading/ValleyMotion"
     {
         _Speed ("Общая скорость", Range(0,3)) = 1
         _Drift ("Скорость долины", Range(-.1,.1)) = .018
+        _PineDrift ("Скорость сосен", Range(-.4,.4)) = .054
         _RailSpeed ("Скорость моста", Range(-2,2)) = .47
         _RailTop ("Стык с мостом", Range(.55,.90)) = .744
         _FilterWidth ("Сглаживание", Range(0,2)) = 1
@@ -79,7 +80,6 @@ Shader "Hidden/Loading/ValleyMotion"
         _ValleyTint ("Оттенок долины", Color) = (1,1,1,1)
         _ValleyLight ("Яркость долины", Range(0,2)) = 1
 
-        _PineSpeed ("Параллакс", Range(-8,8)) = 3
         _PineOffset ("Начальный сдвиг", Range(0,1)) = .08
         _PineWidth ("Частота повторов", Range(.3,2)) = .81
         _PineHeight ("Масштаб сосен", Range(.1,1.5)) = .77
@@ -154,7 +154,7 @@ Shader "Hidden/Loading/ValleyMotion"
             float _ValleyLight;
             half4 _ValleyTint;
             float4 _Pines_TexelSize;
-            float _PineSpeed, _PineOffset, _PineWidth, _PineHeight, _PineBlend;
+            float _PineDrift, _PineOffset, _PineWidth, _PineHeight, _PineBlend;
             float _PineAlpha, _PineLight;
             half4 _PineTint;
             float _RailOffset, _RailWidth, _RailY, _RailHeight, _RailHighlights;
@@ -321,7 +321,7 @@ Shader "Hidden/Loading/ValleyMotion"
                 float treeWidth = _PineHeight * (_Pines_TexelSize.z / _Pines_TexelSize.w) * (size.y / size.x);
                 float span = 1 - _PineBlend;
                 float repeatWidth = max(1 / _PineWidth, treeWidth * span);
-                float phase = (uv.x + _Travel.y * _PineSpeed) / repeatWidth + _PineOffset;
+                float phase = (uv.x + _Travel.x * _PineDrift) / repeatWidth + _PineOffset;
                 float x = frac(phase) * repeatWidth / treeWidth;
                 // Extend only the empty gap. Never stretch the painted branches or pole.
                 x -= clamp(x - .5, 0, max(0, repeatWidth / treeWidth - span));
