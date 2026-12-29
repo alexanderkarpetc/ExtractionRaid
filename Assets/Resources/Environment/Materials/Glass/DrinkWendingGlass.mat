@@ -174,7 +174,7 @@ Material:
     - _Color2: {r: 1, g: 1, b: 1, a: 0}
     - _ColorEmission: {r: 1, g: 1, b: 1, a: 0}
     - _EmissionColor: {r: 0, g: 0, b: 0, a: 1}
-    - _GlassColor: {r: 1, g: 1, b: 1, a: 1}
+    - _GlassColor: {r: 0.3537736, g: 0.93494064, b: 1, a: 1}
     - _GlassTint: {r: 1, g: 0.5309945, b: 0, a: 1}
     - _ReflectionColor: {r: 0.6981132, g: 0.6981132, b: 0.6981132, a: 1}
     - _ReflectionTint: {r: 1, g: 0, b: 0, a: 1}
