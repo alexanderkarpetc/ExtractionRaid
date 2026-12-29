@@ -13,6 +13,7 @@ namespace View
 
         const string Key = "Graphics.";
         static UniversalRenderPipelineAsset _original, _runtime;
+        static bool _raidShadows;
 
         public static List<Vector2Int> Resolutions()
         {
@@ -53,6 +54,7 @@ namespace View
         {
             _original = QualitySettings.renderPipeline as UniversalRenderPipelineAsset;
             _runtime = null;
+            _raidShadows = false;
             Application.quitting -= Cleanup;
             Application.quitting += Cleanup;
             if (!PlayerPrefs.HasKey(Key + "Quality")) return;
@@ -92,8 +94,19 @@ namespace View
 
             QualitySettings.vSyncCount = 0;
             Application.targetFrameRate = Fps;
+            ApplyPipeline(Quality);
+        }
+
+        internal static void SetRaidShadows(bool enabled)
+        {
+            _raidShadows = enabled;
+            ApplyPipeline(Read().Quality);
+        }
+
+        static void ApplyPipeline(int quality)
+        {
             if (!_original) return;
-            if (Quality == 2)
+            if (quality == 2 && !_raidShadows)
             {
                 Cleanup();
                 return;
@@ -105,11 +118,17 @@ namespace View
                 _runtime = Object.Instantiate(_original);
                 _runtime.hideFlags = HideFlags.HideAndDontSave;
             }
-            bool low = Quality == 0;
-            _runtime.renderScale = _original.renderScale * (low ? .7f : .85f);
-            _runtime.shadowDistance = _original.shadowDistance * (low ? .5f : .75f);
-            _runtime.shadowCascadeCount = low ? 1 : 2;
-            _runtime.mainLightShadowmapResolution = low ? 512 : 1024;
+            bool low = quality == 0;
+            _runtime.renderScale = _original.renderScale * (low ? .7f : quality == 1 ? .85f : 1f);
+            var shadows = _raidShadows ? Dev.ViewCheats.Config.RaidShadows : null;
+            // URP measures from the camera, about 20 m from the player in Level_01.
+            _runtime.shadowDistance = shadows
+                ? (shadows.Radius > 0f ? 20f + shadows.Radius : 0f)
+                : _original.shadowDistance * (low ? .5f : .75f);
+            _runtime.shadowCascadeCount = shadows ? shadows.Cascades : low ? 1 : 2;
+            int presetSize = low ? 512 : quality == 1 ? 1024 : _original.mainLightShadowmapResolution;
+            _runtime.mainLightShadowmapResolution = shadows && shadows.ShadowMapResolution != 0
+                ? (int)shadows.ShadowMapResolution : presetSize;
             QualitySettings.renderPipeline = _runtime;
         }
     }

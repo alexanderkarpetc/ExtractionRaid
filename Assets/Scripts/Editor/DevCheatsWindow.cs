@@ -132,6 +132,7 @@ namespace Editor
 
         void OnGUI()
         {
+            _showShadowStats = false;
             DrawHeaderBanner();
 
             if (_so == null || _so.targetObject == null)
@@ -216,6 +217,7 @@ namespace Editor
                 if (view != null)
                 {
                     DrawSection("🎬 Camera Shake", view.CameraShake);
+                    DrawSection("Raid Shadows (Level_01)", view.RaidShadows);
                     DrawSection("⚡ Hit Flash", view.HitFlash);
                     DrawSection("💥 Impact VFX (per-archetype)", view.ImpactVfx);
                     DrawSection("🩸 Blood Decals", view.BloodDecal);
@@ -333,6 +335,13 @@ namespace Editor
             EditorGUILayout.Space(4);
         }
 
+        bool _showShadowStats;
+
+        void OnInspectorUpdate()
+        {
+            if (_showShadowStats && Application.isPlaying) Repaint();
+        }
+
         void DrawSection(string title, ScriptableObject section)
         {
             EditorGUILayout.Space(4);
@@ -358,6 +367,11 @@ namespace Editor
             editor.OnInspectorGUI();
             if (EditorGUI.EndChangeCheck())
                 EditorUtility.SetDirty(section);
+            if (section is ViewCheatsRaidShadowsSection && Application.isPlaying)
+            {
+                _showShadowStats = true;
+                EditorGUILayout.LabelField($"Game View    Tris {UnityStats.triangles:N0}    Batches {UnityStats.batches:N0}");
+            }
             EditorGUI.indentLevel--;
         }
 
@@ -1227,6 +1241,7 @@ namespace Editor
             var so = new SerializedObject(config);
 
             CreateSectionIfMissing<ViewCheatsCameraShakeSection>(so, "_cameraShake", folder, "CameraShake");
+            CreateSectionIfMissing<ViewCheatsRaidShadowsSection>(so, "_raidShadows", folder, "RaidShadows");
             CreateSectionIfMissing<ViewCheatsBloodDecalSection>(so, "_bloodDecal", folder, "BloodDecal");
             CreateSectionIfMissing<ViewCheatsBulletHoleSection>(so, "_bulletHole", folder, "BulletHole");
             CreateSectionIfMissing<ViewCheatsCasingsSection>(so, "_casings", folder, "Casings");

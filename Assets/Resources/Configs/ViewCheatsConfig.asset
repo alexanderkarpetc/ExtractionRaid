@@ -13,6 +13,7 @@ MonoBehaviour:
   m_Name: ViewCheatsConfig
   m_EditorClassIdentifier: Game::Dev.ViewCheatsConfig
   _cameraShake: {fileID: 11400000, guid: 4efe7b64e11b74913aa4296c3a20330a, type: 2}
+  _raidShadows: {fileID: 11400000, guid: 24f8111d9cd142b4399c60b6c985a2b8, type: 2}
   _bloodDecal: {fileID: 11400000, guid: d57b6757c2ce2473f8759118c827a372, type: 2}
   _bulletHole: {fileID: 11400000, guid: 2958d4a28f4734cfeafb2b8f38636371, type: 2}
   _casings: {fileID: 11400000, guid: 2b196e84ad13b499fb13c3b2136bfa82, type: 2}

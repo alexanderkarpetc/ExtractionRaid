@@ -38,10 +38,70 @@ namespace View
         // Gunplay A.3 — additive shake offset, layered after main follow lerp.
         CameraShake _shake;
         CameraObstacleHider _obstacleHider;
+        CullingGroup _shadowGroup;
+        (float radius, int cascades, ViewCheatsRaidShadowsSection.MapSize resolution) _shadowSettings;
+        readonly System.Collections.Generic.List<(MeshRenderer renderer, ShadowCastingMode mode)> _casters = new();
+
+        // Track fixed scenery in native distance bands. Moving characters keep their own shadows.
+        void StartLocalShadows()
+        {
+            var meshes = new System.Collections.Generic.List<MeshRenderer>();
+            foreach (var root in gameObject.scene.GetRootGameObjects())
+            {
+                root.GetComponentsInChildren(true, meshes);
+                foreach (var mesh in meshes)
+                {
+                    var mode = mesh.shadowCastingMode;
+                    if (mode != ShadowCastingMode.On && mode != ShadowCastingMode.TwoSided) continue;
+                    if (mesh.GetComponentInParent<Rigidbody>(true) || mesh.GetComponentInParent<Animator>(true)) continue;
+                    _casters.Add((mesh, mode));
+                }
+            }
+
+            var spheres = new BoundingSphere[_casters.Count];
+            for (int i = 0; i < spheres.Length; i++)
+            {
+                var bounds = _casters[i].renderer.bounds;
+                spheres[i] = new BoundingSphere(bounds.center, bounds.extents.magnitude);
+            }
+            _shadowGroup = new CullingGroup { targetCamera = GetComponent<Camera>() };
+            _shadowGroup.SetDistanceReferencePoint(_target);
+            _shadowGroup.SetBoundingSpheres(spheres);
+            _shadowGroup.SetBoundingSphereCount(spheres.Length);
+            _shadowGroup.onStateChanged = OnShadowDistanceChanged;
+        }
+
+        void RefreshLocalShadows()
+        {
+            var settings = ViewCheats.Config.RaidShadows;
+            var next = (settings.Radius, settings.Cascades, settings.ShadowMapResolution);
+            if (_shadowSettings == next) return;
+            if (_shadowSettings.radius != settings.Radius || _shadowSettings.cascades == 0)
+                _shadowGroup.SetBoundingDistances(new[] { settings.Radius, float.PositiveInfinity });
+            _shadowSettings = next;
+            GraphicsPreferences.SetRaidShadows(true);
+        }
+
+        void OnShadowDistanceChanged(CullingGroupEvent change)
+        {
+            if (change.currentDistance == change.previousDistance) return;
+            var (mesh, mode) = _casters[change.index];
+            if (mesh) mesh.shadowCastingMode = change.currentDistance == 0 ? mode : ShadowCastingMode.Off;
+        }
+
+        void OnDestroy()
+        {
+            if (_shadowGroup == null) return;
+            _shadowGroup.Dispose();
+            foreach (var (mesh, mode) in _casters)
+                if (mesh) mesh.shadowCastingMode = mode;
+            GraphicsPreferences.SetRaidShadows(false);
+        }
 
         public void SetTarget(Transform target)
         {
             _target = target;
+            if (_shadowGroup != null && target) _shadowGroup.SetDistanceReferencePoint(target);
             _menuFollowOffset = null;
             _obstacleHider?.SetTarget(target);
 
@@ -76,6 +136,8 @@ namespace View
         void LateUpdate()
         {
             if (_target == null) return;
+            if (_shadowGroup == null && gameObject.scene.name == "Level_01") StartLocalShadows();
+            if (_shadowGroup != null) RefreshLocalShadows();
 
             var player = App.Instance?.RaidSession?.RaidState?.PlayerEntity;
             if (player != null && (player.IsInventoryOpen || player.IsInMenu))

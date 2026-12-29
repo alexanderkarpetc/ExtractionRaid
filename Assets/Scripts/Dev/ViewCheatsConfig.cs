@@ -18,6 +18,7 @@ namespace Dev
     public class ViewCheatsConfig : ScriptableObject
     {
         [SerializeField] ViewCheatsCameraShakeSection _cameraShake;
+        [SerializeField] ViewCheatsRaidShadowsSection _raidShadows;
         [SerializeField] ViewCheatsBloodDecalSection _bloodDecal;
         [SerializeField] ViewCheatsBulletHoleSection _bulletHole;
         [SerializeField] ViewCheatsCasingsSection _casings;
@@ -38,6 +39,8 @@ namespace Dev
         // Lazy-create fallbacks for null sections (in-memory defaults)
         public ViewCheatsCameraShakeSection CameraShake =>
             _cameraShake ? _cameraShake : (_cameraShake = CreateInstance<ViewCheatsCameraShakeSection>());
+        public ViewCheatsRaidShadowsSection RaidShadows =>
+            _raidShadows ? _raidShadows : (_raidShadows = CreateInstance<ViewCheatsRaidShadowsSection>());
 
         public ViewCheatsBloodDecalSection BloodDecal =>
             _bloodDecal ? _bloodDecal : (_bloodDecal = CreateInstance<ViewCheatsBloodDecalSection>());
