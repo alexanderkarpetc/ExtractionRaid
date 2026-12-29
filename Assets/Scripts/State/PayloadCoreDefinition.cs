@@ -31,6 +31,9 @@ namespace State
                  "See docs/ai/tasks.md M2.4.")]
         [SerializeField] GameObject _basePrefab;
 
+        [Tooltip("Deliveries that replace the shared base and barrel with their own pair of models.")]
+        [SerializeField] PayloadModelOverride[] _modelOverrides = System.Array.Empty<PayloadModelOverride>();
+
         public string Id          => _id;
         public string Archetype   => _archetype;
         /// <summary>Human-readable name used in weapon archetype labels (e.g. "Ballistic", "Laser").</summary>
@@ -42,6 +45,25 @@ namespace State
         /// Null = invalid configuration; weapon assembly fails з WeaponAssemblyFailed event.
         /// </summary>
         public GameObject BasePrefab => _basePrefab;
+
+        /// <summary>
+        /// Models for this payload with the given delivery: an authored override, otherwise the shared
+        /// base with the delivery's own barrel.
+        /// </summary>
+        public void ResolveModels(DeliveryCoreDefinition delivery, out GameObject basePrefab, out GameObject barrelPrefab)
+        {
+            basePrefab   = _basePrefab;
+            barrelPrefab = delivery != null ? delivery.BarrelPrefab : null;
+            if (delivery == null || _modelOverrides == null) return;
+
+            foreach (var entry in _modelOverrides)
+            {
+                if (entry.DeliveryId != delivery.Id || entry.BasePrefab == null || entry.BarrelPrefab == null) continue;
+                basePrefab   = entry.BasePrefab;
+                barrelPrefab = entry.BarrelPrefab;
+                return;
+            }
+        }
 
         /// <summary>
         /// Common payload stats for the given rarity tier. Unauthored higher tiers
@@ -67,5 +89,14 @@ namespace State
             if (array == null || array.Length != length)
                 System.Array.Resize(ref array, length);
         }
+    }
+
+    /// <summary>A pair of models used instead of the shared ones for one delivery. Visual only.</summary>
+    [System.Serializable]
+    public struct PayloadModelOverride
+    {
+        public string     DeliveryId;
+        public GameObject BasePrefab;
+        public GameObject BarrelPrefab;
     }
 }

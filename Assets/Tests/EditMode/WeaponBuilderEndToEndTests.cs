@@ -218,6 +218,44 @@ namespace Tests.EditMode
             WeaponBuilderTestFactory.DestroyAll(ballisticWithBase, db2, baseStub);
         }
 
+        [TestCase("SingleAction", true)]
+        [TestCase("Auto", false)]
+        public void Assembly_UsesModelOverride_OnlyForItsDelivery(string deliveryId, bool overridden)
+        {
+            var sharedBase   = WeaponBuilderTestFactory.MakeStubBasePrefab("SharedBase");
+            var sharedBarrel = WeaponBuilderTestFactory.MakeStubBarrelPrefab("SharedBarrel");
+            var pistolBase   = WeaponBuilderTestFactory.MakeStubBasePrefab("PistolBase");
+            var pistolBarrel = WeaponBuilderTestFactory.MakeStubBarrelPrefab("PistolBarrel");
+            var payload = WeaponBuilderTestFactory.MakeBallistic(
+                id: "Overridden",
+                ammoType: "Ammo_Rifle",
+                commonStats: new CommonPayloadStats { Damage = 10f },
+                basePrefab: sharedBase);
+            WeaponBuilderTestFactory.SetModelOverride(payload, "SingleAction", pistolBase, pistolBarrel);
+            var delivery = WeaponBuilderTestFactory.MakeDelivery(id: deliveryId, barrelPrefab: sharedBarrel);
+            var db = WeaponBuilderTestFactory.MakeDatabase(
+                payloads:   new PayloadCoreDefinition[] { payload },
+                deliveries: new[] { delivery });
+
+            var item = ItemState.CreateWeapon(
+                AllocateEId(),
+                "Weapon",
+                new WeaponConfiguration(
+                    payload:  new PayloadCoreInstance("Overridden", RarityTier.Common),
+                    delivery: new DeliveryCoreInstance(deliveryId, RarityTier.Common),
+                    exotic:   null,
+                    ammoInMagazine: 1));
+
+            var runtime = WeaponSyncSystem.BuildWeaponForItem(item, new DatabaseCoreDefinitionRegistry(db), _events);
+
+            Assert.IsNotNull(runtime);
+            Assert.AreSame(overridden ? pistolBase : sharedBase, runtime.BasePrefab);
+            Assert.AreSame(overridden ? pistolBarrel : sharedBarrel, runtime.BarrelPrefab);
+            Assert.AreEqual(runtime.BasePrefab.name, runtime.PrefabId);
+
+            WeaponBuilderTestFactory.DestroyAll(payload, delivery, db, sharedBase, sharedBarrel, pistolBase, pistolBarrel);
+        }
+
         // Test "Assembly_LeavesBasePrefabNull_WhenPayloadHasNoBase" removed (Tier 8.x*) —
         // production payloads MUST carry BasePrefab; null path was defensive-only.
 

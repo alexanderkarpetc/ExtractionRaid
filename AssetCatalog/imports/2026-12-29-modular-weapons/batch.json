@@ -1,0 +1,114 @@
+{
+    "title": "Модульна зброя",
+    "notes": "Моделі зроблено в Blender. Перевірено розміри, осі та кількість підсіток. Хват і вигляд у Play Mode не перевірено.",
+    "items": [
+        {
+            "action": "Оновлено",
+            "prefab": "Assets/Resources/Prefabs/Modules/Module_Payload_BallisticRound.prefab",
+            "source": "SM_Module_Payload_BallisticRound.fbx",
+            "size": "0.088 × 0.212 × 0.200 м",
+            "before": "12",
+            "after": 1472,
+            "materials": 1,
+            "texture": "Base Color · 1024 × 1024",
+            "colliders": "Немає",
+            "note": "Геометрію та текстуру створено скриптом build_weapons.py."
+        },
+        {
+            "action": "Оновлено",
+            "prefab": "Assets/Resources/Prefabs/Modules/Module_Payload_LaserCharge.prefab",
+            "source": "SM_Module_Payload_LaserCharge.fbx",
+            "size": "0.080 × 0.219 × 0.204 м",
+            "before": "12",
+            "after": 1972,
+            "materials": 2,
+            "texture": "Base Color · 1024 × 1024",
+            "colliders": "Немає",
+            "note": "Геометрію та текстуру створено скриптом build_weapons.py."
+        },
+        {
+            "action": "Оновлено",
+            "prefab": "Assets/Resources/Prefabs/Modules/Module_Delivery_SingleAction.prefab",
+            "source": "SM_Module_Delivery_SingleAction.fbx",
+            "size": "0.066 × 0.075 × 0.126 м",
+            "before": "832",
+            "after": 792,
+            "materials": 2,
+            "texture": "Base Color · 1024 × 1024",
+            "colliders": "Немає",
+            "note": "Геометрію та текстуру створено скриптом build_weapons.py."
+        },
+        {
+            "action": "Оновлено",
+            "prefab": "Assets/Resources/Prefabs/Modules/Module_Delivery_Auto.prefab",
+            "source": "SM_Module_Delivery_Auto.fbx",
+            "size": "0.066 × 0.212 × 0.698 м",
+            "before": "832",
+            "after": 1608,
+            "materials": 2,
+            "texture": "Base Color · 1024 × 1024",
+            "colliders": "Немає",
+            "note": "Геометрію та текстуру створено скриптом build_weapons.py."
+        },
+        {
+            "action": "Оновлено",
+            "prefab": "Assets/Resources/Prefabs/Modules/Module_Delivery_Scatter.prefab",
+            "source": "SM_Module_Delivery_Scatter.fbx",
+            "size": "0.069 × 0.150 × 0.813 м",
+            "before": "832",
+            "after": 1740,
+            "materials": 2,
+            "texture": "Base Color · 1024 × 1024",
+            "colliders": "Немає",
+            "note": "Геометрію та текстуру створено скриптом build_weapons.py."
+        },
+        {
+            "action": "Оновлено",
+            "prefab": "Assets/Resources/Prefabs/Modules/Module_Delivery_LeverAction.prefab",
+            "source": "SM_Module_Delivery_LeverAction.fbx",
+            "size": "0.066 × 0.222 × 0.913 м",
+            "before": "220",
+            "after": 1548,
+            "materials": 2,
+            "texture": "Base Color · 1024 × 1024",
+            "colliders": "Немає",
+            "note": "Геометрію та текстуру створено скриптом build_weapons.py."
+        },
+        {
+            "action": "Додано",
+            "prefab": "Assets/Resources/Prefabs/Modules/Module_Payload_BallisticPistol.prefab",
+            "source": "SM_Module_Payload_BallisticPistol.fbx",
+            "size": "0.046 × 0.196 × 0.274 м",
+            "before": "—",
+            "after": 1564,
+            "materials": 1,
+            "texture": "Base Color · 1024 × 1024",
+            "colliders": "Немає",
+            "note": "Геометрію та текстуру створено скриптом build_weapons.py."
+        },
+        {
+            "action": "Додано",
+            "prefab": "Assets/Resources/Prefabs/Modules/Module_Delivery_BallisticPistol.prefab",
+            "source": "SM_Module_Delivery_BallisticPistol.fbx",
+            "size": "0.029 × 0.040 × 0.030 м",
+            "before": "—",
+            "after": 352,
+            "materials": 2,
+            "texture": "Base Color · 512 × 512",
+            "colliders": "Немає",
+            "note": "Геометрію та текстуру створено скриптом build_weapons.py."
+        },
+        {
+            "action": "Оновлено",
+            "prefab": "Assets/Resources/Prefabs/Magazines/Magazine.prefab",
+            "source": "SM_Magazine.fbx",
+            "size": "0.050 × 0.193 × 0.122 м",
+            "before": "12",
+            "after": 272,
+            "materials": 1,
+            "texture": "Base Color · 512 × 512",
+            "colliders": "BoxCollider",
+            "note": "Геометрію та текстуру створено скриптом build_weapons.py."
+        }
+    ]
+}

@@ -386,16 +386,19 @@ namespace View.UI.Inventory
 
         string _fallbackId;
         Texture2D _fallbackArt;
+        string _weaponPayload, _weaponDelivery;
+        Texture2D _weaponArt;
 
         void UpdateIcon(ItemState item)
         {
-            var sprite = _iconRegistry?.GetIcon(item.DefinitionId);
-            if (sprite == null && _fallbackId != item.DefinitionId)
+            var weaponArt = WeaponArt(item);
+            var sprite = weaponArt != null ? null : _iconRegistry?.GetIcon(item.DefinitionId);
+            if (weaponArt == null && sprite == null && _fallbackId != item.DefinitionId)
             {
                 _fallbackId = item.DefinitionId;
                 _fallbackArt = AtomicArt.For(_fallbackId);
             }
-            var fallback = _fallbackArt;
+            var fallback = weaponArt != null ? weaponArt : _fallbackArt;
             bool hasIcon = sprite != null || fallback != null;
             _name.style.display = hasIcon ? DisplayStyle.None : DisplayStyle.Flex;
             _icon.style.display = hasIcon ? DisplayStyle.Flex : DisplayStyle.None;
@@ -408,6 +411,21 @@ namespace View.UI.Inventory
             }
             if (hasIcon)
                 _icon.style.backgroundImage = sprite != null ? new StyleBackground(sprite) : new StyleBackground(fallback);
+        }
+
+        // Slots rebind often, so the picture is looked up only when the cores change.
+        Texture2D WeaponArt(ItemState item)
+        {
+            if (!item.HasWeaponConfiguration) return null;
+            string payload = item.WeaponConfiguration.Payload.DefinitionId;
+            string delivery = item.WeaponConfiguration.Delivery.DefinitionId;
+            if (_weaponPayload != payload || _weaponDelivery != delivery)
+            {
+                _weaponPayload = payload;
+                _weaponDelivery = delivery;
+                _weaponArt = AtomicArt.ForWeapon(item);
+            }
+            return _weaponArt;
         }
 
         // ── Drag visuals (Stage 2) ────────────────────────────

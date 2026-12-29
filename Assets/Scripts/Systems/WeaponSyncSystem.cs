@@ -131,8 +131,8 @@ namespace Systems
             // Tier 8.x* — Payload = weapon BASE (root, hand-held), Delivery = BARREL (insert).
             // Composition flow: instantiate basePrefab → insert barrelPrefab into its DeliverySocket.
             // PrefabId mirrors basePrefab.name (event payload string + identity tracking).
-            var basePrefab   = result.PayloadDefinition?.BasePrefab;
-            var barrelPrefab = result.DeliveryDefinition?.BarrelPrefab;
+            // A payload may author its own pair of models for a delivery (the ballistic pistol).
+            result.PayloadDefinition.ResolveModels(result.DeliveryDefinition, out var basePrefab, out var barrelPrefab);
             string prefabId  = basePrefab != null ? basePrefab.name : null;
 
             string caliber = AmmoCatalog.CaliberOf(result.PayloadDefinition?.AmmoType, config.Delivery.DefinitionId);

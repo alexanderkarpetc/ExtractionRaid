@@ -10,6 +10,13 @@ into cached runtime stats. `WeaponSyncSystem` rebuilds equipped state when the s
 
 - Payload defines what is launched; delivery defines how it fires; an exotic adds an optional
   behavior hook. Rarity belongs to the cores.
+- A payload prefab is the held base and a delivery prefab is its barrel. `_modelOverrides` on the payload
+  swaps both models for one delivery; it is visual only.
+- `Raid → Weapons → Build Weapon Models` puts the meshes from `Prefabs/Modules/Models` into the module
+  prefabs. Their Blender generator is `Weapons/ModularWeapons` in ArtSource.
+- Weapon icons are `UI/WeaponIcons/Icon_Weapon_<PayloadId>_<DeliveryId>`, with a shadow of the same name in
+  `UI/Atomic/Surfaces/Shadows`. A new core needs one per pair (`render_icons.py`, then `finish_icons.py`);
+  a missing icon falls back to the registry's `Weapon` icon.
 - Attachment slots and compatibility are data-driven. Installation is authoritative in
   `AttachmentInstallSystem`; UI may preview but cannot decide compatibility or stat application.
 - Mutations preserve the item instance and bump versions used by equipped sync and UI refresh.

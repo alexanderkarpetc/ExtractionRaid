@@ -272,6 +272,13 @@ namespace View.UI.Inventory
             _window.Q<Label>("count").text = $"{used} / {_backpackSlots.Length}";
         }
 
+        void SetPicture(VisualElement picture, ItemState item)
+        {
+            var weapon = AtomicArt.ForWeapon(item);
+            if (weapon != null) picture.style.backgroundImage = new StyleBackground(weapon);
+            else SetPicture(picture, item.DefinitionId);
+        }
+
         void SetPicture(VisualElement picture, string id)
         {
             var sprite = _iconRegistry?.GetIcon(id);
@@ -580,7 +587,7 @@ namespace View.UI.Inventory
                 row.AddToClassList("sale-row");
                 var icon = new VisualElement();
                 icon.AddToClassList("sale-icon");
-                SetPicture(icon, item.DefinitionId);
+                SetPicture(icon, item);
                 row.Add(icon);
                 var info = new VisualElement();
                 info.AddToClassList("sale-info");

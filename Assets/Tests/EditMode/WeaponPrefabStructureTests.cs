@@ -24,10 +24,28 @@ namespace Tests.EditMode
         const string PayloadAssetsFolder  = "Assets/Resources/WeaponBuilder/Payloads";
         const string DeliveryAssetsFolder = "Assets/Resources/WeaponBuilder/Deliveries";
 
+        // ── Icons ─────────────────────────────────────────────────
+
+        [Test]
+        public void EveryPayloadAndDeliveryPair_HasIconAndShadow()
+        {
+            var db = AssetDatabase.LoadAssetAtPath<CoreDefinitionDatabase>(
+                "Assets/Resources/WeaponBuilder/CoreDefinitionDatabase.asset");
+            Assert.IsNotNull(db);
+            foreach (var payload in db.Payloads)
+                foreach (var delivery in db.Deliveries)
+                {
+                    string key = $"Icon_Weapon_{payload.Id}_{delivery.Id}";
+                    Assert.IsNotNull(Resources.Load<Texture2D>("UI/WeaponIcons/" + key), key);
+                    Assert.IsNotNull(Resources.Load<Texture2D>("UI/Atomic/Surfaces/Shadows/" + key), key + " shadow");
+                }
+        }
+
         // ── Payload (base) prefabs ────────────────────────────────
 
         [TestCase("Module_Payload_BallisticRound")]
         [TestCase("Module_Payload_LaserCharge")]
+        [TestCase("Module_Payload_BallisticPistol")]
         public void PayloadPrefab_HasRequiredHierarchy(string prefabName)
         {
             var prefab = LoadPrefab($"{PayloadFolder}/{prefabName}.prefab");
@@ -54,6 +72,7 @@ namespace Tests.EditMode
 
         [TestCase("Module_Payload_BallisticRound")]
         [TestCase("Module_Payload_LaserCharge")]
+        [TestCase("Module_Payload_BallisticPistol")]
         public void PayloadPrefab_AnimatorHasControllerWired(string prefabName)
         {
             var prefab = LoadPrefab($"{PayloadFolder}/{prefabName}.prefab");
@@ -66,6 +85,7 @@ namespace Tests.EditMode
 
         [TestCase("Module_Payload_BallisticRound")]
         [TestCase("Module_Payload_LaserCharge")]
+        [TestCase("Module_Payload_BallisticPistol")]
         public void PayloadPrefab_WeaponViewSerializedRefsWired(string prefabName)
         {
             var prefab = LoadPrefab($"{PayloadFolder}/{prefabName}.prefab");
@@ -96,6 +116,7 @@ namespace Tests.EditMode
         // ── Delivery (barrel) prefabs ─────────────────────────────
 
         [TestCase("Module_Delivery_SingleAction")]
+        [TestCase("Module_Delivery_BallisticPistol")]
         [TestCase("Module_Delivery_Auto")]
         [TestCase("Module_Delivery_Scatter")]
         public void DeliveryPrefab_HasMuzzlePoint(string prefabName)
@@ -108,6 +129,7 @@ namespace Tests.EditMode
         }
 
         [TestCase("Module_Delivery_SingleAction")]
+        [TestCase("Module_Delivery_BallisticPistol")]
         [TestCase("Module_Delivery_Auto")]
         [TestCase("Module_Delivery_Scatter")]
         public void DeliveryPrefab_MuzzlePointAlignsWithSpawnHeight(string prefabName)

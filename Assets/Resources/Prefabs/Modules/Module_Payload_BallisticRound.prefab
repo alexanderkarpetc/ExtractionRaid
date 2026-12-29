@@ -74,6 +74,12 @@ MonoBehaviour:
   _muzzleLight: {fileID: 0}
   _recoilKickTarget: {fileID: 1552472551563480313}
   _recoilKickDistance: 0.04
+  _reloadDip: 0.05
+  _reloadPitchAngle: 22
+  _reloadRollAngle: 14
+  _reloadBobs: 2
+  _equipLower: 0.07
+  _equipPitchAngle: 45
 --- !u!1 &2017137190613828649
 GameObject:
   m_ObjectHideFlags: 0
@@ -133,7 +139,7 @@ Transform:
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: 0, y: 0, z: 0}
-  m_LocalScale: {x: 0.06, y: 0.1, z: 0.2}
+  m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 1552472551563480313}
@@ -145,7 +151,7 @@ MeshFilter:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 3006276272593164251}
-  m_Mesh: {fileID: 10202, guid: 0000000000000000e000000000000000, type: 0}
+  m_Mesh: {fileID: 772776388223583382, guid: 581cd10bb8d005543a0e3d06a926942c, type: 3}
 --- !u!23 &2360548644895427686
 MeshRenderer:
   m_ObjectHideFlags: 0
@@ -171,7 +177,7 @@ MeshRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 2100000, guid: adea4fd2301aa42f4851a3a8d4b63b1f, type: 2}
+  - {fileID: 2100000, guid: 696dfb2630ce9ce4287e137ec8ccce44, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0

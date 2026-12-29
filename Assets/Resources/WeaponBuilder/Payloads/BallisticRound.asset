@@ -58,3 +58,7 @@ MonoBehaviour:
     BaseArmorDamage: 5
     BaseBleedChance: 0
   _basePrefab: {fileID: 1521445269741888015, guid: dadaaca3b5f8b4d7fb6acdbbf7bc87ab, type: 3}
+  _modelOverrides:
+  - DeliveryId: SingleAction
+    BasePrefab: {fileID: 1521445269741888015, guid: c99e7872b26142e40bf217bf1a9ecf66, type: 3}
+    BarrelPrefab: {fileID: 6933602546025458442, guid: 28ae15a78f27d704289995223c0572fe, type: 3}

@@ -48,6 +48,7 @@ namespace View
         }
 
         string _currentWeaponPrefabId;
+        GameObject _currentBarrelPrefab;
         GameObject _currentWeaponModel;
         WeaponView _currentWeaponView;
 
@@ -178,6 +179,7 @@ namespace View
                 Destroy(_currentWeaponModel);
 
             _currentWeaponPrefabId = prefabIdForTracking ?? basePrefab?.name;
+            _currentBarrelPrefab = barrelPrefab;
             _currentWeaponView = null;
 
             if (basePrefab == null || _weaponPivot == null)
@@ -202,6 +204,7 @@ namespace View
                 Destroy(_currentWeaponModel);
 
             _currentWeaponPrefabId = null;
+            _currentBarrelPrefab = null;
             _currentWeaponModel = null;
             _currentWeaponView = null;
 
@@ -267,6 +270,7 @@ namespace View
         }
 
         public string CurrentWeaponPrefabId => _currentWeaponPrefabId;
+        public GameObject CurrentBarrelPrefab => _currentBarrelPrefab;
 
         // ── Helmet ─────────────────────────────────────────
 

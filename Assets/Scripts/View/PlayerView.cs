@@ -95,7 +95,9 @@ namespace View
 
                 if (hasWeapon)
                 {
-                    if (state.EquippedWeapon.PrefabId != _body.CurrentWeaponPrefabId)
+                    // Weapons that share a base differ only by barrel, so compare both.
+                    if (state.EquippedWeapon.PrefabId != _body.CurrentWeaponPrefabId
+                        || state.EquippedWeapon.BarrelPrefab != _body.CurrentBarrelPrefab)
                     {
                         // Tier 8.x*: payload = weapon base (root), delivery = barrel insert.
                         // Both required for valid weapon; if either null → assembly failed.

@@ -56,6 +56,17 @@ namespace View.UI
 
     internal static class AtomicArt
     {
+        // Built weapons share one item id, so their picture follows the payload and delivery pair.
+        public static string WeaponKey(ItemState item) => item != null && item.HasWeaponConfiguration
+            ? $"Icon_Weapon_{item.WeaponConfiguration.Payload.DefinitionId}_{item.WeaponConfiguration.Delivery.DefinitionId}"
+            : null;
+
+        public static Texture2D ForWeapon(ItemState item)
+        {
+            string key = WeaponKey(item);
+            return key == null ? null : Resources.Load<Texture2D>("UI/WeaponIcons/" + key);
+        }
+
         // Registry art takes precedence. Only use generic silhouettes for known categories.
         public static Texture2D For(string id)
         {

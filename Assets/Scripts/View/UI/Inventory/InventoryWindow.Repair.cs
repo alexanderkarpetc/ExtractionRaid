@@ -108,7 +108,7 @@ namespace View.UI.Inventory
             row.Add(line);
             var icon = new VisualElement { pickingMode = PickingMode.Ignore };
             icon.AddToClassList("sale-icon");
-            SetPicture(icon, item.DefinitionId);
+            SetPicture(icon, item);
             line.Add(icon);
             var info = new VisualElement();
             info.AddToClassList("sale-info");

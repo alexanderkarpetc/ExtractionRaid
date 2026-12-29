@@ -86,6 +86,13 @@ namespace Tests.EditMode.Fakes
             return def;
         }
 
+        public static void SetModelOverride(
+            PayloadCoreDefinition payload, string deliveryId, GameObject basePrefab, GameObject barrelPrefab)
+            => SetPrivateField(payload, "_modelOverrides", new[]
+            {
+                new PayloadModelOverride { DeliveryId = deliveryId, BasePrefab = basePrefab, BarrelPrefab = barrelPrefab },
+            });
+
         // ── Delivery definitions ──────────────────────────────
 
         public static DeliveryCoreDefinition MakeDelivery(

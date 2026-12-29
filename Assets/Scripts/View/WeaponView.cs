@@ -59,6 +59,8 @@ namespace View
         Renderer[] _barrelRenderers;
         MaterialPropertyBlock _heatMpb;
         static readonly int EmissionColorId = Shader.PropertyToID("_EmissionColor");
+        // VibeCharacterShader name. Only barrel materials set _BrightnessEmission, so furniture stays cold.
+        static readonly int ColorEmissionId = Shader.PropertyToID("_ColorEmission");
         float _appliedHeat = -1f; // track to avoid redundant MPB writes
 
         // Procedural pose state — local (not RaidState): purely visual feedback. Recoil kick +
@@ -155,6 +157,7 @@ namespace View
             float t = heatLevel * heatLevel;
             var color = cfg.BarrelEmissionColor * (cfg.BarrelEmissionIntensity * t);
             _heatMpb.SetColor(EmissionColorId, color);
+            _heatMpb.SetColor(ColorEmissionId, color);
 
             for (int i = 0; i < _barrelRenderers.Length; i++)
                 if (_barrelRenderers[i] != null) _barrelRenderers[i].SetPropertyBlock(_heatMpb);
