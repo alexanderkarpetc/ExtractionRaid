@@ -120,7 +120,11 @@ namespace View
             {
                 case BuildingKind.WeaponBuilder:
                     baseTitle = "Weapon Builder";
-                    intro = "Modules in, weapon out. What do you want to assemble?";
+                    intro = "Modules in, weapon out.";
+                    if (level > 0)
+                        intro += $" Rarity up to {WeaponRaritySystem.MaxRarity(level)}.";
+                    if (level < BuildingConstants.MaxLevel)
+                        intro += $"   ·   Next level: {WeaponRaritySystem.MaxRarity(level + 1)} weapons";
                     AddMainAction(choices, "Build Weapon", level, OpenWeaponBuilder);
                     break;
 

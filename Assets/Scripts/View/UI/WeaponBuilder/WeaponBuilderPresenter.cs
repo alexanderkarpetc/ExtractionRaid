@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using Adapters;
+using Constants;
 using State;
 using Systems;
 
@@ -21,18 +22,22 @@ namespace View.UI.WeaponBuilder
         readonly InventoryState _inventory;
         readonly Func<EId> _allocateEId;
         readonly Func<List<ItemState>> _reachableStash;
+        readonly Func<int> _builderLevel;
 
         /// <param name="reachableStash">The stash while the player can use it (in the hideout), otherwise null.</param>
+        /// <param name="builderLevel">Level of the Weapon Builder building; limits the rarity.</param>
         public WeaponBuilderPresenter(
             ICoreDefinitionRegistry registry,
             InventoryState inventory,
             Func<EId> allocateEId,
-            Func<List<ItemState>> reachableStash = null)
+            Func<List<ItemState>> reachableStash = null,
+            Func<int> builderLevel = null)
         {
             _registry    = registry    ?? throw new ArgumentNullException(nameof(registry));
             _inventory   = inventory   ?? throw new ArgumentNullException(nameof(inventory));
             _allocateEId = allocateEId ?? throw new ArgumentNullException(nameof(allocateEId));
             _reachableStash = reachableStash;
+            _builderLevel = builderLevel;
             State        = WeaponBuilderState.Empty;
         }
 
@@ -51,7 +56,7 @@ namespace View.UI.WeaponBuilder
             var next = State;
             next.SelectedPayload = string.IsNullOrEmpty(definitionId)
                 ? default
-                : new PayloadCoreInstance(definitionId, RarityTier.Common);
+                : new PayloadCoreInstance(definitionId, State.Rarity);
             Apply(next);
         }
 
@@ -60,9 +65,33 @@ namespace View.UI.WeaponBuilder
             var next = State;
             next.SelectedDelivery = string.IsNullOrEmpty(definitionId)
                 ? default
-                : new DeliveryCoreInstance(definitionId, RarityTier.Common);
+                : new DeliveryCoreInstance(definitionId, State.Rarity);
             Apply(next);
         }
+
+        /// <summary>
+        /// Chooses the rarity of both cores. A locked or unaffordable one can still be previewed, but not built.
+        /// </summary>
+        public void SelectRarity(RarityTier rarity)
+        {
+            var next = State;
+            next.Rarity = rarity;
+            if (next.HasPayload)  next.SelectedPayload  = new PayloadCoreInstance(next.SelectedPayload.DefinitionId, rarity);
+            if (next.HasDelivery) next.SelectedDelivery = new DeliveryCoreInstance(next.SelectedDelivery.DefinitionId, rarity);
+            Apply(next);
+        }
+
+        public bool IsRarityUnlocked(RarityTier rarity) =>
+            rarity <= WeaponRaritySystem.MaxRarity(_builderLevel?.Invoke() ?? 0);
+
+        /// <summary>
+        /// Materials the selected gun and rarity cost on top of the modules. Empty for Common and until both cores
+        /// are chosen.
+        /// </summary>
+        public IReadOnlyList<BuildingIngredient> RarityCost =>
+            State.HasPayload && State.HasDelivery
+                ? WeaponRaritySystem.Cost(State.Rarity, State.SelectedPayload.DefinitionId, State.SelectedDelivery.DefinitionId)
+                : Array.Empty<BuildingIngredient>();
 
         public void ClearSelection()
         {
@@ -168,15 +197,18 @@ namespace View.UI.WeaponBuilder
 
         /// <summary>
         /// True when both cores are selected, resolvable via registry, AND both
-        /// the modules and mods are in the backpack or the reachable stash.
+        /// the modules, mods and rarity materials are in the backpack or the reachable stash, and the
+        /// rarity is unlocked.
         /// Free-slot check is intentionally absent: consuming the modules frees a slot
         /// for the weapon in the backpack or in the stash.
         /// </summary>
         public bool CanBuild =>
             TryResolveSelection(out _, out _) &&
+            IsRarityUnlocked(State.Rarity) &&
             IsModuleAvailable(State.SelectedPayload.DefinitionId) &&
             IsModuleAvailable(State.SelectedDelivery.DefinitionId) &&
-            MissingMod() == null;
+            MissingMod() == null &&
+            MissingMaterialReason() == null;
 
         /// <summary>
         /// True when the currently selected payload triggers a charge-up phase before
@@ -232,11 +264,14 @@ namespace View.UI.WeaponBuilder
                 if (!State.HasPayload)  return "Select a payload";
                 if (!State.HasDelivery) return "Select a delivery";
                 if (!TryResolveSelection(out _, out _)) return "Selected modules unavailable";
+                if (!IsRarityUnlocked(State.Rarity))
+                    return $"{State.Rarity} needs Weapon Builder Lv. {WeaponRaritySystem.RequiredLevel(State.Rarity)}";
                 if (!IsModuleAvailable(State.SelectedPayload.DefinitionId))
                     return $"No payload module in the {SearchedPlaces}";
                 if (!IsModuleAvailable(State.SelectedDelivery.DefinitionId))
                     return $"No delivery module in the {SearchedPlaces}";
-                return MissingModReason(MissingMod());
+                string missingMod = MissingMod();
+                return missingMod != null ? MissingModReason(missingMod) : MissingMaterialReason() ?? string.Empty;
             }
         }
 
@@ -244,8 +279,8 @@ namespace View.UI.WeaponBuilder
 
         /// <summary>
         /// Materialises the current selection into an <see cref="ItemState"/> in the first free
-        /// backpack slot, or in the stash when the backpack is full. Consumes the modules and mods,
-        /// backpack first. Magazine starts full.
+        /// backpack slot, or in the stash when the backpack is full. Consumes the modules, mods and
+        /// rarity materials, backpack first. Magazine starts full.
         /// Returns false on any failure (no selection, invalid config, missing module).
         /// </summary>
         public bool TryBuild(out string failReason, IRaidEvents events = null)
@@ -285,6 +320,9 @@ namespace View.UI.WeaponBuilder
             if (config.Attachments != null)
                 foreach (var mod in config.Attachments)
                     BuildingSystem.ConsumeOneBackpackFirst(_inventory, stash, mod.DefinitionId);
+            foreach (var material in RarityCost)
+                for (int i = 0; i < material.Count; i++)
+                    BuildingSystem.ConsumeOneBackpackFirst(_inventory, stash, material.ItemId);
 
             // DefinitionId "Weapon" as a generic marker — identity lives in
             // WeaponConfiguration. DisplayName derived via WeaponArchetypeLabel.
@@ -333,7 +371,19 @@ namespace View.UI.WeaponBuilder
         }
 
         string MissingModReason(string modId) =>
-            modId == null ? string.Empty : $"{AttachmentInstallSystem.Resolve(_registry, modId).DisplayName} is not in the {SearchedPlaces}";
+            $"{AttachmentInstallSystem.Resolve(_registry, modId).DisplayName} is not in the {SearchedPlaces}";
+
+        // Null when the rarity is paid for.
+        string MissingMaterialReason()
+        {
+            foreach (var material in RarityCost)
+            {
+                int owned = CountOwned(material.ItemId);
+                if (owned < material.Count)
+                    return $"Not enough {ItemDefinition.Get(material.ItemId)?.DisplayName ?? material.ItemId} ({owned}/{material.Count})";
+            }
+            return null;
+        }
 
         string SearchedPlaces => _reachableStash?.Invoke() != null ? "backpack or stash" : "backpack";
 
@@ -344,8 +394,11 @@ namespace View.UI.WeaponBuilder
         /// True when the module or mod is in the backpack or the reachable stash. The window dims other cards.
         /// </summary>
         public bool IsModuleAvailable(string moduleDefinitionId) =>
-            !string.IsNullOrEmpty(moduleDefinitionId) &&
-            BuildingSystem.GetAvailable(_inventory, _reachableStash?.Invoke(), moduleDefinitionId) > 0;
+            !string.IsNullOrEmpty(moduleDefinitionId) && CountOwned(moduleDefinitionId) > 0;
+
+        /// <summary>Units of an item in the backpack and the reachable stash.</summary>
+        public int CountOwned(string itemId) =>
+            BuildingSystem.GetAvailable(_inventory, _reachableStash?.Invoke(), itemId);
 
         /// <summary>
         /// Stack-then-overflow ammo grant. Mirrors <c>InventorySystem.TryPickUp</c>'s

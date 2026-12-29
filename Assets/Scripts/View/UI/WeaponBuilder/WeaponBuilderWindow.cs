@@ -47,6 +47,8 @@ namespace View.UI.WeaponBuilder
         Label _archetypeLabel;
         Label _archetypeFlavor;
         Label _chargeHint;
+        VisualElement _rarityRow;
+        VisualElement _rarityCost;
         VisualElement _statsGrid;
         Label _errorLabel;
         Button _buildBtn;
@@ -54,7 +56,15 @@ namespace View.UI.WeaponBuilder
         readonly List<ModuleCardElement> _payloadCards  = new();
         readonly List<ModuleCardElement> _deliveryCards = new();
         readonly List<ModuleCardElement> _modCards      = new();
+        readonly List<Button> _rarityButtons         = new();   // index = RarityTier
         string _modsShownFor;
+
+        // Neighbours share a row in the mods column.
+        static readonly AttachmentSlot[] ModSlotOrder =
+        {
+            AttachmentSlot.Optic, AttachmentSlot.Magazine, AttachmentSlot.Muzzle, AttachmentSlot.Grip,
+            AttachmentSlot.Buttstock,
+        };
 
         public bool IsOpen => _isVisible;
 
@@ -176,6 +186,8 @@ namespace View.UI.WeaponBuilder
             _archetypeLabel  = _root.Q<Label>("archetypeLabel");
             _archetypeFlavor = _root.Q<Label>("archetypeFlavor");
             _chargeHint      = _root.Q<Label>("chargeHint");
+            _rarityRow       = _root.Q<VisualElement>("rarityRow");
+            _rarityCost      = _root.Q<VisualElement>("rarityCost");
             _statsGrid       = _root.Q<VisualElement>("statsGrid");
             _errorLabel      = _root.Q<Label>("errorLabel");
             _buildBtn        = _root.Q<Button>("buildBtn");
@@ -184,9 +196,67 @@ namespace View.UI.WeaponBuilder
             _model.AddToClassList("wb-model");
             _root.Q<VisualElement>("modelHost").Add(_model);
 
+            BuildRarityButtons();
+
             _root.Q<Button>("closeBtn").clicked  += Close;
             _root.Q<Button>("cancelBtn").clicked += Close;
             _buildBtn.clicked += OnBuildClicked;
+        }
+
+        // ── Rarity ────────────────────────────────────────────
+
+        void BuildRarityButtons()
+        {
+            for (var rarity = RarityTier.Common; rarity <= RarityTier.Legendary; rarity++)
+            {
+                var tier = rarity;
+                var button = new Button(() => _presenter?.SelectRarity(tier));
+                button.AddToClassList("wb-rarity");
+                _rarityRow.Add(button);
+                _rarityButtons.Add(button);
+            }
+        }
+
+        void RefreshRarity()
+        {
+            for (int i = 0; i < _rarityButtons.Count; i++)
+            {
+                var tier = (RarityTier)i;
+                bool selected = tier == _presenter.State.Rarity;
+                bool unlocked = _presenter.IsRarityUnlocked(tier);
+                var button = _rarityButtons[i];
+                button.text = unlocked ? tier.ToString() : $"{tier}  Lv. {WeaponRaritySystem.RequiredLevel(tier)}";
+                button.style.color = RarityVisuals.Color(tier);
+                button.style.borderBottomColor = selected ? RarityVisuals.Color(tier) : Color.clear;
+                button.EnableInClassList("wb-rarity--selected", selected);
+                button.EnableInClassList("wb-rarity--locked", !unlocked);
+            }
+
+            _rarityCost.Clear();
+            var cost = _presenter.RarityCost;
+            AddCostLabel(
+                _presenter.State.Rarity == RarityTier.Common ? "No extra materials"
+                : cost.Count == 0 ? "Extra materials depend on the gun: choose both modules"
+                : "Extra", "wb-cost-title");
+            foreach (var material in cost)
+            {
+                var icon = new VisualElement();
+                icon.AddToClassList("wb-cost-icon");
+                var sprite = _icons != null ? _icons.GetIcon(material.ItemId) : null;
+                if (sprite != null) icon.style.backgroundImage = new StyleBackground(sprite);
+                _rarityCost.Add(icon);
+
+                int owned = _presenter.CountOwned(material.ItemId);
+                AddCostLabel($"{ItemDefinition.Get(material.ItemId)?.DisplayName ?? material.ItemId}  {owned}/{material.Count}",
+                    owned < material.Count ? "wb-cost-missing" : "wb-cost-owned");
+            }
+        }
+
+        void AddCostLabel(string text, string className)
+        {
+            var label = new Label(text);
+            label.AddToClassList(className);
+            _rarityCost.Add(label);
         }
 
         // ── Cards ─────────────────────────────────────────────
@@ -236,13 +306,7 @@ namespace View.UI.WeaponBuilder
                 _modsHost.Add(hint);
                 return;
             }
-            AddModSlots(mods, AttachmentSlots.PayloadOrder);
-            AddModSlots(mods, AttachmentSlots.DeliveryOrder);
-        }
-
-        void AddModSlots(IReadOnlyList<AttachmentDefinition> mods, AttachmentSlot[] slots)
-        {
-            foreach (var slot in slots)
+            foreach (var slot in ModSlotOrder)
             {
                 VisualElement grid = null;
                 foreach (var def in mods)
@@ -250,12 +314,15 @@ namespace View.UI.WeaponBuilder
                     if (def.Slot != slot) continue;
                     if (grid == null)
                     {
+                        var block = new VisualElement();
+                        block.AddToClassList("wb-mod-slot");
                         var heading = new Label(slot.ToString());
                         heading.AddToClassList("wb-section");
-                        _modsHost.Add(heading);
+                        block.Add(heading);
                         grid = new VisualElement();
                         grid.AddToClassList("wb-grid");
-                        _modsHost.Add(grid);
+                        block.Add(grid);
+                        _modsHost.Add(block);
                     }
                     AddCard(grid, _modCards, def.Id, def.DisplayName,
                         () => AttachmentTooltipBuilder.For(def), () => _presenter.ToggleMod(def.Id));
@@ -268,7 +335,7 @@ namespace View.UI.WeaponBuilder
         void RefreshAll()
         {
             var state = _presenter.State;
-            string shownFor = state.SelectedPayload.DefinitionId + "|" + state.SelectedDelivery.DefinitionId;
+            string shownFor = state.SelectedPayload.DefinitionId + "|" + state.SelectedDelivery.DefinitionId + "|" + state.Rarity;
             if (shownFor != _modsShownFor)
             {
                 _modsShownFor = shownFor;
@@ -281,6 +348,7 @@ namespace View.UI.WeaponBuilder
             RefreshAvailability(_payloadCards);
             RefreshAvailability(_deliveryCards);
             RefreshAvailability(_modCards);
+            RefreshRarity();
             RefreshWeapon();
         }
 
@@ -328,7 +396,7 @@ namespace View.UI.WeaponBuilder
             var cadence = AddStatGroup("Cadence");
             if (_presenter.PreviewRequiresCharge)
                 AddStat(cadence, "Charge",    _presenter.PreviewChargeTime.ToString("0.##") + " s");
-            AddStat(cadence, "Fire Interval", s.FireInterval.ToString("0.##") + " s");
+            AddStat(cadence, "Fire Interval", s.FireInterval.ToString("0.###") + " s");
             AddStat(cadence, "Magazine",      s.MagazineSize.ToString());
             AddStat(cadence, "Reload Time",   s.ReloadTime.ToString("0.##") + " s");
 

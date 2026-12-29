@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using Adapters;
 using NUnit.Framework;
 using State;
+using Systems;
 using Tests.EditMode.Fakes;
 using UnityEngine;
 using View.UI.WeaponBuilder;
@@ -664,6 +665,119 @@ namespace Tests.EditMode
             var p = SelectSightRifle(null);
             Assert.IsFalse(p.IsModuleAvailable("Sight"));
             Assert.IsFalse(p.CanBuild);
+        }
+
+        // ── Rarity ────────────────────────────────────────────
+
+        WeaponBuilderPresenter SelectPistol(RarityTier rarity, int builderLevel, List<ItemState> stash = null)
+        {
+            PlaceModulesInBackpack("BallisticRound", "SingleAction");
+            var p = new WeaponBuilderPresenter(_registry, _inventory, AllocateEId, () => stash, () => builderLevel);
+            p.SelectRarity(rarity);
+            p.SelectPayload("BallisticRound");
+            p.SelectDelivery("SingleAction");
+            return p;
+        }
+
+        [TestCase(0, RarityTier.Common)]
+        [TestCase(1, RarityTier.Common)]
+        [TestCase(3, RarityTier.Rare)]
+        [TestCase(5, RarityTier.Legendary)]
+        public void MaxRarity_FollowsBuilderLevel(int level, RarityTier expected) =>
+            Assert.AreEqual(expected, WeaponRaritySystem.MaxRarity(level));
+
+        [Test]
+        public void RarityCosts_AreKnownItems_AndDifferForEveryGun()
+        {
+            for (var rarity = RarityTier.Common; rarity <= RarityTier.Legendary; rarity++)
+            {
+                var seen = new HashSet<string>();
+                foreach (var payload in new[] { "BallisticRound", "LaserCharge" })
+                foreach (var delivery in new[] { "SingleAction", "Scatter", "Auto", "LeverAction" })
+                {
+                    string gun = $"{rarity} {payload} {delivery}";
+                    var cost = WeaponRaritySystem.Cost(rarity, payload, delivery);
+                    if (rarity == RarityTier.Common)
+                    {
+                        Assert.IsEmpty(cost, gun);
+                        continue;
+                    }
+
+                    var ids = new HashSet<string>();
+                    foreach (var material in cost)
+                    {
+                        Assert.IsNotNull(ItemDefinition.Get(material.ItemId), material.ItemId);
+                        Assert.IsTrue(ids.Add(material.ItemId), $"{gun} lists {material.ItemId} twice");
+                    }
+                    Assert.AreEqual(3, cost.Length, gun);
+                    Assert.IsTrue(seen.Add(string.Join(",", ids)), $"{gun} costs the same materials as another gun");
+                }
+            }
+        }
+
+        [Test]
+        public void RarityCost_IsUnknownUntilBothCoresAreChosen()
+        {
+            var p = MakePresenter();
+            p.SelectRarity(RarityTier.Rare);
+            p.SelectDelivery("Auto");
+            Assert.IsEmpty(p.RarityCost);
+
+            p.SelectPayload("BallisticRound");
+            Assert.AreEqual(3, p.RarityCost.Count);
+        }
+
+        [Test]
+        public void TryBuild_Rare_SpendsMaterialsFromBackpackThenStash()
+        {
+            var cost = WeaponRaritySystem.Cost(RarityTier.Rare, "BallisticRound", "SingleAction");
+            var stash = new List<ItemState>();
+            foreach (var material in cost)
+                stash.Add(ItemState.Create(AllocateEId(), material.ItemId, material.Count));
+            var p = SelectPistol(RarityTier.Rare, builderLevel: 3, stash);
+            _inventory.Backpack[_inventory.FindFreeBackpackSlot()] = ItemState.Create(AllocateEId(), cost[0].ItemId, 1);
+
+            Assert.IsTrue(p.TryBuild(out var reason), reason);
+
+            Assert.AreEqual(0, CountInBackpack(cost[0].ItemId));
+            Assert.AreEqual(1, stash[0].StackCount, "one unit came from the backpack");
+            Assert.IsNull(stash[1]);
+            var weapon = System.Array.Find(_inventory.Backpack, item => item?.DefinitionId == "Weapon");
+            Assert.AreEqual(RarityTier.Rare, weapon.WeaponConfiguration.Payload.Rarity);
+            Assert.AreEqual(RarityTier.Rare, weapon.WeaponConfiguration.Delivery.Rarity);
+        }
+
+        [Test]
+        public void TryBuild_WithoutRarityMaterials_FailsAndKeepsModules()
+        {
+            var p = SelectPistol(RarityTier.Uncommon, builderLevel: 5);
+
+            Assert.IsFalse(p.TryBuild(out var reason));
+
+            StringAssert.Contains("Not enough", reason);
+            Assert.AreEqual(1, CountInBackpack("BallisticRound"));
+        }
+
+        [Test]
+        public void LockedRarity_CanBePreviewedButNotBuilt()
+        {
+            var p = SelectPistol(RarityTier.Epic, builderLevel: 3);
+
+            Assert.IsNotNull(p.PreviewStats);
+            Assert.IsFalse(p.CanBuild);
+            StringAssert.Contains("Lv. 4", p.DisabledReason);
+        }
+
+        [Test]
+        public void SelectRarity_OpensModSlots_AndLoweringItDropsTheirMods()
+        {
+            var p = SelectPistol(RarityTier.Rare, builderLevel: 3);
+            p.ToggleMod("Magazine");
+            Assert.IsTrue(p.IsModSelected("Magazine"));
+
+            p.SelectRarity(RarityTier.Common);
+
+            Assert.IsFalse(p.IsModSelected("Magazine"));
         }
 
         // ── Helpers ───────────────────────────────────────────

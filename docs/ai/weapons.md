@@ -30,6 +30,9 @@ into cached runtime stats. `WeaponSyncSystem` rebuilds equipped state when the s
 - The Weapon Builder offers every mod that fits the chosen cores; mods the player lacks can be tried on the
   model but block Build. Parts come from the backpack first, then, in the hideout, from the stash. The weapon goes
   to the backpack, or to the stash when the backpack is full.
+- `WeaponRaritySystem` maps the Weapon Builder level to the best rarity it can make (Lv. 1 Common to Lv. 5
+  Legendary) and holds the extra materials each rarity costs, one set per delivery plus one item per payload
+  (a new core needs its own row there). One rarity applies to both cores.
 - Mutations preserve the item instance and bump versions used by equipped sync and UI refresh.
 - Add new definitions through the registry and explicit stateless behavior. Do not add string
   dispatch, view-owned weapon rules or a parallel stat-composition path.

@@ -21,6 +21,8 @@
                         <ui:VisualElement class="wb-aura" picking-mode="Ignore" />
                     </ui:VisualElement>
                     <ui:Label text="Drag to rotate" class="wb-rotate-hint" picking-mode="Ignore" />
+                    <ui:VisualElement name="rarityRow" class="wb-rarities" />
+                    <ui:VisualElement name="rarityCost" class="wb-cost" />
                     <ui:VisualElement name="statsGrid" class="wb-stats" />
                 </ui:VisualElement>
 
@@ -29,7 +31,7 @@
                     <ui:VisualElement name="payloadGrid" class="wb-grid" />
                     <ui:Label text="Delivery" class="wb-section" />
                     <ui:VisualElement name="deliveryGrid" class="wb-grid" />
-                    <ui:VisualElement name="modsHost" />
+                    <ui:VisualElement name="modsHost" class="wb-mods" />
                 </ui:ScrollView>
             </ui:VisualElement>
 

@@ -57,11 +57,8 @@ namespace Progression
 
         /// <summary>
         /// Ceiling on the rarity a weapon cost line may demand.
-        /// <b>Nothing in the game rolls above-Common cores yet</b> — the builder hardcodes
-        /// <see cref="RarityTier.Common"/> and loot never upgrades it — so leaving this at
-        /// Legendary ships ring-4+ notables and every keystone permanently unpayable.
-        /// Drop it to <see cref="RarityTier.Common"/> to make the whole tree completable today,
-        /// and raise it back once core rarity actually drops.
+        /// The Weapon Builder makes every rarity up to Legendary at its max level
+        /// (see <see cref="Systems.WeaponRaritySystem"/>).
         /// </summary>
         public static RarityTier MaxWeaponRarity = RarityTier.Legendary;
 

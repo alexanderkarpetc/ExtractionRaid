@@ -198,7 +198,8 @@ namespace ApplicationCore
                     App.Instance.CoreDefinitions,
                     App.Instance.Player.Inventory,
                     App.Instance.AllocateEId,
-                    () => App.Instance != null && App.Instance.IsInHideout ? App.Instance.Player.Stash : null);
+                    () => App.Instance != null && App.Instance.IsInHideout ? App.Instance.Player.Stash : null,
+                    () => Systems.BuildingSystem.GetLevel(App.Instance?.Player, State.BuildingKind.WeaponBuilder));
                 weaponBuilderWindow.Initialize(presenter);
             }
             else
