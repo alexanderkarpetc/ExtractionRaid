@@ -32,29 +32,31 @@ namespace LevelDesign
             p.freeform = true;
         }
 
-        static string CheckSegment(BuildingPlan p, int i, Strip line)
+        static string CheckSegment(BuildingPlan p, List<Part> parts, int i)
         {
+            var line = parts[i].strip;
+            int number = parts[i].owner+1;
             float t = p.thickness/2;
-            float a = Join(p,line,i,-1,out _);
-            float b = Join(p,line,i,1,out _);
+            float a = Join(p,parts,line,i,-1,out _);
+            float b = Join(p,parts,line,i,1,out _);
             if (Mathf.Abs(b-a) >= 2*line.half-Epsilon)
-                return $"Стена {i+1} слишком короткая для этого угла. Удлините её или уменьшите толщину.";
-            foreach (var o in p.walls[i].openings)
+                return $"Стена {number} слишком короткая для этого угла. Удлините её или уменьшите толщину.";
+            foreach (var o in parts[i].openings)
                 if (o.center-o.width/2 <= -line.half+Mathf.Abs(a) ||
                     o.center+o.width/2 >= line.half-Mathf.Abs(b))
-                    return $"Проём стены {i+1} заходит на угол.";
-            for (int j = 0; j < p.walls.Count; j++)
+                    return $"Проём стены {number} заходит на угол.";
+            for (int j = 0; j < parts.Count; j++)
             {
                 if (i == j) continue;
-                var other = new Strip(p,j);
+                var other = parts[j].strip;
                 var delta = other.origin-line.origin;
                 float cosine = Mathf.Abs(Dot(line.axis,other.axis));
                 float sine = Mathf.Abs(Dot(line.normal,other.axis));
                 if (sine < Epsilon && Mathf.Abs(Dot(delta,line.normal)) < p.thickness-Epsilon &&
                     Mathf.Abs(Dot(delta,line.axis)) < line.half+other.half-Epsilon)
-                    return $"Стены {i+1} и {j+1} накладываются.";
+                    return $"Стены {number} и {parts[j].owner+1} накладываются.";
                 // Separating axes of the opening rectangle and the other wall.
-                foreach (var o in p.walls[i].openings)
+                foreach (var o in parts[i].openings)
                 {
                     var d = delta-line.axis*o.center;
                     float r = o.width/2;
@@ -62,7 +64,7 @@ namespace LevelDesign
                         Mathf.Abs(Dot(d,line.normal)) < t+other.half*sine+t*cosine-Epsilon &&
                         Mathf.Abs(Dot(d,other.axis)) < other.half+r*cosine+t*sine-Epsilon &&
                         Mathf.Abs(Dot(d,other.normal)) < t+r*sine+t*cosine-Epsilon)
-                        return $"Стена {j+1} перекрывает проём стены {i+1}.";
+                        return $"Стена {parts[j].owner+1} перекрывает проём стены {number}.";
                 }
             }
             return null;
@@ -70,15 +72,15 @@ namespace LevelDesign
 
         // The two faces meet the neighbouring segment on the angle bisector.
         // A T junction ends inside the other wall. Unconnected ends get a cap.
-        static float Join(BuildingPlan plan, Strip s, int index, float sign, out bool joined)
+        static float Join(BuildingPlan plan, List<Part> parts, Strip s, int index, float sign, out bool joined)
         {
             var end = s.origin + s.axis*(sign*s.half);
             joined = false;
             float shift = 0;
-            for (int j = 0; j < plan.walls.Count; j++)
+            for (int j = 0; j < parts.Count; j++)
             {
                 if (j == index) continue;
-                var other = new Strip(plan,j);
+                var other = parts[j].strip;
                 var d = end-other.origin;
                 float x = Dot(d,other.axis);
                 if (Mathf.Abs(Dot(d,other.normal)) > Epsilon || Mathf.Abs(x) > other.half+Epsilon) continue;
@@ -92,10 +94,19 @@ namespace LevelDesign
             return shift;
         }
 
-        void PrepareSegment(int i)
+        float? frontU, rearU;
+        void PrepareSegment(List<Part> parts,int i)
         {
-            startShift = Join(plan,s,i,-1,out joinedStart);
-            finishShift = Join(plan,s,i,1,out joinedFinish);
+            startShift = Join(plan,parts,s,i,-1,out joinedStart);
+            finishShift = Join(plan,parts,s,i,1,out joinedFinish);
+            bool connected = i > 0 && parts[i-1].owner == parts[i].owner;
+            if (!parts[i].curved) frontU = rearU = null;
+            else if (!connected) frontU = rearU = 0;
+            else
+            {
+                frontU += Distance(footprint[0],footprint[1]);
+                rearU -= Distance(footprint[2],footprint[3]);
+            }
             footprint = Outline(-s.half,s.half);
         }
 
@@ -110,11 +121,14 @@ namespace LevelDesign
         {
             var shape = Outline(a,b);
             var dy = up*(high-low);
-            Quad(shape[0]+up*low, shape[1]-shape[0], dy, front);
-            Quad(shape[2]+up*low, shape[3]-shape[2], dy, rear);
+            Quad(shape[0]+up*low, shape[1]-shape[0], dy, front, startU:frontU+Distance(footprint[0],shape[0]));
+            Quad(shape[2]+up*low, shape[3]-shape[2], dy, rear, startU:rearU-Distance(footprint[3],shape[2]));
             var pieces = new List<List<Vector3>> { new(shape) };
             foreach (var earlier in footprints)
             {
+                // A distant facet cannot clip this section. Avoid allocating a
+                // polygon list for every pair of segments on a large circle.
+                if (Separated(shape,earlier)) continue;
                 var next = new List<List<Vector3>>();
                 foreach (var piece in pieces) Subtract(piece,earlier,next);
                 pieces = next;
@@ -124,6 +138,22 @@ namespace LevelDesign
                 Horizontal(piece,high,true,high == plan.height ? top : trim);
                 Horizontal(piece,low,false,trim);
             }
+        }
+
+        static bool Separated(Vector3[] face, Vector3[] other)
+        {
+            var min = face[0];
+            var max = min;
+            var lo = other[0];
+            var hi = lo;
+            for (int i = 1; i < 4; i++)
+            {
+                min = Min(min,face[i]);
+                max = Max(max,face[i]);
+                lo = Min(lo,other[i]);
+                hi = Max(hi,other[i]);
+            }
+            return max.x <= lo.x || max.z <= lo.z || hi.x <= min.x || hi.z <= min.z;
         }
 
         // Subtract a convex footprint to prevent coplanar faces at crossings.

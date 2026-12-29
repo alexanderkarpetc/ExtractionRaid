@@ -10,6 +10,9 @@ namespace View
         public bool Fullscreen;
         public int Quality;
         public int Fps;
+        public enum StatsMode { Off, FPS, Detailed }
+        public StatsMode Performance;
+        internal static StatsMode ActivePerformance { get; private set; }
 
         const string Key = "Graphics.";
         static UniversalRenderPipelineAsset _original, _runtime;
@@ -45,13 +48,15 @@ namespace View
             {
                 Size = size, Fullscreen = fullscreen,
                 Quality = Mathf.Clamp(PlayerPrefs.GetInt(Key + "Quality", 2), 0, 2),
-                Fps = PlayerPrefs.GetInt(Key + "Fps", -1)
+                Fps = PlayerPrefs.GetInt(Key + "Fps", -1),
+                Performance = ActivePerformance
             };
         }
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
         static void Restore()
         {
+            ActivePerformance = (StatsMode)Mathf.Clamp(PlayerPrefs.GetInt(Key + "Performance", 0), 0, 2);
             _original = QualitySettings.renderPipeline as UniversalRenderPipelineAsset;
             _runtime = null;
             _raidShadows = false;
@@ -82,11 +87,13 @@ namespace View
             PlayerPrefs.SetInt(Key + "Fullscreen", Fullscreen ? 1 : 0);
             PlayerPrefs.SetInt(Key + "Quality", Quality);
             PlayerPrefs.SetInt(Key + "Fps", Fps);
+            PlayerPrefs.SetInt(Key + "Performance", (int)Performance);
             PlayerPrefs.Save();
         }
 
         void Apply()
         {
+            ActivePerformance = Performance;
             if (!Application.isEditor && (Screen.width != Size.x || Screen.height != Size.y ||
                 Screen.fullScreen != Fullscreen))
                 Screen.SetResolution(Size.x, Size.y, Fullscreen ?

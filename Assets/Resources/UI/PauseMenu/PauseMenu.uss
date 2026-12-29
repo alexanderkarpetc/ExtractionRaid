@@ -33,6 +33,15 @@
 .pm-option-value { width: 198px; font-size: 25px; color: var(--atomic-gold); -unity-text-align: middle-center; }
 .pm-option .pm-btn { margin: 0; width: 46px; height: 44px; font-size: 28px; }
 #graphics { margin-bottom: 16px; }
+.perf-stats {
+    position: absolute; top: 8px; left: 12px;
+    background-color: rgba(5, 13, 13, 0.88);
+    border-left-width: 3px; border-left-color: var(--atomic-mint);
+    padding: 5px 12px; border-radius: 4px;
+    -unity-font-definition: url("../../Fonts/Atomic/RobotoCondensed-Medium.ttf");
+    font-size: 19px; color: var(--atomic-cream);
+}
+.perf-fps { color: var(--atomic-mint); font-size: 23px; }
 
 .pm-bindings { height: 408px; margin: 0 0 14px 0; }
 .pm-binding-hint { font-size: 21px; color: var(--atomic-gold); -unity-text-align: middle-center; height: 45px; }

@@ -2,6 +2,8 @@ using UnityEditor;
 using ExtractionRaid.Editor.SplatMap;
 using UnityEngine;
 using View;
+using Curve = LevelDesign.BuildingGeometry.Curve;
+using static LevelDesign.BuildingGeometry;
 using static UnityEditor.EditorGUILayout;
 
 namespace LevelDesign
@@ -155,8 +157,9 @@ namespace LevelDesign
             return float.IsFinite(result) ? result : value;
         }
 
+        static float Length(BuildingPlan.Wall w) => w.Curved ? new Curve(w).length : Vector2.Distance(w.start,w.finish);
         static string Name(BuildingPlan p, int i) => p.freeform
-            ? $"{i+1}   {(p.walls[i].partition ? "Перегородка" : "Стена")}   {Vector2.Distance(p.walls[i].start,p.walls[i].finish):0.##} м"
+            ? $"{i+1}   {(p.walls[i].partition ? "Перегородка" : "Стена")}   {(p.walls[i].circle ? "Круг " : p.walls[i].Curved ? "Дуга " : "")}{Length(p.walls[i]):0.##} м"
             : i switch
         {
             0 => "1   Север  +Z", 1 => "2   Восток  +X", 2 => "3   Юг  −Z", 3 => "4   Запад  −X",
@@ -302,8 +305,20 @@ namespace LevelDesign
             if (p.freeform)
             {
                 w.partition = Toggle("Перегородка",w.partition);
-                w.start = Vector2Field("Начало (X, Z)",w.start);
-                w.finish = Vector2Field("Конец (X, Z)",w.finish);
+                if (w.circle)
+                {
+                    var direction = w.finish-w.start;
+                    w.start = Vector2Field("Центр (X, Z)",w.start);
+                    float radius = Metres("Радиус, м",direction.magnitude);
+                    w.finish = w.start+(radius > 0 && radius != direction.magnitude ? direction.normalized*radius : direction);
+                }
+                else
+                {
+                    w.start = Vector2Field("Начало (X, Z)",w.start);
+                    w.finish = Vector2Field("Конец (X, Z)",w.finish);
+                    w.bend = Metres("Изгиб, м",w.bend);
+                }
+                if (w.Curved) w.detail = IntPopup("Сегментов на круг",w.detail,DetailNames,Details);
             }
             else if (index >= 4) w.offset = Metres(w.alongZ ? "Позиция X" : "Позиция Z", w.offset);
             w.front = Surface(p.freeform ? "Слева по ходу" : index < 4 ? "Снаружи" : w.alongZ ? "Сторона +X" : "Сторона +Z", w.front);
@@ -355,7 +370,7 @@ namespace LevelDesign
             var o = new BuildingPlan.Opening { kind = window ? BuildingPlan.OpeningKind.Window : BuildingPlan.OpeningKind.Door };
             if (window) { o.sill = .9f; o.height = 1.3f; o.width = 1.5f; }
             Plan.walls[index].openings.Add(o);
-            FindSpace(v => o.center = v, new BuildingGeometry.Strip(Plan, index).half);
+            FindSpace(v => o.center = v, Plan.freeform ? Length(Plan.walls[index])/2 : new Strip(Plan,index).half);
         }
 
         void FindSpace(System.Action<float> place, float limit)
@@ -391,6 +406,7 @@ namespace LevelDesign
             if (!Editable || SplatMapPainterWindow.HasOpenMapUnder(Plan.transform)) return;
             var p = Plan;
             index = Mathf.Clamp(index, 0, Mathf.Max(0,p.walls.Count - 1));
+            if (p.freeform) SceneToolbar();
             using var scope = new Handles.DrawingScope(Color.cyan, p.transform.localToWorldMatrix);
             if (p.walls.Count > 0) Highlight(p);
             if (p.freeform && session.drawing)
@@ -403,6 +419,12 @@ namespace LevelDesign
             {
                 var strip = new BuildingGeometry.Strip(p, i);
                 var point = strip.origin + Vector3.up * (p.height + .08f);
+                if (p.freeform && p.walls[i].Curved)
+                {
+                    if (i == index) continue;
+                    var curve = new Curve(p.walls[i]);
+                    point = XZ(curve.At(curve.length/2))+Vector3.up*(p.height+.08f);
+                }
                 if (i == index)
                 {
                     Handles.DrawAAPolyLine(4, point-strip.axis*strip.half, point+strip.axis*strip.half);
@@ -423,22 +445,54 @@ namespace LevelDesign
             var anchor = s.origin + Vector3.up*(p.height+.1f);
             if (p.freeform)
             {
-                Endpoint(w, true);
-                Endpoint(w, false);
+                if (w.circle)
+                {
+                    var c = XZ(w.start)+Vector3.up*p.height;
+                    EditorGUI.BeginChangeCheck();
+                    var next = Handles.Slider2D(c,Vector3.up,Vector3.right,Vector3.forward,
+                        HandleUtility.GetHandleSize(c)*.12f,Handles.SphereHandleCap,Vector2.zero);
+                    if (EditorGUI.EndChangeCheck())
+                    {
+                        var before = JsonUtility.ToJson(p);
+                        Undo.RecordObject(p,Change);
+                        var delta = Snap(p,Planar(next),step,null,false)-w.start;
+                        w.start += delta;
+                        w.finish += delta;
+                        Apply(before,true);
+                    }
+                    Drag(XZ(w.finish)+Vector3.up*p.height,s.axis,v =>
+                        w.finish = w.start+(w.finish-w.start).normalized*Mathf.Max(.1f,2*s.half+v));
+                }
+                else
+                {
+                    Endpoint(w, true);
+                    Endpoint(w, false);
+                    if (w.Curved)
+                        Drag(s.origin+s.normal*w.bend+Vector3.up*(p.height+.5f),s.normal,v => w.bend += v);
+                }
             }
             else if (index >= 4)
                 Drag(anchor - s.axis * (s.half * .75f), s.normal, v => w.offset += v);
             for (int i = 0; i < w.openings.Count; i++)
             {
                 var o = w.openings[i];
-                var center = anchor + s.axis*o.center;
-                var edge = s.axis*o.width/2;
+                var axis = s.axis;
+                var center = anchor + axis*o.center;
+                if (p.freeform && w.Curved)
+                {
+                    var curve = new Curve(w);
+                    float x = curve.length/2+o.center;
+                    float r = curve.HalfSpan(o,p.thickness);
+                    center = XZ((curve.At(x-r)+curve.At(x+r))/2)+Vector3.up*(p.height+.1f);
+                    axis = XZ(curve.Tangent(x));
+                }
+                var edge = axis*o.width/2;
                 Handles.color = Color.yellow;
                 Handles.DrawAAPolyLine(6, center-edge, center+edge);
                 Handles.Label(center+Vector3.up*.25f, $"{i+1}   {o.width:0.##} × {o.height:0.##}");
-                Drag(center, s.axis, v => o.center += v);
-                Drag(center-edge, -s.axis, v => { o.width += v; o.center -= v/2; });
-                Drag(center+edge, s.axis, v => { o.width += v; o.center += v/2; });
+                Drag(center, axis, v => o.center += v);
+                Drag(center-edge, -axis, v => { o.width += v; o.center -= v/2; });
+                Drag(center+edge, axis, v => { o.width += v; o.center += v/2; });
             }
         }
 

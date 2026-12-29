@@ -1,6 +1,7 @@
 using UnityEditor;
 using UnityEngine;
 using View;
+using DrawTool = View.BuildingPlan.DrawTool;
 using static LevelDesign.BuildingGeometry;
 using static UnityEditor.EditorGUILayout;
 
@@ -39,6 +40,7 @@ namespace LevelDesign
 
         void ResetChain()
         {
+            session.arcEnd = session.corner = null;
             session.start = session.first = null;
             session.paused = false;
             SceneView.RepaintAll();
@@ -74,6 +76,22 @@ namespace LevelDesign
             if (GUI.changed) SceneView.RepaintAll();
             if (session.drawing)
             {
+                var tool = (DrawTool)GUILayout.Toolbar((int)session.tool,ToolNames);
+                SelectTool(tool);
+                if (tool != DrawTool.Line)
+                    session.detail = IntPopup("Сегментов на круг",session.detail,DetailNames,Details);
+                if (tool == DrawTool.Round)
+                {
+                    HelpBox("Нажмите на общий угол двух прямых стен. Отведите курсор на нужный радиус и нажмите ещё раз.",MessageType.Info);
+                    return;
+                }
+                if (tool == DrawTool.Circle)
+                {
+                    HelpBox("ЛКМ — центр, затем точка на окружности. Для изменения радиуса перейдите в «Выбор».",MessageType.Info);
+                    return;
+                }
+                if (tool == DrawTool.Arc)
+                    HelpBox("Укажите начало, конец и изгиб дуги. Можно продолжать цепочку прямыми и дугами.",MessageType.Info);
                 if (!session.interior)
                 {
                     using (new EditorGUI.DisabledScope(!CanCloseContour))
@@ -91,10 +109,68 @@ namespace LevelDesign
                 HelpBox("Потяните за концы выбранной стены. Общая вершина перемещает все примыкающие к ней отрезки.",MessageType.Info);
         }
 
+        static readonly string[] ToolNames = { "Прямая","Дуга","Круг","Скруглить" };
+
+        public void SelectTool(DrawTool tool)
+        {
+            if (session.tool == tool && session.drawing) return;
+            if (!session.drawing || tool is DrawTool.Circle or DrawTool.Round ||
+                session.tool is DrawTool.Circle or DrawTool.Round) ResetChain();
+            session.drawing = true;
+            session.arcEnd = null;
+            session.tool = tool;
+            warning = null;
+            Repaint();
+            SceneView.RepaintAll();
+        }
+
+        void SceneToolbar()
+        {
+            var view = SceneView.currentDrawingSceneView;
+            if (!view) return;
+            float width = Mathf.Min(472,view.position.width-24);
+            if (width < 300) return;
+            var box = new Rect((view.position.width-width)/2,12,width,55);
+            var e = Event.current;
+            Handles.BeginGUI();
+            GUI.Box(box,GUIContent.none,EditorStyles.helpBox);
+            var tools = new Rect(box.x+5,box.y+4,width-90,23);
+            int choice = GUI.Toolbar(tools,session.drawing ? (int)session.tool : -1,ToolNames);
+            if (choice >= 0) SelectTool((DrawTool)choice);
+            if (GUI.Button(new Rect(tools.xMax+4,tools.y,76,23),"Выбор"))
+            {
+                session.drawing = session.interior = false;
+                ResetChain();
+            }
+            var hint = session.tool switch
+            {
+                DrawTool.Round => session.corner.HasValue ? "Задайте радиус" : "Укажите угол двух прямых",
+                DrawTool.Circle => start.HasValue && !session.paused ? "Задайте радиус" : "Укажите центр",
+                DrawTool.Arc when session.arcEnd.HasValue => "Задайте изгиб",
+                _ => start.HasValue && !session.paused ? "Укажите конец" : "Укажите начало"
+            };
+            var label = !session.drawing ? "Выбор стены" : (session.interior ? "Перегородки" : "Стены")+"   ·   "+hint;
+            GUI.Label(new Rect(tools.x,box.y+30,width-12,20),label,EditorStyles.boldLabel);
+            if (CanCloseContour && GUI.Button(new Rect(box.xMax-132,box.y+30,127,20),"Замкнуть контур"))
+                CloseContour();
+            Handles.EndGUI();
+            if (box.Contains(e.mousePosition) && e.isMouse && GUIUtility.hotControl == 0 && !e.alt) e.Use();
+        }
+
         void Highlight(BuildingPlan p)
         {
             if (Event.current.type != EventType.Repaint) return;
-            var s = new Strip(p,index);
+            if (p.freeform && p.walls[index].Curved)
+            {
+                foreach (var part in Parts(p))
+                    if (part.owner == index) HighlightPart(p,part.strip,false);
+                Handles.Label(XZ(new Curve(p.walls[index]).At(0))+Vector3.up*(p.height+.38f),Name(p,index));
+            }
+            else HighlightPart(p,new Strip(p,index),true);
+        }
+
+        void HighlightPart(BuildingPlan p,Strip s,bool label)
+        {
             var rise = Vector3.up*p.height;
             var d = s.axis*s.half;
             var t = s.normal*(p.thickness/2);
@@ -109,7 +185,7 @@ namespace LevelDesign
             Fill(a+t+rise,b+t+rise,b-t+rise,a-t+rise);
             using var color = new Handles.DrawingScope(outline);
             Handles.DrawAAPolyLine(5,a+rise,b+rise);
-            Handles.Label(s.origin+rise+Vector3.up*.38f,Name(p,index));
+            if (label) Handles.Label(s.origin+rise+Vector3.up*.38f,Name(p,index));
         }
 
         public static Vector2 Snap(BuildingPlan p, Vector2 point, float grid, Vector2? anchor, bool lockAxis)
@@ -118,7 +194,7 @@ namespace LevelDesign
             float best = grid*.45f;
             foreach (var wall in p.walls)
             {
-                Match(wall.start);
+                if (!wall.circle) Match(wall.start);
                 Match(wall.finish);
             }
             void Match(Vector2 v)
@@ -137,6 +213,93 @@ namespace LevelDesign
             return cell;
         }
 
+        static readonly int[] Details = { 16,24,32,64 };
+        static readonly string[] DetailNames = { "16","24","32","64" };
+
+        static float Bend(Vector2 a,Vector2 b,Vector2 cursor) =>
+            Vector2.Dot(cursor-(a+b)/2,Vector2.Perpendicular((b-a).normalized));
+
+        bool CurvePreview(BuildingPlan p, Vector2 cursor)
+        {
+            if (session.paused) return false;
+            BuildingPlan.Wall w;
+            float radius;
+            if (session.tool == DrawTool.Round)
+            {
+                foreach (var wall in p.walls)
+                {
+                    if (wall.Curved) continue;
+                    Handles.DrawWireDisc(XZ(wall.start),Vector3.up,step*.24f);
+                    Handles.DrawWireDisc(XZ(wall.finish),Vector3.up,step*.24f);
+                }
+                if (!session.corner.HasValue) return true;
+                radius = Vector2.Distance(cursor,session.corner.Value);
+                if (!RoundCorner(p,session.corner.Value,radius,session.detail,false,out w))
+                {
+                    Handles.Label(XZ(cursor),"Радиус не подходит");
+                    return true;
+                }
+            }
+            else if (start.HasValue && session.tool == DrawTool.Circle)
+            {
+                if (cursor == start.Value) return true;
+                w = new BuildingPlan.Wall { start=start.Value, finish=cursor, circle=true, detail=session.detail };
+            }
+            else if (start.HasValue && session.arcEnd.HasValue)
+            {
+                w = new BuildingPlan.Wall { start=start.Value, finish=session.arcEnd.Value, detail=session.detail,
+                    bend=Bend(start.Value,session.arcEnd.Value,cursor) };
+                if (!w.Curved)
+                {
+                    Handles.DrawLine(XZ(w.start),XZ(w.finish));
+                    return true;
+                }
+            }
+            else return false;
+            var c = new Curve(w);
+            int n = Mathf.Max(2,c.Steps(c.length));
+            var up = Vector3.up*p.height;
+            var a = XZ(c.a);
+            for (int i = 1; i <= n; i++)
+            {
+                var b = XZ(i == n ? c.b : c.At(c.length*i/n));
+                var t = Vector3.Cross((b-a).normalized,Vector3.up)*(p.thickness/2);
+                Handles.DrawLine(a,b);
+                Handles.DrawSolidRectangleWithOutline(new[] { a+up+t,b+up+t,b+up-t,a+up-t },
+                    new Color(.1f,1,.4f,.34f),Color.green);
+                a = b;
+            }
+            Handles.Label(XZ(cursor)+up,$"R {c.radius:0.##} м   ·   {c.length:0.##} м");
+            return true;
+        }
+
+        void PlaceRound(Vector2 cursor)
+        {
+            if (!session.corner.HasValue)
+            {
+                session.corner = cursor;
+                warning = null;
+                SceneView.RepaintAll();
+                return;
+            }
+            var p = Plan;
+            var corner = session.corner.Value;
+            float radius = Vector2.Distance(cursor,corner);
+            var before = JsonUtility.ToJson(p);
+            Undo.RecordObject(p,Change);
+            if (!RoundCorner(p,corner,radius,session.detail,true,out _))
+            {
+                warning = "Нужен общий угол двух прямых стен и радиус, который помещается на обеих.";
+                session.corner = null;
+                Repaint();
+                return;
+            }
+            Apply(before);
+            if (warning == null) index = p.walls.Count-1;
+            session.corner = null;
+            Repaint();
+        }
+
         void DrawGrid(BuildingPlan p)
         {
             var e = Event.current;
@@ -147,7 +310,7 @@ namespace LevelDesign
                 using var marker = new Handles.DrawingScope(Color.yellow);
                 Handles.DrawSolidDisc(origin,Vector3.up,radius*.4f);
                 Handles.DrawWireDisc(origin,Vector3.up,radius,3);
-                Handles.Label(origin+Vector3.right*radius*1.3f,"Начало",EditorStyles.whiteBoldLabel);
+                Handles.Label(origin+Vector3.right*radius*1.3f,session.tool == DrawTool.Circle ? "Центр" : "Начало",EditorStyles.whiteBoldLabel);
             }
             int id = GUIUtility.GetControlID(FocusType.Passive);
             if (e.rawType == EventType.MouseUp && e.button == 0 && pressedControl != 0)
@@ -169,7 +332,8 @@ namespace LevelDesign
                 return;
             }
             if (e.alt || Tools.current == Tool.View) return;
-            if (e.type == EventType.Layout) HandleUtility.AddDefaultControl(id);
+            // The transform gizmo at the building pivot must not steal drawing clicks.
+            if (e.type == EventType.Layout) HandleUtility.AddControl(id,0);
             if (e.type == EventType.MouseMove) SceneView.RepaintAll();
 
             var ray = HandleUtility.GUIPointToWorldRay(e.mousePosition);
@@ -177,6 +341,21 @@ namespace LevelDesign
             if (!plane.Raycast(ray,out float distance)) return;
             var local = Planar(p.transform.InverseTransformPoint(ray.GetPoint(distance)));
             var cursor = Snap(p,local,step,session.paused ? null : start,e.shift);
+            if (session.interior && session.tool is DrawTool.Line or DrawTool.Arc &&
+                !session.arcEnd.HasValue && !e.shift && p.walls.Exists(w => w.Curved))
+            {
+                float nearest = step*.4f;
+                foreach (var part in Parts(p))
+                {
+                    if (!part.curved) continue;
+                    var delta = part.finish-part.start;
+                    var projection = part.start+delta*Mathf.Clamp01(Vector2.Dot(local-part.start,delta)/delta.sqrMagnitude);
+                    float d = Vector2.Distance(projection,local);
+                    if (d >= nearest) continue;
+                    nearest = d;
+                    cursor = projection;
+                }
+            }
             if (e.type == EventType.Repaint)
             {
                 var center = XZ(new Vector2(Mathf.Round(local.x/step),Mathf.Round(local.y/step))*step);
@@ -192,7 +371,7 @@ namespace LevelDesign
                 var b = XZ(cursor);
                 Handles.color = Color.green;
                 Handles.DrawSolidDisc(b,Vector3.up,Mathf.Min(step*.22f,HandleUtility.GetHandleSize(b)*.1f));
-                if (!session.paused && start.HasValue && start.Value != cursor)
+                if (!CurvePreview(p,cursor) && !session.paused && start.HasValue && start.Value != cursor)
                 {
                     var a = XZ(start.Value);
                     var offset = Vector3.Cross((b-a).normalized,Vector3.up)*(p.thickness/2);
@@ -203,7 +382,7 @@ namespace LevelDesign
                     Handles.Label(b+rise,$"{Vector3.Distance(a,b):0.##} м");
                 }
             }
-            if (e.type != EventType.MouseDown || e.button != 0 || GUIUtility.hotControl != 0 || HandleUtility.nearestControl != id) return;
+            if (e.type != EventType.MouseDown || e.button != 0 || GUIUtility.hotControl != 0) return;
             GUIUtility.hotControl = pressedControl = id;
             e.Use();
             PlacePoint(cursor);
@@ -215,7 +394,7 @@ namespace LevelDesign
             {
                 if (!session.drawing || session.interior || !first.HasValue || !start.HasValue || first == start) return false;
                 var walls = Plan.walls;
-                if (walls.Count-session.chainStart < 2) return false;
+                if (walls.Count <= session.chainStart || (walls.Count-session.chainStart < 2 && !walls[session.chainStart].Curved)) return false;
                 var point = first.Value;
                 for (int i = session.chainStart; i < walls.Count; i++)
                 {
@@ -228,6 +407,7 @@ namespace LevelDesign
 
         public void FinishChain()
         {
+            session.arcEnd = session.corner = null;
             if (!start.HasValue) return;
             session.paused = true;
             SceneView.RepaintAll();
@@ -243,6 +423,7 @@ namespace LevelDesign
         {
             var p = Plan;
             if (!session.drawing || !p.freeform || !Editable) return;
+            if (session.tool == DrawTool.Round) { PlaceRound(cursor); return; }
             if (!start.HasValue || session.paused)
             {
                 session.paused = false;
@@ -251,20 +432,37 @@ namespace LevelDesign
                 Repaint();
                 SceneView.RepaintAll();
             }
-            else if (start.Value != cursor) AppendSegment(cursor);
+            else if (session.tool == DrawTool.Arc && session.arcEnd.HasValue)
+            {
+                var end = session.arcEnd.Value;
+                var bend = Bend(start.Value,end,cursor);
+                if (Mathf.Abs(bend) > .0001f) AppendSegment(end,bend);
+                else { warning = "Отведите курсор от прямой для изгиба дуги."; Repaint(); }
+            }
+            else if (start.Value != cursor)
+            {
+                if (session.tool == DrawTool.Arc)
+                {
+                    session.arcEnd = cursor;
+                    SceneView.RepaintAll();
+                }
+                else AppendSegment(cursor,0,session.tool == DrawTool.Circle);
+            }
         }
 
-        void AppendSegment(Vector2 cursor)
+        void AppendSegment(Vector2 cursor,float bend=0,bool circle=false)
         {
-            if (cursor == first.Value && !session.interior && !CanCloseContour) return;
+            if (cursor == first.Value && !session.interior && !CanCloseContour && bend == 0) return;
             var p = Plan;
             string before = JsonUtility.ToJson(p);
             Undo.RecordObject(p,Change);
-            p.walls.Add(new BuildingPlan.Wall { start = start.Value, finish = cursor, partition = session.interior });
+            p.walls.Add(new BuildingPlan.Wall { start = start.Value, finish = cursor, partition = session.interior,
+                bend=bend, circle=circle, detail=session.detail });
             Apply(before);
             if (warning != null) return;
             index = p.walls.Count-1;
-            if (cursor == first.Value) ResetChain();
+            session.arcEnd = null;
+            if (circle || cursor == first.Value) ResetChain();
             else session.start = cursor;
             Repaint();
             SceneView.RepaintAll();
@@ -284,6 +482,7 @@ namespace LevelDesign
             Undo.RecordObject(Plan,Change);
             foreach (var wall in Plan.walls)
             {
+                if (wall.circle) continue;
                 if (wall.start == old) wall.start = point;
                 if (wall.finish == old) wall.finish = point;
             }

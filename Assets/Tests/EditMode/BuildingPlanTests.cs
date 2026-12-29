@@ -482,6 +482,171 @@ namespace Tests.EditMode
             }
         }
 
+        BuildingPlanEditor BeginDrawing(BuildingPlan.DrawTool tool)
+        {
+            p.freeform = true;
+            p.walls.Clear();
+            BuildingPlanEditor.Bake(p);
+            var editor = (BuildingPlanEditor)UnityEditor.Editor.CreateEditor(p);
+            p.editorSession.tool = tool;
+            return editor;
+        }
+
+        [TestCase(Shape.Flat)]
+        [TestCase(Shape.Parapet)]
+        [TestCase(Shape.Shed)]
+        [TestCase(Shape.Gable)]
+        [TestCase(Shape.Hip)]
+        public void CircleRemainsOneWallWithFramesGlassAndRoof(Shape shape)
+        {
+            p.roofShape = shape;
+            var editor = BeginDrawing(BuildingPlan.DrawTool.Circle);
+            try
+            {
+                editor.PlacePoint(Vector2.zero);
+                editor.PlacePoint(new Vector2(4,0));
+                Assert.AreEqual(1,p.walls.Count);
+                var w = p.walls[0];
+                Assert.True(w.circle);
+                w.openings.Add(new BuildingPlan.Opening());
+                w.openings.Add(new BuildingPlan.Opening { center=4,sill=.9f,height=1.2f });
+                Assert.IsNull(BuildingGeometry.Validate(p));
+                BuildingPlanEditor.Bake(p);
+                mesh = p.wallMesh.sharedMesh;
+                Assert.AreSame(mesh,p.GetComponent<MeshFilter>().sharedMesh);
+                Assert.IsTrue(p.floorPart && p.roofPart && p.trimPart && p.glassPart);
+                Assert.Greater(p.floorPart.sharedMesh.bounds.size.x,7.8f);
+                Assert.Greater(p.roofPart.sharedMesh.bounds.size.z,8);
+                Assert.IsTrue(mesh.HasVertexAttribute(UnityEngine.Rendering.VertexAttribute.TexCoord4));
+                Assert.IsFalse(p.wallMesh.Raycast(new Ray(Vector3.up,Vector3.left),out _,6));
+                Assert.IsTrue(p.wallMesh.Raycast(new Ray(Vector3.up,Vector3.right),out _,6));
+            }
+            finally { Object.DestroyImmediate(editor); }
+        }
+
+        [TestCase(16)]
+        [TestCase(24)]
+        [TestCase(32)]
+        [TestCase(64)]
+        public void CircleHasContinuousOuterUVAndAdjustableDetail(int detail)
+        {
+            p.freeform = true;
+            p.walls.Clear();
+            p.walls.Add(new BuildingPlan.Wall { circle=true, finish=new Vector2(5,0), detail=detail });
+            Assert.IsNull(BuildingGeometry.Validate(p));
+            mesh = geometry.Build(null);
+            var vertices = mesh.vertices;
+            var uv = mesh.uv;
+            var normals = mesh.normals;
+            int count = 0;
+            float last = 0;
+            for (int i = 0; i < vertices.Length; i++)
+            {
+                if (vertices[i].y > 0 || Vector3.Dot(normals[i],vertices[i]) < 4) continue;
+                Assert.AreEqual(last,uv[i].x,.0001f);
+                last = uv[i+1].x;
+                count++;
+                i++;
+            }
+            Assert.AreEqual(detail,count);
+            Assert.Greater(last,31);
+        }
+
+        [Test]
+        public void ArcCanCloseAgainstStraightChord()
+        {
+            var editor = BeginDrawing(BuildingPlan.DrawTool.Arc);
+            try
+            {
+                editor.PlacePoint(new Vector2(-3,0));
+                editor.PlacePoint(new Vector2(3,0));
+                editor.PlacePoint(new Vector2(0,3));
+                Assert.AreEqual(1,p.walls.Count);
+                var curve = new BuildingGeometry.Curve(p.walls[0]);
+                Assert.AreEqual(3*Mathf.PI,curve.length,.0001f);
+                Assert.AreEqual(3,curve.At(curve.length/2).y,.0001f);
+                Assert.True(editor.CanCloseContour);
+                editor.CloseContour();
+                Assert.AreEqual(2,p.walls.Count);
+                Assert.IsTrue(p.floorPart && p.roofPart);
+                mesh = p.wallMesh.sharedMesh;
+                Assert.Greater(mesh.bounds.max.z,3);
+            }
+            finally { Object.DestroyImmediate(editor); }
+        }
+
+        [Test]
+        public void SwitchingToolsPreservesChainAndPartitionsDoNotGenerateSlabs()
+        {
+            var editor = BeginDrawing(BuildingPlan.DrawTool.Line);
+            try
+            {
+                editor.PlacePoint(Vector2.zero);
+                editor.PlacePoint(new Vector2(0,6));
+                editor.SelectTool(BuildingPlan.DrawTool.Arc);
+                editor.PlacePoint(new Vector2(6,6));
+                editor.PlacePoint(new Vector2(3,8));
+                editor.SelectTool(BuildingPlan.DrawTool.Line);
+                editor.PlacePoint(new Vector2(6,0));
+                editor.CloseContour();
+                Assert.AreEqual(4,p.walls.Count);
+                Assert.IsTrue(p.walls[1].Curved);
+                Assert.IsTrue(p.floorPart && p.roofPart);
+                var bounds = p.floorPart.sharedMesh.bounds;
+                Assert.Greater(bounds.max.z,8);
+                p.editorSession.interior = true;
+                editor.SelectTool(BuildingPlan.DrawTool.Circle);
+                editor.PlacePoint(new Vector2(3,3));
+                editor.PlacePoint(new Vector2(4,3));
+                Assert.True(p.walls[4].partition);
+                Assert.AreEqual(bounds,p.floorPart.sharedMesh.bounds);
+                mesh = p.wallMesh.sharedMesh;
+            }
+            finally { Object.DestroyImmediate(editor); }
+        }
+
+        [Test]
+        public void TightCurvesAndOpeningsAcrossSeamAreRejected()
+        {
+            p.freeform = true;
+            p.walls.Clear();
+            var wall = new BuildingPlan.Wall { circle=true, finish=Vector2.right*.1f };
+            p.walls.Add(wall);
+            Assert.IsNotNull(BuildingGeometry.Validate(p));
+            wall.finish = Vector2.right*3;
+            wall.openings.Add(new BuildingPlan.Opening { center=3*Mathf.PI-.65f });
+            Assert.IsNotNull(BuildingGeometry.Validate(p));
+            wall.openings[0].center = 0;
+            Assert.IsNull(BuildingGeometry.Validate(p));
+        }
+
+        [Test]
+        public void RoundingPreservesOpeningPositionAndRejectsOversizeCut()
+        {
+            p.walls[0].openings.Add(new BuildingPlan.Opening());
+            BuildingGeometry.ConvertToSegments(p);
+            var editor = (BuildingPlanEditor)UnityEditor.Editor.CreateEditor(p);
+            try
+            {
+                p.editorSession.drawing = true;
+                p.editorSession.tool = BuildingPlan.DrawTool.Round;
+                var corner = p.walls[0].finish;
+                editor.PlacePoint(corner);
+                editor.PlacePoint(corner+Vector2.right*4.6f);
+                Assert.AreEqual(4,p.walls.Count);
+                Assert.AreEqual(corner,p.walls[0].finish);
+                editor.PlacePoint(corner);
+                editor.PlacePoint(corner+Vector2.right*2);
+                Assert.AreEqual(5,p.walls.Count);
+                Assert.AreEqual(2,new BuildingGeometry.Curve(p.walls[4]).radius,.0001f);
+                var line = new BuildingGeometry.Strip(p,0);
+                Assert.AreEqual(0,(line.origin+line.axis*p.walls[0].openings[0].center).x,.0001f);
+                Assert.IsTrue(p.floorPart && p.roofPart);
+                mesh = p.wallMesh.sharedMesh;
+            }
+            finally { Object.DestroyImmediate(editor); }
+        }
+
         [Test]
         public void DrawBuildingKeepsFirstSegmentAcrossInspectorRecreationAndEnter()
         {

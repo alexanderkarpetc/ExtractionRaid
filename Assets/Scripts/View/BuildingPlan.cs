@@ -10,11 +10,14 @@ namespace View
 #if UNITY_EDITOR
         // Unity can recreate the custom inspector as the component list changes.
         // Keep the current tool gesture on this instance, outside scene data and Undo.
+        public enum DrawTool { Line, Arc, Circle, Round }
         public sealed class DrawingSession
         {
             public bool drawing, interior, paused;
             public float step = .5f;
-            public Vector2? start, first;
+            public Vector2? start, first, arcEnd, corner;
+            public DrawTool tool;
+            public int detail = 32;
             public int chainStart, index;
         }
 
@@ -54,6 +57,11 @@ namespace View
         public class Wall
         {
             public Vector2 start, finish;
+            // Circles use start as centre and finish as the texture seam.
+            public bool circle;
+            public float bend;
+            public int detail = 32;
+            public bool Curved => circle || Mathf.Abs(bend) > .0001f;
             public bool partition;
             public bool alongZ;
             public float offset;

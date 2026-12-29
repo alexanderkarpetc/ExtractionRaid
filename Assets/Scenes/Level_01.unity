@@ -69764,6 +69764,10 @@ PrefabInstance:
       propertyPath: m_Name
       value: ER_DrinkVendingMachine_A
       objectReference: {fileID: 0}
+    - target: {fileID: 199348457697886142, guid: 93a9d3c18c2df7246a6378eff41cc08d, type: 3}
+      propertyPath: m_IsActive
+      value: 1
+      objectReference: {fileID: 0}
     - target: {fileID: 2306015488814127535, guid: 93a9d3c18c2df7246a6378eff41cc08d, type: 3}
       propertyPath: m_LocalScale.x
       value: 2
@@ -69815,6 +69819,14 @@ PrefabInstance:
     - target: {fileID: 2306015488814127535, guid: 93a9d3c18c2df7246a6378eff41cc08d, type: 3}
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 7307576540316379306, guid: 93a9d3c18c2df7246a6378eff41cc08d, type: 3}
+      propertyPath: 'm_Materials.Array.data[0]'
+      value: 
+      objectReference: {fileID: 2100000, guid: e34b4e0f85f37f54381c694a0f5eb6f7, type: 2}
+    - target: {fileID: 7703739882714443543, guid: 93a9d3c18c2df7246a6378eff41cc08d, type: 3}
+      propertyPath: m_IsActive
+      value: 1
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []

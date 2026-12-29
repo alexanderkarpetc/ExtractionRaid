@@ -12,17 +12,21 @@ namespace LevelDesign
         {
             public readonly Vector3 origin, axis, normal;
             public readonly float half;
+            public Strip(Vector2 start, Vector2 finish)
+            {
+                var a = XZ(start);
+                var b = XZ(finish);
+                origin = (a+b)/2;
+                axis = (b-a).normalized;
+                normal = Cross(axis,up);
+                half = Distance(a,b)/2;
+            }
             public Strip(BuildingPlan p, int i)
             {
                 var w = p.walls[i];
                 if (p.freeform)
                 {
-                    var a = XZ(w.start);
-                    var b = XZ(w.finish);
-                    origin = (a+b)/2;
-                    axis = (b-a).normalized;
-                    normal = Cross(axis, up);
-                    half = Distance(a,b)/2;
+                    this = new Strip(w.start,w.finish);
                     return;
                 }
                 float x = (p.width - p.thickness) / 2, z = (p.depth - p.thickness) / 2;
@@ -64,22 +68,27 @@ namespace LevelDesign
                 if (!p.freeform && i >= 4 && Mathf.Abs(w.offset) + 1.5f * p.thickness >= (w.alongZ ? p.width : p.depth) / 2)
                     return $"Стена {i + 1} выходит за периметр.";
                 float margin = !p.freeform && (i == 0 || i == 2) ? p.thickness : 0;
-                float end = -s.half + margin;
+                float half = s.half;
+                if (p.freeform && w.Curved)
+                {
+                    var curve = new Curve(w);
+                    if (!(curve.radius > p.thickness*.55f && float.IsFinite(curve.length)))
+                        return $"Стена {i+1}. Увеличьте радиус или уменьшите толщину.";
+                    if (!curve.Fits(w,p.thickness))
+                        return $"Стена {i+1}. Для рамы оставьте больше места между проёмами и до края дуги.";
+                    half = curve.length/2;
+                }
+                float end = -half + margin;
                 var openings = new List<BuildingPlan.Opening>(w.openings);
                 openings.Sort((a,b) => a.center.CompareTo(b.center));
                 foreach (var o in openings)
                 {
                     if (!(o.width >= .1f && o.height >= .1f && o.sill >= 0 && o.sill + o.height <= p.height &&
-                          o.center - o.width/2 >= end + .02f && o.center + o.width/2 <= s.half - margin - .02f))
+                          o.center - o.width/2 >= end + .02f && o.center + o.width/2 <= half - margin - .02f))
                         return $"Стена {i + 1}. Проверьте размер и положение проёмов. Оставьте 2 см до края или соседнего проёма.";
                     end = o.center + o.width/2;
                 }
-                if (p.freeform)
-                {
-                    string conflict = CheckSegment(p, i, s);
-                    if (conflict != null) return conflict;
-                    continue;
-                }
+                if (p.freeform) continue;
                 for (int j = 4; j < p.walls.Count; j++)
                 {
                     if (i == j) continue;
@@ -96,6 +105,15 @@ namespace LevelDesign
                             return $"Стена {i + 1}. Проём упирается в перегородку {j + 1}.";
                 }
             }
+            if (p.freeform)
+            {
+                var parts = Parts(p);
+                for (int i = 0; i < parts.Count; i++)
+                {
+                    var conflict = CheckSegment(p,parts,i);
+                    if (conflict != null) return conflict;
+                }
+            }
             return BuildingRoof.Validate(p);
         }
 
@@ -108,10 +126,12 @@ namespace LevelDesign
             triangles.Clear();
             boxes.Clear();
             footprints.Clear();
-            for (int i = 0; i < plan.walls.Count; i++)
+            var parts = Parts(plan);
+            for (int i = 0; i < parts.Count; i++)
             {
-                s = new Strip(plan, i);
-                var w = plan.walls[i];
+                var part = parts[i];
+                s = part.strip;
+                var w = plan.walls[part.owner];
                 rear = w.back ? w.back : plan.inside ? plan.inside : fallback;
                 front = w.front ? w.front : (plan.freeform ? w.partition : i >= 4) ? (plan.inside ? plan.inside : fallback) :
                     plan.outside ? plan.outside : fallback;
@@ -120,13 +140,13 @@ namespace LevelDesign
 
                 // X strips own the corners and crossings. Cut Z strips back
                 // so that the horizontal surfaces never overlap.
-                var cuts = new List<BuildingPlan.Opening>(w.openings);
+                var cuts = new List<BuildingPlan.Opening>(part.openings);
                 if (!plan.freeform && i >= 4 && w.alongZ)
                     for (int j = 4; j < plan.walls.Count; j++)
                         if (!plan.walls[j].alongZ)
                             cuts.Add(new BuildingPlan.Opening { center = -plan.walls[j].offset, width = plan.thickness, height = plan.height });
                 cuts.Sort((a,b) => a.center.CompareTo(b.center));
-                if (plan.freeform) PrepareSegment(i);
+                if (plan.freeform) PrepareSegment(parts,i);
                 float start = -s.half;
                 foreach (var o in cuts)
                 {
@@ -134,7 +154,7 @@ namespace LevelDesign
                     Solid(start, a, 0, plan.height);
                     Solid(a, b, 0, o.sill);
                     Solid(a, b, high, plan.height);
-                    if (w.openings.Contains(o))
+                    if (part.openings.Contains(o))
                     {
                         End(a, o.sill, high, true, trim);
                         End(b, o.sill, high, false, trim);
@@ -207,14 +227,15 @@ namespace LevelDesign
             return triangles[slot];
         }
 
-        void Quad(Vector3 a, Vector3 u, Vector3 v, Material material, bool horizontal = false)
+        void Quad(Vector3 a, Vector3 u, Vector3 v, Material material, bool horizontal = false, float? startU = null)
         {
             int n = vertices.Count;
             var tangent = u.normalized;
             void Vertex(Vector3 point)
             {
                 vertices.Add(point);
-                uv.Add((horizontal ? new Vector2(point.x, point.z) : new Vector2(Dot(point,tangent), point.y)) / plan.tile);
+                float x = startU.HasValue ? startU.Value+Dot(point-a,tangent) : Dot(point,tangent);
+                uv.Add((horizontal ? new Vector2(point.x, point.z) : new Vector2(x, point.y)) / plan.tile);
             }
             Vertex(a);
             Vertex(a+u);

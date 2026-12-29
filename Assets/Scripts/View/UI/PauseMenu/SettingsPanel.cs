@@ -109,6 +109,9 @@ namespace View.UI.PauseMenu
             AddOption("FPS limit", System.Array.IndexOf(FrameRates, _graphics.Fps), FrameRates.Length,
                 i => FrameRates[i] < 0 ? "Unlimited" : FrameRates[i].ToString(),
                 i => _graphics.Fps = FrameRates[i]);
+            AddOption("Performance stats", (int)_graphics.Performance, 3,
+                i => ((GraphicsPreferences.StatsMode)i).ToString(),
+                i => _graphics.Performance = (GraphicsPreferences.StatsMode)i);
             _root.Q<Button>("applyBtn").SetEnabled(false);
         }
 

@@ -85,9 +85,9 @@ namespace LevelDesign
                 if (!links.TryGetValue(a,out var list)) links.Add(a,list = new List<Vector2>());
                 list.Add(b);
             }
-            foreach (var w in p.walls)
+            foreach (var w in BuildingGeometry.Parts(p))
             {
-                if (w.partition) continue;
+                if (p.walls[w.owner].partition) continue;
                 Link(w.start,w.finish);
                 Link(w.finish,w.start);
             }

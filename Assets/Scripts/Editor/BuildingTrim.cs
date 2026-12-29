@@ -82,16 +82,17 @@ namespace LevelDesign
             this.plan = plan;
             if (!plan.trimEnabled) return;
             panes.Select(0);
-            for (int i = 0; i < plan.walls.Count; i++)
+            foreach (var part in BuildingGeometry.Parts(plan))
             {
-                strip = new BuildingGeometry.Strip(plan,i);
-                var openings = plan.walls[i].openings;
+                int i = part.owner;
+                strip = part.strip;
+                var openings = part.openings;
                 for (int j = 0; j < openings.Count; j++)
                 {
                     var o = openings[j];
                     if (o.trimMode == BuildingPlan.TrimMode.None) continue;
                     // Stable on rebuild and while dragging. Do not consume Unity's random state.
-                    openingPhase = i*.75487767f + j*.56984029f;
+                    openingPhase = i*.75487767f + (part.openingIndex+j)*.56984029f;
                     railIndex = 0;
                     float room = strip.half-Mathf.Abs(o.center)-o.width/2;
                     if (!plan.freeform && (i == 0 || i == 2)) room -= plan.thickness;
