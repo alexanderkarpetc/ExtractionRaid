@@ -59,13 +59,29 @@ namespace Systems
         }
 
         /// <summary>
-        /// Called when reload timer finishes. Pulls ammo from inventory to fill magazine.
+        /// Shotguns and lever rifles have no removable magazine: rounds go in one at a time.
         /// </summary>
-        public static void CompleteReload(WeaponEntityState weapon, InventoryState inventory)
+        public static bool LoadsByRound(WeaponEntityState weapon) =>
+            weapon.DeliveryDefinition != null && weapon.Stats.MagazineSize > 0
+            && (weapon.DeliveryDefinition.Pattern == FiringPattern.Scatter
+                || weapon.DeliveryDefinition.Pattern == FiringPattern.LeverAction);
+
+        /// <summary>
+        /// Length of one reload step: the whole magazine, or a single round. ReloadTime is always
+        /// the time from empty to full.
+        /// </summary>
+        public static float ReloadStepTime(WeaponEntityState weapon) =>
+            LoadsByRound(weapon) ? weapon.Stats.ReloadTime / weapon.Stats.MagazineSize : weapon.Stats.ReloadTime;
+
+        /// <summary>
+        /// Called when a reload step finishes. Pulls up to maxRounds from inventory into the magazine.
+        /// </summary>
+        public static void CompleteReload(WeaponEntityState weapon, InventoryState inventory,
+            int maxRounds = int.MaxValue)
         {
             if (string.IsNullOrEmpty(weapon.AmmoType)) return;
 
-            int needed = weapon.Stats.MagazineSize - weapon.AmmoInMagazine;
+            int needed = Math.Min(maxRounds, weapon.Stats.MagazineSize - weapon.AmmoInMagazine);
             if (needed <= 0) return;
 
             var target = NextReloadId(weapon, inventory);

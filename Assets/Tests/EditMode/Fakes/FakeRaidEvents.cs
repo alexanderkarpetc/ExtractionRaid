@@ -124,6 +124,9 @@ namespace Tests.EditMode.Fakes
             WeaponReloadStartedPrefabId = prefabId;
         }
 
+        public int RoundsLoaded;
+        public void WeaponRoundLoaded(EId ownerId, Vector3 position, float nextDuration) => RoundsLoaded++;
+
         public bool WeaponReloadFinishedCalled;
         public string WeaponReloadFinishedPrefabId;
         public void WeaponReloadFinished(string prefabId)

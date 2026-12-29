@@ -29,6 +29,8 @@ namespace Adapters
         void WeaponUnequipStarted(string prefabId);
         void WeaponEquipFinished(string prefabId);
         void WeaponReloadStarted(string prefabId, float duration);
+        /// <summary>A gun loaded by hand took one more round. The next takes nextDuration, 0 = it was the last.</summary>
+        void WeaponRoundLoaded(EId ownerId, Vector3 position, float nextDuration);
         void WeaponReloadFinished(string prefabId);
         void WeaponDryFired(string prefabId);
         void WeaponChargeStarted(string prefabId);

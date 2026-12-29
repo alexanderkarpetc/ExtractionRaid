@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using Adapters;
 using Dev;
 using Session;
+using Systems;
 using UnityEngine;
 
 namespace View
@@ -61,7 +62,7 @@ namespace View
                 var player = session.RaidState.PlayerEntity;
                 var weapon = player?.EquippedWeapon;
                 var archetype = weapon?.PayloadDefinition?.Archetype;
-                if (archetype != "Ballistic") continue;
+                if (archetype != "Ballistic" || AmmoSystem.LoadsByRound(weapon)) continue;
 
                 _pending.Add(new PendingMag
                 {

@@ -5,8 +5,8 @@ using static SceneBuilder.Editor.SceneKit;
 namespace SceneBuilder.Editor
 {
     // Environment-only look-dev level: an underground motor pool built around one vehicle route.
-    // Ramp -> winding drive lane -> wide gates -> big halls with vehicles parked nose to the gate.
-    // Vehicles, containers and the offset lane partitions keep the sight lines short.
+    // Ramp -> winding drive lane -> wide gates -> big halls with vehicles parked along the walls.
+    // The middle of every hall is open for a fight, with one or two pieces of cover. Rubbish has no colliders.
     internal static class MilitaryGarageBuilder
     {
         // U ramp to the surface, a/b/d drive lane, A/B/C parking halls, W repair hall, T parts store,
@@ -46,8 +46,8 @@ namespace SceneBuilder.Editor
         internal static readonly SceneRecipe Recipe = new SceneRecipe
         {
             Name = "Military Garage",
-            Description = "Underground motor pool: a surface ramp, a winding drive lane and cluttered halls with vehicles parked nose to " +
-                          "the gates. 57 x 48 m, environment only.",
+            Description = "Underground motor pool: a surface ramp, a wide drive lane and open halls with vehicles parked along " +
+                          "the walls. 57 x 48 m, environment only.",
             ScenePath = "Assets/Scenes/Concepts/MilitaryGarage_Environment.unity",
             RenderFolder = "LevelDesign/MilitaryGarage",
             Build = () => BuildScene(Recipe, Map, Doors, Openings, 21, Compose),
@@ -93,6 +93,7 @@ namespace SceneBuilder.Editor
             FuelPoint();
             GuardRoom();
             CrewRoom();
+            Spawns();
             Routes();
             Debris();
             Litter(room => room == 'U' ? 0 : room == 'A' || room == 'B' || room == 'C' ? 0.9 : 0.5);
@@ -128,6 +129,21 @@ namespace SceneBuilder.Editor
             Warning(24.3f, 40.2f, 90, Amber); Warning(32.7f, 40.2f, -90, Amber);
         }
 
+        // The player starts below the ramp, the boss waits in the biggest hall.
+        static void Spawns()
+        {
+            Group("Spawns");
+            Marker("PlayerSpawn", 28.5f, 36f);
+            Marker("BossSpawn", 11f, 25.5f);
+        }
+
+        static void Marker(string name, float x, float z)
+        {
+            var marker = new GameObject(name).transform;
+            marker.SetParent(group);
+            marker.position = new Vector3(x, 0f, z);
+        }
+
         static void Routes()
         {
             Group("Tyre Tracks");
@@ -150,25 +166,15 @@ namespace SceneBuilder.Editor
         {
             Group("Drive Lane North");
             Junk(22.6f, 37.9f, 0.8f);
-            Junk(34.9f, 24.9f, 0.5f);
             P("ER_TrafficCone_A", 33.6f, 36.6f, 20, 1.3f);
-            P("ER_TrafficCone_A", 27.2f, 31f, 0, 1.3f);
             P("ER_TrafficCone_A", 35f, 28.4f, 0, 1.3f);
-            // A truck jack-knifed right after the ramp and closed the view between the gates.
-            P("ER_MilitaryTruck_A", 31.2f, 30.6f, 125, 0.9f);
-            P("ER_ShippingContainer_Gray_A", 26.2f, 25.5f, 0, 0.9f);
-            Cargo(22.7f, 30.3f, 8f);
-            P("ER_BarrierGate_A", 24.6f, 37.2f, 90, 1f);
-            P("ER_SandbagBarricade_A", 33f, 38f, 8, 0.85f);
-            P("ER_ConcreteBarrier_Damaged_A", 29.3f, 25.2f, 0, 0.8f);
-            P("ER_WoodenPallet_A", 34.6f, 26.6f, 10, 0.9f);
-            P("ER_ShippingBox_A", 34.4f, 26.6f, 25, 0.9f, 0.27f);
-            P("ER_ShippingBox_D", 34.5f, 26.5f, 60, 0.8f, 1.17f);
+            // A truck and a container split the lane, so there is no straight view from the ramp to the south.
+            P("ER_MilitaryTruck_A", 33.2f, 28.6f, 20, 0.9f);
+            P("ER_ShippingContainer_Gray_A", 26.4f, 28.6f, 0, 0.9f);
+            P("ER_SandbagBarricade_A", 33.6f, 37.9f, 8, 0.85f);
             Tyres(35.2f, 38.1f, 4);
             P("ER_MetalDrum_A", 23.3f, 24.8f, 0, 0.95f);
-            P("ER_JerryCan_A", 27.6f, 33.4f, 50, 0.55f);
-            Column(24.4f, 33.4f);
-            Column(31.4f, 36.9f);
+            Column(24.4f, 37f);
             Label("SLOW", 28.5f, 36.4f, 10f);
             Oil(26.2f, 33.6f, 2.4f);
             Lamp(25.5f, 24.2f, 0);
@@ -181,19 +187,9 @@ namespace SceneBuilder.Editor
         {
             Group("Drive Lane Middle");
             Junk(22.3f, 22.9f, 0.5f);
-            Junk(26.3f, 19.4f, 0.5f);
-            Junk(28.4f, 12.9f, 0.5f);
-            P("ER_ShippingContainer_Orange_A", 28.7f, 20.6f, 84, 0.95f);
-            P("ER_ShippingContainer_Blue_A", 24.6f, 22.5f, 0, 0.9f);
-            P("ER_Sedan_Wrecked_A", 34.2f, 14.5f, 84, 0.8f);
-            P("ER_WoodenPallet_A", 24.6f, 19.8f, 85, 0.9f);
-            P("ER_WoodenBox_E", 24.6f, 19.8f, 80, 0.75f, 0.27f);
+            P("ER_ShippingContainer_Orange_A", 28.6f, 18f, 60, 0.95f);
             Tyres(22.2f, 13.2f, 3);
-            Tyres(22.3f, 14.5f, 1);
-            P("ER_ScrapMetalPile_A", 30.2f, 12.9f, 40, 1.2f);
-            Cargo(28.7f, 16.7f, 5f);
             Column(31f, 22.6f);
-            Column(26f, 17.6f);
             Oil(32.4f, 18.4f, 2.2f);
             Lamp(27f, 23.8f, 180);
             Point(33.4f, 3.4f, 21.4f, Warm, 9f, 9f, true);
@@ -205,24 +201,14 @@ namespace SceneBuilder.Editor
         {
             Group("Drive Lane South");
             Junk(26.4f, 11f, 0.5f);
-            Junk(30.2f, 1f, 0.5f);
-            Junk(29.8f, 8.4f, 0.4f);
-            P("ER_CargoLiftPlatform_A", 32.4f, 3.6f, 0, 1.1f);
-            P("ER_MCrate04", 31.7f, 4.2f, 5, 1.1f, 0.45f);
-            P("ER_MCrate04", 32.9f, 4.3f, -8, 1.1f, 0.45f);
-            P("ER_MCrate04", 32.3f, 4.2f, 12, 1f, 1.33f);
-            Stripe(32.4f, 6.2f, 5f, 0.25f); Stripe(29.7f, 3.6f, 0.25f, 5f);
-            P("ER_ShippingContainer_Red_A", 31.6f, 10.6f, 0, 0.9f);
-            P("ER_ShippingContainer_Gray_A", 27.6f, 4.4f, 90, 0.85f);
-            P("ER_Forklift_A", 33f, 7.9f, 170, 0.6f);
-            P("ER_WoodenPallet_A", 22.2f, 10.6f, 90, 0.75f);
-            P("ER_WoodenBox_B", 22.2f, 10.6f, 85, 0.65f, 0.23f);
-            P("ER_FuelDrum_A", 35.2f, 10.8f, 0, 0.95f);
-            Cargo(28.2f, 7.6f, 85f);
+            P("ER_CargoLiftPlatform_A", 33.8f, 2.6f, 0, 1.1f);
+            P("ER_MCrate04", 34.2f, 2.6f, -8, 1.1f, 0.45f);
+            P("ER_MCrate04", 34.2f, 2.6f, 12, 1f, 1.33f);
+            Stripe(33.6f, 5.2f, 4.6f, 0.25f); Stripe(31.2f, 2.6f, 0.25f, 5f);
+            P("ER_ShippingContainer_Gray_A", 28.4f, 6f, 90, 0.85f);
             P("ER_MCrate02", 23f, 1.4f, 10, 0.9f);
-            P("ER_MCrate02", 25.2f, 1.5f, -8, 0.9f);
-            Column(27.4f, 9.6f);
-            Label("LIFT", 31.6f, 7.3f, 7f);
+            Column(33f, 9f);
+            Label("LIFT", 33.4f, 6.4f, 6f);
             Oil(24f, 5.4f, 2f);
             Lamp(31.5f, 11.8f, 180);
             Point(32.4f, 3.2f, 6f, Amber, 8f, 8f, true);
@@ -236,32 +222,18 @@ namespace SceneBuilder.Editor
         {
             Group("Hall A");
             Junk(1.6f, 41f, 0.6f);
-            Junk(9f, 31.8f, 0.7f);
-            Junk(12.4f, 38.9f, 0.6f);
             for (int i = 0; i < 3; i++) Bay(16f, 38.9f - i * 3.1f, 8f);
-            P("ER_MilitaryTruck_A", 16.4f, 37.3f, 90, 0.9f);
-            P("ER_MilitaryTruck_A", 15.6f, 34.2f, 88, 0.9f);
-            P("ER_MilitaryJeep_A", 17.4f, 31.5f, -3, 0.82f);
-            P("ER_ArmoredPersonnelCarrier_A", 5.2f, 38.9f, 90, 0.78f);
-            P("ER_MobileRadarTruck_A", 4.9f, 33.9f, 93, 0.9f);
-            // Cargo unloaded between the two ranks.
-            Cargo(10.4f, 38.8f, 10f);
-            Cargo(10.4f, 33.4f, 80f);
-            P("ER_WoodenCrate_A", 10.9f, 36f, 30, 1.1f);
-            P("ER_MCrate01", 9.6f, 41.2f, 88, 1f);
-            P("ER_MCrate01", 11.9f, 41.2f, 92, 1f);
-            P("ER_MCrate01", 11.9f, 41.2f, 86, 0.95f, 0.7f);
-            P("ER_ToolCabinet_A", 14f, 41.4f, 180, 1.3f);
-            P("ER_MechanicWorkbench_A", 16f, 41.2f, 180, 1.8f);
-            P("ER_StoreShelf_SingleSided_A", 18.2f, 41.4f, 180, 1f);
-            Tyres(20f, 41.1f, 4);
-            Tyres(1f, 36.2f, 3);
-            Tyres(1f, 31.2f, 2);
-            P("ER_FuelDrum_A", 12.6f, 30.9f, 0, 0.95f);
-            P("ER_FuelDrum_A", 13.5f, 30.8f, 40, 0.95f);
-            P("ER_JerryCan_A", 12f, 31.8f, 70, 0.55f);
-            Column(12f, 36.2f);
-            Column(8.8f, 36.2f);
+            P("ER_MilitaryTruck_A", 15.8f, 40.1f, 90, 0.9f);
+            P("ER_MilitaryJeep_A", 13.6f, 34.4f, 25, 0.82f);
+            P("ER_ArmoredPersonnelCarrier_A", 5f, 40f, 90, 0.78f);
+            P("ER_MobileRadarTruck_A", 2.2f, 34.2f, 2, 0.9f);
+            // Cover in the open: a jeep and a stack of cargo.
+            Cargo(8.4f, 35.6f, 80f);
+            P("ER_MCrate01", 1.2f, 37.8f, 2, 1f);
+            P("ER_StoreShelf_SingleSided_A", 10.4f, 41.4f, 180, 1f);
+            Tyres(19.9f, 41.1f, 4);
+            P("ER_FuelDrum_A", 12.4f, 30.8f, 0, 0.95f);
+            Column(17.6f, 35f);
             Oil(13.4f, 35.8f, 2f); Oil(9f, 37.6f, 1.6f);
             Label("A", 19.4f, 39.9f, 18f);
             Lamp(5f, 41.8f, 180); Lamp(14f, 41.8f, 180);
@@ -275,34 +247,16 @@ namespace SceneBuilder.Editor
         {
             Group("Hall B");
             Junk(11.4f, 21.2f, 0.7f);
-            Junk(9f, 19.2f, 0.5f);
-            Junk(8.4f, 29.2f, 0.5f);
-            Junk(19.6f, 29.2f, 0.4f);
             Junk(19.8f, 15.6f, 0.4f);
-            Junk(11.6f, 16f, 0.5f);
             for (int i = 0; i < 2; i++) Bay(16.2f, 29.6f - i * 3.5f, 7.6f);
             for (int i = 0; i < 2; i++) Bay(16.2f, 20.9f - i * 2.8f, 7.6f);
-            P("ER_TankerTruck_A", 16f, 27.9f, 0, 0.74f);
-            P("ER_DeliveryVan_A", 16.6f, 24.8f, 3, 0.9f);
-            P("ER_FlatbedTruck_A", 15.6f, 19.7f, -2, 0.84f);
-            P("ER_MilitaryTruck_A", 16.2f, 16.7f, 90, 0.88f);
-            P("ER_Sedan_B", 8f, 21.6f, 28, 0.82f);
-            P("ER_MilitaryJeep_A", 6f, 27.2f, -6, 0.82f);
-            P("ER_Ambulance_A", 6.4f, 17f, 180, 0.76f);
-            P("ER_CarEngine_A", 7.6f, 24.8f, 40, 0.8f);
-            P("ER_WoodenPallet_A", 15.6f, 22.3f, 5, 0.85f);
-            P("ER_ShippingBox_A", 15.2f, 22.3f, 15, 0.8f, 0.25f);
-            P("ER_ShippingBox_C", 16.1f, 22.3f, 70, 0.7f, 0.25f);
-            Cargo(4.3f, 24f, 85f);
-            Cargo(11f, 28.3f, 5f);
-            P("ER_FurnitureDebrisPile_A", 4.3f, 20f, 40, 1f);
+            P("ER_TankerTruck_A", 15.4f, 28.2f, 0, 0.74f);
+            P("ER_MilitaryTruck_A", 15.6f, 16.8f, 90, 0.88f);
+            P("ER_MilitaryJeep_A", 8.6f, 21.6f, 30, 0.82f);
+            P("ER_Ambulance_A", 4.8f, 18.4f, 90, 0.76f);
+            Cargo(4.1f, 24.6f, 85f);
             Tyres(19.6f, 22.5f, 3);
-            Tyres(11.6f, 19f, 2);
-            P("ER_FuelDrum_B", 12.3f, 17.3f, 0, 0.95f);
-            P("ER_CarTire_Damaged_A", 12.9f, 25.2f, 80, 0.5f);
-            P("ER_JerryCan_A", 9.5f, 25.6f, 30, 0.55f);
-            Column(11f, 25.6f);
-            Column(13f, 21.8f);
+            Column(14f, 22.4f);
             Oil(10.4f, 22.6f, 2.6f); Oil(13f, 26.6f, 1.8f); Oil(9.6f, 18.6f, 1.8f);
             Label("B", 18f, 22.4f, 16f);
             Lamp(13f, 29.8f, 180); Lamp(4.6f, 29.8f, 180);
@@ -318,28 +272,15 @@ namespace SceneBuilder.Editor
             Group("Hall C");
             Junk(1.4f, 13.8f, 0.7f);
             Junk(1.2f, 1.4f, 0.6f);
-            Junk(12f, 12.2f, 0.7f);
-            Junk(19.6f, 1.2f, 0.6f);
-            Junk(11.4f, 2.2f, 0.6f);
-            P("ER_WoodPlankPile_A", 1.3f, 9.8f, 0, 0.7f);
+            P("ER_WoodPlankPile_A", 1f, 10f, 0, 0.7f);
             Point(11.6f, 3.4f, 2.4f, Warm, 5f, 7f);
             for (int i = 0; i < 2; i++) Bay(15.8f, 9.4f - i * 3.4f, 8f);
-            P("ER_MobileRadarTruck_A", 16.4f, 7.8f, 90, 0.9f);
-            P("ER_ArmoredPersonnelCarrier_A", 15.4f, 3.7f, 88, 0.78f);
-            P("ER_FireTruck_A", 5.2f, 12.6f, 4, 0.74f);
-            P("ER_MilitaryTruck_A", 4.9f, 8.3f, 90, 0.88f);
-            P("ER_FlatbedTruck_A", 4.9f, 4f, 182, 0.82f);
-            P("ER_ShippingContainer_Green_A", 15.8f, 12.6f, 0, 0.9f);
-            Cargo(10f, 5.2f, 88f);
-            Cargo(10.4f, 9.6f, 10f);
-            P("ER_WoodPlankPile_A", 19.8f, 12.6f, 5, 0.7f);
-            Tyres(19.8f, 10.4f, 3);
-            Tyres(1f, 6.2f, 4);
-            Tyres(9.6f, 2.4f, 2);
-            P("ER_FuelDrum_A", 12.6f, 14.3f, 0, 0.95f);
-            P("ER_ScrapMetalPile_A", 9.2f, 7.4f, 30, 1.2f);
-            Column(12f, 7f);
-            Column(9.2f, 11.4f);
+            P("ER_MobileRadarTruck_A", 15.6f, 13f, 90, 0.9f);
+            P("ER_ArmoredPersonnelCarrier_A", 14.8f, 2f, 90, 0.78f);
+            P("ER_MilitaryTruck_A", 4.6f, 13f, 90, 0.88f);
+            P("ER_FlatbedTruck_A", 2.4f, 4.6f, 90, 0.82f);
+            Cargo(9.4f, 7.6f, 10f);
+            Column(14f, 7.6f);
             Oil(8.6f, 10.2f, 2f); Oil(12.2f, 4.6f, 2f);
             Label("C", 19.4f, 10f, 16f);
             Lamp(5f, 14.8f, 180); Lamp(15.4f, 14.8f, 180);
@@ -355,12 +296,8 @@ namespace SceneBuilder.Editor
         static void Repair()
         {
             Group("Repair Hall");
-            Junk(44f, 25.2f, 0.7f);
-            Junk(50.6f, 25f, 0.6f);
-            Junk(56f, 30.8f, 0.5f);
             Junk(37.3f, 25.2f, 0.6f);
             Junk(54.2f, 33.4f, 0.6f);
-            Cargo(45.4f, 27.6f, 12f);
             foreach (float x in new[] { 45.6f, 49.2f })
             {
                 Box("Hoist Post", x, 0, 34.4f, 0.4f, 2.7f, 0.4f, hazard);
@@ -368,12 +305,8 @@ namespace SceneBuilder.Editor
                 Box("Hoist Arm", x, 0.8f, 32.8f, 0.3f, 0.15f, 3f, metal);
             }
             P("ER_MilitaryJeep_A", 47.4f, 32.8f, 180, 0.8f, 0.95f);
-            P("ER_MilitaryTruck_A", 40.6f, 35f, -90, 0.88f);
-            P("ER_FlatbedTruck_A", 40.4f, 27.8f, 176, 0.82f);
-            P("ER_ArmoredPersonnelCarrier_A", 53f, 28f, -86, 0.76f);
-            P("ER_CarEngine_A", 51.4f, 32.2f, 70, 1f);
-            P("ER_WoodenPallet_A", 52f, 35.2f, 0, 0.9f);
-            P("ER_CarEngine_A", 52f, 35.2f, 10, 0.9f, 0.27f);
+            P("ER_MilitaryTruck_A", 41f, 26f, -90, 0.88f);
+            P("ER_ArmoredPersonnelCarrier_A", 52.8f, 26.2f, -90, 0.76f);
             for (int i = 0; i < 2; i++)
             {
                 P("ER_MechanicWorkbench_A", 50.2f + i * 2.2f, 38.2f, 180, 1.9f);
@@ -384,14 +317,8 @@ namespace SceneBuilder.Editor
             P("ER_StoreShelf_SingleSided_A", 56.5f, 34.6f, -90, 1f);
             P("ER_StoreShelf_SingleSided_A", 56.5f, 32.6f, -90, 1f);
             Tyres(55.8f, 37.8f, 5);
-            Tyres(56f, 36.4f, 3);
             Tyres(47f, 25.4f, 3);
-            P("ER_CarBattery_A", 49f, 29.6f, 30, 0.55f);
-            P("ER_JerryCan_A", 45f, 29.8f, 10, 0.55f);
-            P("ER_WorkshopStool_A", 50.8f, 36.8f, 0, 0.8f);
-            P("ER_ScrapMetalPile_A", 48.2f, 27.4f, 0, 1.4f);
-            Column(44.4f, 36.6f);
-            Column(43.6f, 31.6f);
+            Column(42.4f, 33f);
             Stripe(47.4f, 30.4f, 5f, 0.2f); Stripe(47.4f, 35.2f, 5f, 0.2f);
             Oil(47.2f, 32.6f, 2.8f); Oil(43f, 30.6f, 2f);
             Label("REPAIR", 40.6f, 31.2f, 10f);
@@ -406,21 +333,12 @@ namespace SceneBuilder.Editor
         {
             Group("Parts Store");
             Cargo(40.4f, 41.6f, 4f);
-            Cargo(43f, 41.4f, -6f);
-            Junk(48.4f, 42.4f, 0.5f);
-            Junk(56f, 40f, 0.5f);
-            P("ER_WoodenPallet_A", 50.6f, 41.4f, 0, 0.9f);
-            P("ER_CarEngine_A", 50.6f, 41.4f, 8, 0.9f, 0.27f);
             P("ER_MCrate01", 50.4f, 44f, 90, 0.9f);
             P("ER_MCrate01", 50.4f, 44f, 86, 0.85f, 0.64f);
             P("ER_ShippingBox_A", 52f, 44.2f, 10, 0.8f);
-            P("ER_ShippingBox_C", 52.1f, 43.2f, 50, 0.7f);
             for (int i = 0; i < 4; i++) P("ER_StoreShelf_SingleSided_A", 40.2f + i * 1.9f, 44.4f, 180, 1f);
             Tyres(54f, 44.1f, 5);
             Tyres(56f, 44.1f, 4);
-            Tyres(56.1f, 42.6f, 3);
-            P("ER_WoodenPallet_A", 54.4f, 41.2f, 90, 0.8f);
-            P("ER_CarEngine_A", 54.4f, 41.2f, 80, 0.9f, 0.24f);
             P("ER_CarBattery_A", 48.6f, 44.2f, 0, 0.55f);
             P("ER_CarBattery_A", 49.2f, 44.1f, 30, 0.55f);
             Lamp(46f, 44.8f, 180);
@@ -431,11 +349,9 @@ namespace SceneBuilder.Editor
         static void FuelPoint()
         {
             Group("Fuel Point");
-            Junk(37.2f, 13f, 0.6f);
-            Junk(47.6f, 13.2f, 0.6f);
             Tyres(52.8f, 20.8f, 3);
-            P("ER_TankerTrailer_A", 47.6f, 21f, 180, 0.72f);
-            P("ER_TankerTruck_A", 41.4f, 14.6f, 176, 0.72f);
+            P("ER_TankerTrailer_A", 47.6f, 22.2f, 180, 0.72f);
+            P("ER_TankerTruck_A", 42f, 13.6f, 180, 0.72f);
             Box("Pump Island", 43f, 0, 18f, 4.4f, 0.16f, 1.3f, concrete);
             P("ER_FuelPump_B", 41.8f, 18f, 180, 1.8f, 0.16f);
             P("ER_FuelPump_B", 44.2f, 18f, 180, 1.8f, 0.16f);
@@ -450,7 +366,6 @@ namespace SceneBuilder.Editor
             P("ER_SandContainer_A", 52.6f, 23.1f, 180, 0.9f);
             P("ER_MobileGenerator_A", 52.6f, 14.2f, -90, 1.8f);
             P("ER_ElectricalCabinet_D", 38.4f, 23.2f, 180, 0.95f);
-            for (int i = 0; i < 4; i++) P("ER_JerryCan_A", 46.4f + i * 0.5f, 17.6f, i * 20f, 0.55f);
             PipeRun("ER_PipeBundle_Separatle_B", 46.6f, 2.1f, 23.6f, 3);
             Stripe(43f, 19.4f, 5.4f, 0.2f); Stripe(43f, 16.7f, 5.4f, 0.2f);
             Oil(47f, 18.9f, 2f);
@@ -489,13 +404,11 @@ namespace SceneBuilder.Editor
             }
             P("ER_SleepingBag_Open_A", 46.6f, 4.6f, 90, 0.9f);
             P("ER_WoodenShelf_A", 45.6f, 9.8f, 90, 0.9f);
-            Junk(48.2f, 3.9f, 0.5f);
             P("ER_MilitaryLocker_A", 46f, 11.4f, 180, 1.9f);
             P("ER_MilitaryLocker_A", 46.85f, 11.4f, 180, 1.9f);
             P("ER_WoodenTable_A", 50.8f, 6.4f, 5, 0.85f);
             P("ER_WoodenChair_A", 50.2f, 7.6f, 180, 1f);
             P("ER_WoodenChair_A", 51.6f, 7.5f, 165, 1f);
-            P("ER_WoodenChair_A", 48.9f, 6.2f, 85, 1f);
             P("ER_PortableRadio_A", 51.2f, 6.4f, 170, 0.5f, 0.86f);
             P("ER_Sofa_A", 56f, 5.8f, -90, 0.7f);
             P("ER_Television_A", 53.6f, 5.6f, 90, 0.9f);
@@ -508,7 +421,7 @@ namespace SceneBuilder.Editor
         static void Debris()
         {
             Group("Debris");
-            for (int i = 0; i < 260; i++)
+            for (int i = 0; i < 140; i++)
             {
                 float x = 0.6f + (Width - 1.2f) * (float)random.NextDouble(), z = 0.6f + (Depth - 1.2f) * (float)random.NextDouble();
                 char room = Room(Mathf.FloorToInt((Depth - z) / Cell), Mathf.FloorToInt(x / Cell));
@@ -645,7 +558,9 @@ namespace SceneBuilder.Editor
                 // Step 5 is coprime with the list length, so one heap never repeats an item.
                 var kind = kinds[(first + i * 5) % kinds.Length];
                 float angle = (i * 51f + random.Next(30)) * Mathf.Deg2Rad, distance = radius * (i == 0 ? 0f : 0.55f + 0.45f * (float)random.NextDouble());
-                P(kind.name, x + Mathf.Sin(angle) * distance, z + Mathf.Cos(angle) * distance, random.Next(360), kind.scale);
+                var go = P(kind.name, x + Mathf.Sin(angle) * distance, z + Mathf.Cos(angle) * distance, random.Next(360), kind.scale);
+                if (!go) continue;
+                foreach (var collider in go.GetComponentsInChildren<Collider>()) collider.enabled = false;
             }
         }
 

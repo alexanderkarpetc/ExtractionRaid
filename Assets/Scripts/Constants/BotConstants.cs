@@ -22,6 +22,16 @@ namespace Constants
         // Fight from cover: pick a spot the enemy can't see, run there, then cycle
         // hide → peek → shoot → duck back (TakeCoverNode, SAIN-inspired).
         TakeCover    = 1 << 9,
+
+        // Boss abilities and escort duty, tuned in BotAbilityConfig.
+        Snipe         = 1 << 10, // replaces Shoot: aimed laser shot, then a new firing spot
+        Charge        = 1 << 11, // locked straight run, stunned by walls
+        Barrage       = 1 << 12, // sustained fire with a slow turn, then overheats
+        GrenadeVolley = 1 << 13, // several grenades at a hiding target
+        Rally         = 1 << 14, // calls reinforcements at health thresholds
+        SquadOrders   = 1 << 15, // switches its escort between assault, guard and flank
+        Escort        = 1 << 16, // follows its leader and obeys the orders
+        HealLeader    = 1 << 17, // keeps behind its leader and heals it
     }
 
     /// <summary>A weapon assembly paired with a relative pick weight (weighted random loadout).</summary>
@@ -150,6 +160,18 @@ namespace Constants
 
         public bool Has(BotBehaviorFlags flag) => (Behaviors & flag) == flag;
 
+        const BotBehaviorFlags AbilityFlags =
+            BotBehaviorFlags.Snipe | BotBehaviorFlags.Charge | BotBehaviorFlags.Barrage
+            | BotBehaviorFlags.GrenadeVolley | BotBehaviorFlags.Rally | BotBehaviorFlags.SquadOrders
+            | BotBehaviorFlags.Escort | BotBehaviorFlags.HealLeader;
+
+        // Boss abilities and the bots that spawn together with this one.
+        public readonly BotAbilityConfig Abilities;
+        public readonly EscortRule[] Escort;
+
+        public bool HasEscort => Escort != null && Escort.Length > 0;
+        public bool UsesAbilityState => HasEscort || (Behaviors & AbilityFlags) != 0;
+
         public BotTypeConfig(
             string typeId, string prefabId, WeaponConfiguration weaponConfig,
             string bodyPrefabId = "CharacterBody",
@@ -174,7 +196,8 @@ namespace Constants
             float bodyArmorDurabilityMin = 1f, float bodyArmorDurabilityMax = 1f,
             float headshotChanceMin = 0f, float headshotChanceMax = 0f,
             bool randomMods = false,
-            int magazineSize = 0)
+            int magazineSize = 0,
+            BotAbilityConfig abilities = null, EscortRule[] escort = null)
         {
             TypeId = typeId;
             PrefabId = prefabId;
@@ -226,6 +249,8 @@ namespace Constants
             HelmetDefinitionId = helmetDefinitionId;
             BodyArmorDefinitionId = bodyArmorDefinitionId;
             Behaviors = behaviors;
+            Abilities = abilities ?? BotAbilityConfig.Default;
+            Escort = escort;
         }
     }
 

@@ -20,11 +20,24 @@ namespace Editor
         [MenuItem("Raid/Boss Test")]
         static void Open()
         {
-            BossTestSetup.EnsurePanther();
+            BossContent.EnsureAll();
             GetWindow<BossTestWindow>("Boss Test").minSize = new Vector2(300, 110);
         }
 
-        void OnEnable() => Refresh();
+        void OnEnable()
+        {
+            Refresh();
+            // Also covers a window that stayed open while new bosses were added.
+            EditorApplication.delayCall += CreateMissingBosses;
+        }
+
+        void OnDisable() => EditorApplication.delayCall -= CreateMissingBosses;
+
+        static void CreateMissingBosses()
+        {
+            if (!EditorApplication.isPlayingOrWillChangePlaymode) BossContent.EnsureAll();
+        }
+
         void OnProjectChange() { Refresh(); Repaint(); }
 
         void Refresh()
@@ -98,7 +111,7 @@ namespace Editor
 
         public static void Launch()
         {
-            BossTestSetup.EnsurePanther();
+            BossContent.EnsureAll();
             if (!BossTestSetup.EnsureScene()) return;
 
             // Unity plays this scene instead of the open ones and brings them back on stop.

@@ -20,7 +20,7 @@ namespace Systems.Bot
                 if (!BotConstants.TryGetConfig(bot.TypeId, out var config))
                     continue;
 
-                TickReload(bot, state, in config);
+                TickReload(bot, state, in ctx, in config);
                 TickHealCast(bot, hp, state, in config);
 
                 if (bot.WantsToHeal)
@@ -31,12 +31,17 @@ namespace Systems.Bot
                 // intent for next tick after lockout expires.
                 bool staggered = ctx.StaggerConfig.Enabled
                                  && ctx.StaggerConfig.AIShootingLockout
-                                 && bot.StaggerEndTime > ctx.Time.Time;
+                                 && bot.StaggerEndTime > ctx.Time.Time
+                                 // A running boss ability is not interrupted: its hit lasts one tick.
+                                 && (bot.Ability == null || bot.Ability.Phase == BotAbilityPhase.None);
                 if (bot.WantsToFire && !staggered && CanFireFromViewport(bot, in ctx, in config))
                     ProcessFire(bot, state, in ctx, in config);
 
                 if (bot.WantsToThrowGrenade && !staggered)
                     ProcessThrowGrenade(bot, state, in ctx);
+
+                if (bot.WantsToHealLeader)
+                    ProcessHealLeader(bot, state, in ctx, in config);
 
                 if (bot.WantsToMeleeAttack && !staggered)
                     ProcessMeleeAttack(bot, state, in ctx, in config);
@@ -46,16 +51,17 @@ namespace Systems.Bot
         static bool CanFireFromViewport(BotEntityState bot, in RaidContext ctx,
             in BotTypeConfig config)
         {
-            if (config.Has(BotBehaviorFlags.FireForward)
-                || !ctx.BotEngagementConfig.Enabled
-                || ctx.CombatViewport == null)
-                return true;
+            return config.Has(BotBehaviorFlags.FireForward)
+                   || BotAbilityMoves.IsInView(bot.Position, alreadyInside: true, in ctx, in config);
+        }
 
-            var samplePosition = bot.Position + Vector3.up * BotConstants.PlayerEyeHeight;
-            float exitMargin = Mathf.Min(ctx.BotEngagementConfig.ViewportExitMargin,
-                ctx.BotEngagementConfig.ViewportEnterMargin);
-            return ctx.CombatViewport.IsInside(
-                samplePosition, exitMargin);
+        static void ProcessHealLeader(BotEntityState bot, RaidState state, in RaidContext ctx,
+            in BotTypeConfig config)
+        {
+            if (bot.Ability == null || !state.HealthMap.TryGetValue(bot.Ability.LeaderId, out var leader)
+                || !leader.IsAlive) return;
+            leader.CurrentHp = Mathf.Min(leader.MaxHp,
+                leader.CurrentHp + config.Abilities.HealLeaderRate * ctx.DeltaTime);
         }
 
         static void ProcessMeleeAttack(BotEntityState bot, RaidState state, in RaidContext ctx, in BotTypeConfig config)
@@ -82,7 +88,7 @@ namespace Systems.Bot
         /// tactical reload when the mag runs low and the target is out of sight — like
         /// a player topping up between peeks. FireForward test turrets opt out.
         /// </summary>
-        static void TickReload(BotEntityState bot, RaidState state, in BotTypeConfig config)
+        static void TickReload(BotEntityState bot, RaidState state, in RaidContext ctx, in BotTypeConfig config)
         {
             var weapon = bot.Weapon;
             if (weapon == null || config.Has(BotBehaviorFlags.FireForward)) return;
@@ -90,9 +96,21 @@ namespace Systems.Bot
 
             if (weapon.Phase == WeaponPhase.Reloading)
             {
-                if (state.ElapsedTime - weapon.PhaseStartTime >= weapon.Stats.ReloadTime)
+                float step = AmmoSystem.ReloadStepTime(weapon);
+                bool byRound = AmmoSystem.LoadsByRound(weapon);
+                int before = weapon.AmmoInMagazine;
+                while (weapon.AmmoInMagazine < weapon.Stats.MagazineSize
+                       && state.ElapsedTime - weapon.PhaseStartTime >= step)
                 {
-                    weapon.AmmoInMagazine = weapon.Stats.MagazineSize;
+                    weapon.AmmoInMagazine = byRound ? weapon.AmmoInMagazine + 1 : weapon.Stats.MagazineSize;
+                    weapon.PhaseStartTime += step;
+                }
+
+                bool full = weapon.AmmoInMagazine >= weapon.Stats.MagazineSize;
+                if (byRound && weapon.AmmoInMagazine > before)
+                    ctx.Events.WeaponRoundLoaded(bot.Id, bot.Position, full ? 0f : step);
+                if (full)
+                {
                     weapon.Phase = WeaponPhase.Ready;
                     weapon.PhaseStartTime = state.ElapsedTime;
                 }

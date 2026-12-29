@@ -418,6 +418,59 @@ namespace Tests.EditMode
             Assert.AreEqual(WeaponPhase.Unequipping, weapon.Phase);
         }
 
+        // ── Round by round: shotguns and lever rifles ───────────
+
+        static (RaidState state, WeaponEntityState weapon) SetupByRound(float elapsedTime, int ammoInMag)
+        {
+            var (state, weapon) = Setup(phase: WeaponPhase.Reloading, reloadTime: 2f,
+                elapsedTime: elapsedTime, ammoInMag: ammoInMag);
+            weapon.Stats.MagazineSize = 4; // half a second per round
+            weapon.DeliveryDefinition = WeaponBuilderTestFactory.MakeDelivery(id: "Scatter",
+                pattern: FiringPattern.Scatter);
+            return (state, weapon);
+        }
+
+        [Test]
+        public void Tick_RoundReload_LoadsOneRoundAndGoesOn()
+        {
+            var (state, weapon) = SetupByRound(elapsedTime: 0.6f, ammoInMag: 1);
+            var events = new RaidEventBuffer();
+            var context = TestContextFactory.Create(events: events);
+
+            WeaponStateMachineSystem.Tick(state, in context);
+
+            Assert.AreEqual(2, weapon.AmmoInMagazine);
+            Assert.AreEqual(WeaponPhase.Reloading, weapon.Phase);
+            Assert.AreEqual(1, events.All.Count(e => e.Type == RaidEventType.WeaponRoundLoaded));
+        }
+
+        [Test]
+        public void Tick_RoundReload_LastRoundFinishes()
+        {
+            var (state, weapon) = SetupByRound(elapsedTime: 0.6f, ammoInMag: 3);
+            var context = TestContextFactory.Create();
+
+            WeaponStateMachineSystem.Tick(state, in context);
+
+            Assert.AreEqual(4, weapon.AmmoInMagazine);
+            Assert.AreEqual(WeaponPhase.Ready, weapon.Phase);
+        }
+
+        [Test]
+        public void Tick_RoundReload_TriggerStopsIt_ButNotWhileEmpty()
+        {
+            var context = TestContextFactory.Create(new FakeInputAdapter { AttackJustPressed = true });
+
+            var (state, weapon) = SetupByRound(elapsedTime: 0.1f, ammoInMag: 1);
+            WeaponStateMachineSystem.Tick(state, in context);
+            Assert.AreEqual(WeaponPhase.Ready, weapon.Phase);
+            Assert.AreEqual(1, weapon.AmmoInMagazine);
+
+            (state, weapon) = SetupByRound(elapsedTime: 0.1f, ammoInMag: 0);
+            WeaponStateMachineSystem.Tick(state, in context);
+            Assert.AreEqual(WeaponPhase.Reloading, weapon.Phase);
+        }
+
         // ── Reloading tests ─────────────────────────────────────
 
         [Test]

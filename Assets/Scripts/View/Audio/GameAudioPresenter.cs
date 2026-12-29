@@ -4,6 +4,7 @@ using Constants;
 using Dev;
 using Session;
 using State;
+using Systems;
 using UnityEngine;
 using View.UI.Inventory;
 
@@ -423,6 +424,9 @@ namespace View.Audio
                 case RaidEventType.WeaponReloadFinished:
                     StopReload();
                     break;
+                case RaidEventType.WeaponRoundLoaded:
+                    PlayRoundLoaded(e, player != null && e.Id == player.Id);
+                    break;
                 case RaidEventType.ProjectileHit:
                     // Nearby scatter pellets can otherwise stack seven identical impact sounds.
                     if (e.Archetype == PayloadArchetypeKey.Laser &&
@@ -684,6 +688,7 @@ namespace View.Audio
                     break;
                 case RaidEventType.WeaponReloadStarted:
                     StopReload();
+                    if (AmmoSystem.LoadsByRound(weapon)) break; // a click per round instead
                     _reloadVoice = PlaySpatial(laser ? _clips.LaserReload(pattern) : clips.Reload,
                         player.Position, Volume(0.85f * ReloadTrim(pattern, laser), reload),
                         22f, 1f, 1f, duration: action.ReloadDuration);
@@ -696,6 +701,15 @@ namespace View.Audio
                     PlaySpatial(clips.Unholster, player.Position, Volume(0.75f, draw), 18f);
                     break;
             }
+        }
+
+        // Enemies are heard too: the clicks tell when a shotgunner or a sniper is busy.
+        void PlayRoundLoaded(RaidEvent loaded, bool local)
+        {
+            float range = local ? 22f : 18f;
+            PlaySpatial(_clips.RoundLoaded, loaded.Position, Volume(1.2f, Audio.ShotgunReload), range);
+            if (loaded.ReloadDuration <= 0f)
+                PlaySpatial(_clips.ActionClosed, loaded.Position, Volume(1f, Audio.ShotgunReload), range);
         }
 
         void StopReload()

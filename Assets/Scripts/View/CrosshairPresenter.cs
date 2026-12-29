@@ -3,6 +3,7 @@ using ApplicationCore;
 using Dev;
 using Session;
 using State;
+using Systems;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -276,9 +277,11 @@ namespace View
 
                     case WeaponPhase.Reloading:
                     {
-                        float reloadProgress = weapon.Stats.ReloadTime > 0f
-                            ? Mathf.Clamp01(elapsed / weapon.Stats.ReloadTime)
-                            : 1f;
+                        float step = AmmoSystem.ReloadStepTime(weapon);
+                        float reloadProgress = step > 0f ? Mathf.Clamp01(elapsed / step) : 1f;
+                        // Round by round the ring shows how full the magazine is.
+                        if (AmmoSystem.LoadsByRound(weapon))
+                            reloadProgress = (weapon.AmmoInMagazine + reloadProgress) / weapon.Stats.MagazineSize;
                         ringFill = reloadProgress;
                         linesHidden = 1f;
                         color = cfg.NormalColor;

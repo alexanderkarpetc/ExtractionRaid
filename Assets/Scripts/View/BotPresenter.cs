@@ -11,6 +11,7 @@ namespace View
     public class BotPresenter
     {
         readonly Dictionary<EId, BotView> _views = new();
+        readonly Dictionary<EId, BotAbilityView> _abilityViews = new();
         readonly Dictionary<string, GameObject> _prefabCache = new();
 
         // CharacterHitFx of bodies handed off to ragdoll. EntityHit + EntityDied for a
@@ -88,6 +89,13 @@ namespace View
                     view.SyncFromState(bot, hp, maxHp);
                     if (bot.IsRemote) SyncRemoteLook(view, bot, hp, maxHp, session.RaidState);
 
+                    if (bot.Ability != null)
+                    {
+                        // Medics heal the boss without a damage event.
+                        view.OnDamaged(hp, maxHp);
+                        SyncAbilityView(view, bot, session.RaidState.ElapsedTime);
+                    }
+
                     // Sync armor bar
                     if (session.RaidState.ArmorMap.TryGetValue(bot.Id, out var armorSlots))
                     {
@@ -97,6 +105,14 @@ namespace View
                     }
                 }
             }
+        }
+
+        void SyncAbilityView(BotView view, BotEntityState bot, float now)
+        {
+            if (!_abilityViews.TryGetValue(bot.Id, out var abilityView) || abilityView == null)
+                _abilityViews[bot.Id] = abilityView = BotAbilityView.Create(view.transform);
+            bool visible = bot.IsVisibleToPlayer || !DevCheats.FOVEnabled || DevCheats.ForceShowAllBots;
+            abilityView.Sync(bot, now, visible);
         }
 
         // Arena: remote characters swap guns, heal and change armor without local events.
@@ -194,6 +210,7 @@ namespace View
 
         void DespawnView(EId id)
         {
+            _abilityViews.Remove(id); // the object is a child of the bot view
             if (_views.TryGetValue(id, out var view))
             {
                 Object.Destroy(view.gameObject);

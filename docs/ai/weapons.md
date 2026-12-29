@@ -30,6 +30,9 @@ cooldown timing.
 - Empty magazines dry-fire and require reload; switching weapons preserves the source item state.
 - The live magazine, count and kind of round, is written back to the equipped item every tick, without bumping its config
   version. Attachments that shrink the magazine return the extra rounds to the backpack.
+- Shotguns and lever rifles load round by round (`AmmoSystem.LoadsByRound`), for the player and bots.
+  `ReloadTime` is still the time from empty to full. The trigger or a weapon swap stops the reload and keeps
+  the loaded rounds.
 - Manual and automatic reloads publish the effective duration, including progression modifiers.
   The audio presenter uses that duration and stops playback when the reload ends or is interrupted.
 

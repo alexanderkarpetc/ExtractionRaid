@@ -30,6 +30,9 @@ namespace View.Audio
         readonly WeaponClips _rifle = new("Rifle",
             LoadNamed("Audio/Weapons/Rifle/Selected", "rifle_close_scar_eleven_01"));
         readonly WeaponClips _shotgun = new("Shotgun");
+        // One round pushed in, and the action closed after the last one.
+        public readonly AudioClip[] RoundLoaded = Load("Audio/Weapons/Shotgun/Shell");
+        public readonly AudioClip[] ActionClosed = Load("Audio/Weapons/Shotgun/Rack");
 
         const string LaserRoot = "Audio/Weapons/Laser";
         readonly AudioClip _pistolCharge = Resources.Load<AudioClip>(LaserRoot + "/pistol_charge");

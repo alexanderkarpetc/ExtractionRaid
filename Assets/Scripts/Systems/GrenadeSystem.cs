@@ -136,6 +136,7 @@ namespace Systems
             for (int i = 0; i < state.Bots.Count; i++)
             {
                 var bot = state.Bots[i];
+                if (Bot.BotSquadSystem.AreSquadmates(state, grenade.OwnerId, bot.Id)) continue;
                 TryDamageEntity(state, grenade.OwnerId, bot.Id,
                     bot.Position, center, grenade, context);
             }

@@ -44,7 +44,7 @@ namespace Systems.Bot
                 var tree = BotTreeBuilder.GetOrBuild(in config);
                 tree.Tick(bot, state, in ctx, in config);
 
-                if (bb.HasTarget && !bb.IsAlert)
+                if (bb.HasTarget && !bb.IsAlert && (bot.Ability == null || bot.Ability.Phase == BotAbilityPhase.None))
                     bb.DebugStatus = "Reacting...";
             }
         }

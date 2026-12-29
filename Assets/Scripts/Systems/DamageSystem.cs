@@ -39,6 +39,14 @@ namespace Systems
                 if (IsRolling(state, hit.TargetId))
                     continue;
 
+                // A boss and its escort fight shoulder to shoulder: their shots do not hurt each other.
+                if (projectile != null && Bot.BotSquadSystem.AreSquadmates(state, projectile.OwnerId, hit.TargetId))
+                {
+                    context.Events.ProjectileDespawned(projectile.Id);
+                    state.Projectiles.Remove(projectile);
+                    continue;
+                }
+
                 // GodMode flows through context — see RaidContext.CheatsConfig.
                 // Player victim — pipeline runs normally (all VFX/events fire: hit pulse, blood,
                 // decals, damage numbers, ragdoll-not-triggered-because-alive). Side-effect mutations

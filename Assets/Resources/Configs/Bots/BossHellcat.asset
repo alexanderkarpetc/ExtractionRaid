@@ -1,0 +1,102 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f6182647053cc70479189d48153a00a6, type: 3}
+  m_Name: BossHellcat
+  m_EditorClassIdentifier: Game::Constants.BotTypeConfigAsset
+  _typeId: BossHellcat
+  _shellPrefabId: BotShell
+  _bodyPrefab: {fileID: 1612062852821883575, guid: 0f6f427b559b77e43a25c0d4ed59082c, type: 3}
+  _equipmentSource: 0
+  _equipment: {fileID: 0}
+  _payload: {fileID: 11400000, guid: 17d8a75ec1a564ccd9233a4dc3a91e9c, type: 2}
+  _delivery: {fileID: 11400000, guid: 3a80c2b7e30c84ee888ff3f9d4185ccd, type: 2}
+  _exotic: {fileID: 0}
+  _weaponRarity: 1
+  _magazineAmmo: 30
+  _magazineSize: 120
+  _randomMods: 0
+  _helmetDefinitionId: Helmet_Hellcat
+  _bodyArmorDefinitionId: Armor_Hellcat
+  _helmetDurability: {x: 1, y: 1}
+  _bodyArmorDurability: {x: 1, y: 1}
+  _loot: {fileID: 11400000, guid: 28405226a0285d2489e2876989c0f5e8, type: 2}
+  _maxHp: 300
+  _healAmount: 0
+  _healThreshold: 0
+  _healCooldown: 12
+  _emergencyHealThreshold: 0.3
+  _emergencyHealDelay: 1.5
+  _emergencyHealCooldown: 12
+  _healSafeDelay: 3
+  _healSafeEnemyDistance: 10
+  _medkitCount: 0
+  _moveSpeed: 2.4
+  _patrolSpeed: 1.5
+  _chaseSpeed: 2.8
+  _visionRange: 35
+  _visionAngle: 150
+  _hearingRange: 6
+  _targetMemoryDuration: 12
+  _reactionTime: 0.45
+  _accuracy: 0.45
+  _engageRange: 15
+  _headshotChance: {x: 0, y: 0.05}
+  _dodgeCooldown: 0
+  _grenadeCooldown: 0
+  _grenadeMinThrowDist: 5
+  _meleeAttackRadius: 1.5
+  _meleeAttackDamage: 10
+  _meleeAttackCooldown: 1
+  _behaviors: 12295
+  _escort:
+  - config: {fileID: 11400000, guid: 09daecb5c519a52429334a479769809b, type: 2}
+    count: 2
+  _abilities:
+    KeepDistance: 0
+    OrderInterval: {x: 6, y: 9}
+    EnragedAggression: 1.6
+    SnipeAimTime: 1.4
+    SnipeLockTime: 0.35
+    SnipeTurnRate: 70
+    SnipePause: 0.5
+    RelocateTime: 3
+    PanicDistance: 5
+    PanicCooldown: 9
+    ChargeWindup: 0.9
+    ChargeLockTime: 0.3
+    ChargeSpeed: 13
+    ChargeMinDistance: 4
+    ChargeMaxDistance: 16
+    ChargeCooldown: 5
+    ChargeStunTime: 2.8
+    ChargeRecoverTime: 0.6
+    ChargeChainBelowHp: 0.45
+    BarrageSpinUp: 1.1
+    BarrageTime: 4.5
+    BarrageTurnRate: 30
+    BarrageAccuracy: 0.35
+    BarrageWalkSpeed: 1
+    BarrageVentTime: 3.5
+    BarrageCooldown: 4
+    VolleyCount: 3
+    VolleyInterval: 0.45
+    VolleySpread: 3
+    VolleyCooldown: 14
+    VolleyBelowHp: 0.6
+    RallyBelowHp:
+    - 0.66
+    - 0.33
+    RallyCount: 3
+    RallyTime: 1.4
+    HealLeaderRate: 3
+    HealLeaderRange: 7
+    HealLeaderPause: 3

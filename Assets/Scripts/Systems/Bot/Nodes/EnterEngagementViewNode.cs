@@ -25,11 +25,7 @@ namespace Systems.Bot.Nodes
                 || !bb.HasTarget || !bb.CanSeeTarget)
                 return this.Traced(bot, BTStatus.Failure);
 
-            float enterMargin = engagement.ViewportEnterMargin;
-            float exitMargin = Mathf.Min(engagement.ViewportExitMargin, enterMargin);
-            float margin = bb.IsInsideEngagementView ? exitMargin : enterMargin;
-            var samplePosition = bot.Position + Vector3.up * BotConstants.PlayerEyeHeight;
-            if (ctx.CombatViewport.IsInside(samplePosition, margin))
+            if (BotAbilityMoves.IsInView(bot.Position, bb.IsInsideEngagementView, in ctx, in config))
             {
                 bb.IsInsideEngagementView = true;
                 return this.Traced(bot, BTStatus.Failure);

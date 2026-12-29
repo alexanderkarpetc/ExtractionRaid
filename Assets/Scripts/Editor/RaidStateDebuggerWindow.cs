@@ -319,6 +319,8 @@ namespace Editor
                 Field("WantsToThrowGrenade", bot.WantsToThrowGrenade);
                 EditorGUI.indentLevel--;
 
+                if (bot.Ability != null) DrawAbility(bot.Ability, state.ElapsedTime);
+
                 // Blackboard
                 var bb = bot.Blackboard;
                 if (bb != null)
@@ -687,7 +689,7 @@ namespace Editor
                     phaseStatus = $"Unequipping ({uqRemaining:F2}s)";
                     break;
                 case State.WeaponPhase.Reloading:
-                    float rlRemaining = Mathf.Max(0f, w.Stats.ReloadTime - (elapsedTime - w.PhaseStartTime));
+                    float rlRemaining = Mathf.Max(0f, AmmoSystem.ReloadStepTime(w) - (elapsedTime - w.PhaseStartTime));
                     phaseStatus = $"Reloading ({rlRemaining:F2}s)";
                     break;
                 default:
@@ -773,6 +775,28 @@ namespace Editor
         static bool StatusEffectActive(RaidState state, EId entityId, State.StatusEffectType type)
         {
             return Systems.StatusEffectSystem.HasEffect(state, entityId, type);
+        }
+
+        static void DrawAbility(BotAbilityState ability, float now)
+        {
+            EditorGUILayout.LabelField("Boss / Escort", EditorStyles.miniLabel);
+            EditorGUI.indentLevel++;
+            if (ability.LeaderId.IsValid)
+                Field("Leader", $"{ability.LeaderId}, slot {ability.SquadSlot}, flank done {ability.FlankDone}");
+            Field("Squad", $"{ability.SquadAlive} alive, order {ability.Order}, enraged {ability.Enraged}, rallies {ability.RalliesDone}");
+            Field("Ability", ability.Phase == BotAbilityPhase.None
+                ? $"ready in {Mathf.Max(0f, ability.NextAbilityTime - now):F1}s"
+                : $"{ability.Phase}, {Mathf.Max(0f, ability.PhaseEndTime - now):F1}s left");
+            Field("Next Order / Volley / Panic",
+                $"{ability.NextOrderTime:F1} / {ability.NextVolleyTime:F1} / {ability.NextPanicTime:F1}");
+            if (ability.Phase == BotAbilityPhase.Volley)
+                Field("Volley", $"{ability.VolleyLeft} left, next {ability.NextThrowTime:F1}");
+            if (ability.Phase == BotAbilityPhase.Aim)
+                Field("Shots Left", ability.ShotsLeft);
+            if (ability.Phase == BotAbilityPhase.Windup || ability.Phase == BotAbilityPhase.Charge)
+                Field("Dash", $"to {ability.Point}");
+            Field("Telegraph / Cue", $"{ability.Telegraph} {ability.TelegraphProgress:P0} / {ability.Cue}");
+            EditorGUI.indentLevel--;
         }
 
         static int CountMedkits(InventoryState inventory)

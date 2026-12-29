@@ -28,8 +28,9 @@ namespace Systems.Bot
                 else
                 {
                     velocity = bot.DesiredVelocity;
-                    if (velocity.sqrMagnitude > config.ChaseSpeed * config.ChaseSpeed)
-                        velocity = velocity.normalized * config.ChaseSpeed;
+                    float maxSpeed = bot.SpeedLimit > 0f ? bot.SpeedLimit : config.ChaseSpeed;
+                    if (velocity.sqrMagnitude > maxSpeed * maxSpeed)
+                        velocity = velocity.normalized * maxSpeed;
                 }
 
                 bot.Velocity = velocity;
@@ -49,8 +50,8 @@ namespace Systems.Bot
                 // so the bot stays oriented on its enemy while strafing/repositioning —
                 // a human-feeling combat stance, instead of the legacy snap-to-velocity.
                 // FireForward bots (FeedbackRange turrets) opt out completely.
-                Vector3 desiredFacing = Vector3.zero;
-                if (!config.Has(BotBehaviorFlags.FireForward))
+                Vector3 desiredFacing = bot.DesiredFacing;
+                if (desiredFacing.sqrMagnitude < 0.0001f && !config.Has(BotBehaviorFlags.FireForward))
                 {
                     var bb = bot.Blackboard;
                     // Face the target only once the reaction gate has opened (IsAlert) —

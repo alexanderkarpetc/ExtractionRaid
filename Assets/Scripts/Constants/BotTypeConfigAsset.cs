@@ -1,3 +1,5 @@
+using System;
+using System.Collections.Generic;
 using State;
 using UnityEngine;
 using UnityEngine.Serialization;
@@ -15,6 +17,13 @@ namespace Constants
     [CreateAssetMenu(fileName = "BotTypeConfig", menuName = "Bots/Bot Type Config")]
     public class BotTypeConfigAsset : ScriptableObject
     {
+        [Serializable]
+        public class EscortEntry
+        {
+            public BotTypeConfigAsset config;
+            [Min(1)] public int count = 1;
+        }
+
         [Header("Identity")]
         [SerializeField] string _typeId = "Scav";
         [SerializeField] string _shellPrefabId = "BotShell";
@@ -120,6 +129,12 @@ namespace Constants
         [Header("Behavior")]
         [SerializeField] BotBehaviorFlags _behaviors = BotBehaviorFlags.Patrol | BotBehaviorFlags.Chase | BotBehaviorFlags.Shoot;
 
+        [Header("Boss")]
+        [Tooltip("Bots that spawn together with this one and follow it. Give their type the Escort behavior.")]
+        [SerializeField] EscortEntry[] _escort;
+        [Tooltip("Tuning of the boss abilities enabled in Behaviors.")]
+        [SerializeField] BotAbilityConfig _abilities = new();
+
         public string TypeId => _typeId;
         public GameObject BodyPrefab => _bodyPrefab;
 
@@ -196,7 +211,19 @@ namespace Constants
                 headshotChanceMin: _headshotChance.x,
                 headshotChanceMax: _headshotChance.y,
                 randomMods: _randomMods,
-                magazineSize: _magazineSize);
+                magazineSize: _magazineSize,
+                abilities: _abilities,
+                escort: BuildEscortRules());
+        }
+
+        EscortRule[] BuildEscortRules()
+        {
+            if (_escort == null) return null;
+            var rules = new List<EscortRule>(_escort.Length);
+            foreach (var entry in _escort)
+                if (entry?.config != null && entry.count > 0)
+                    rules.Add(new EscortRule(entry.config.TypeId, entry.count));
+            return rules.Count > 0 ? rules.ToArray() : null;
         }
 
         WeaponConfiguration BuildWeaponConfig() =>
@@ -227,6 +254,15 @@ namespace Constants
         }
 
         public void ApplyToRegistry()
+        {
+            RegisterType();
+            if (_escort == null) return;
+            foreach (var entry in _escort)
+                if (entry?.config != null)
+                    entry.config.RegisterType();
+        }
+
+        void RegisterType()
         {
             BotConstants.RegisterOrOverride(ToBotTypeConfig());
             if (_bodyPrefab != null)

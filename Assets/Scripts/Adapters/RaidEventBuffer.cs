@@ -73,6 +73,7 @@ namespace Adapters
         WorkbenchRejected,
         QuestRejected,
         ProgressionRejected,
+        WeaponRoundLoaded,
     }
 
     public struct RaidEvent
@@ -301,6 +302,17 @@ namespace Adapters
                 Type = RaidEventType.WeaponReloadStarted,
                 ReloadDuration = duration,
                 StringPayload = prefabId,
+            });
+        }
+
+        public void WeaponRoundLoaded(EId ownerId, Vector3 position, float nextDuration)
+        {
+            _events.Add(new RaidEvent
+            {
+                Type = RaidEventType.WeaponRoundLoaded,
+                Id = ownerId,
+                Position = position,
+                ReloadDuration = nextDuration,
             });
         }
 

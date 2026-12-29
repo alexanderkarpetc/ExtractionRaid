@@ -32,14 +32,15 @@ namespace Tests.EditMode.Fakes
             CheatsConfig? cheatsConfig = null,
             PlayerProgressionConfig? playerProgressionConfig = null,
             float deltaTime = 1f / 60f,
-            BotDormancyConfig? botDormancyConfig = null)
+            BotDormancyConfig? botDormancyConfig = null,
+            INavMeshAdapter navMesh = null)
         {
             return new RaidContext(
                 deltaTime: deltaTime,
                 events: events ?? new RaidEventBuffer(),
                 time: new FakeTimeAdapter { DeltaTime = deltaTime },
                 input: input ?? new FakeInputAdapter(),
-                navMesh: new FakeNavMeshAdapter(),
+                navMesh: navMesh ?? new FakeNavMeshAdapter(),
                 physics: physics,
                 combatViewport: combatViewport,
                 shootingConfig: shootingConfig,

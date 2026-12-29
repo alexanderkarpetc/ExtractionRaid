@@ -9,7 +9,56 @@ namespace Systems.Bot
 {
     public static class BotSpawnSystem
     {
-        public static void SpawnBot(RaidState state, string typeId, Vector3 position,
+        const float EscortSpawnRadius = 2.5f;
+
+        /// <summary>
+        /// Spawns the escort listed on the leader's type in a ring around it. The followers share its
+        /// patrol route, so they carry on along it when the leader dies.
+        /// </summary>
+        public static void SpawnEscort(RaidState state, BotEntityState leader, INavMeshAdapter navMesh,
+            IRaidEvents events, ICoreDefinitionRegistry coreDefinitions = null)
+        {
+            var config = BotConstants.GetConfig(leader.TypeId);
+            if (!config.HasEscort) return;
+
+            int total = 0;
+            foreach (var rule in config.Escort) total += rule.Count;
+
+            int slot = 0;
+            foreach (var rule in config.Escort)
+                for (int i = 0; i < rule.Count; i++, slot++)
+                {
+                    var offset = Quaternion.Euler(0f, 360f / total * slot, 0f) * Vector3.forward * EscortSpawnRadius;
+                    SpawnFollower(state, leader, rule.TypeId,
+                        ReachablePoint(navMesh, leader.Position, leader.Position + offset),
+                        slot, events, coreDefinitions);
+                }
+        }
+
+        public static BotEntityState SpawnFollower(RaidState state, BotEntityState leader, string typeId,
+            Vector3 position, int slot, IRaidEvents events, ICoreDefinitionRegistry coreDefinitions = null)
+        {
+            // Own copy: SearchNode may rebase a single patrol point.
+            var route = (Vector3[])leader.Blackboard.PatrolWaypoints?.Clone();
+            var bot = SpawnBot(state, typeId, position, route, events, coreDefinitions);
+            bot.Ability ??= new BotAbilityState();
+            bot.Ability.LeaderId = leader.Id;
+            bot.Ability.SquadSlot = slot;
+            return bot;
+        }
+
+        static readonly Vector3[] PathScratch = new Vector3[32];
+
+        static Vector3 ReachablePoint(INavMeshAdapter navMesh, Vector3 origin, Vector3 wanted)
+        {
+            if (navMesh == null) return wanted;
+            return navMesh.SamplePosition(wanted, 1f, out var point)
+                   && navMesh.CalculatePath(origin, point, PathScratch, requireComplete: true) > 0
+                ? point
+                : origin;
+        }
+
+        public static BotEntityState SpawnBot(RaidState state, string typeId, Vector3 position,
             Vector3[] patrolWaypoints, IRaidEvents events,
             ICoreDefinitionRegistry coreDefinitions = null,
             WeaponConfiguration? weaponOverride = null,
@@ -18,6 +67,7 @@ namespace Systems.Bot
             var config = BotConstants.GetConfig(typeId);
             var id = state.AllocateEId();
             var bot = BotEntityState.Create(id, typeId, position, patrolWaypoints);
+            if (config.UsesAbilityState) bot.Ability = new BotAbilityState();
 
             // Tier 4a — bot weapon assembled через same Builder pipeline as player.
             // Build a transient ItemState wrapping the bot's WeaponConfiguration → run it
@@ -45,6 +95,10 @@ namespace Systems.Bot
 
             if (bot.Weapon != null && config.MagazineSize > 0 && weaponOverride == null)
                 bot.Weapon.Stats.MagazineSize = config.MagazineSize;
+            // The ability sets the pace of a sniper; the gun must be ready for the next shot of a series.
+            if (bot.Weapon != null && config.Has(BotBehaviorFlags.Snipe))
+                bot.Weapon.Stats.FireInterval =
+                    Mathf.Min(bot.Weapon.Stats.FireInterval, config.Abilities.SnipeFollowUpTime * 0.9f);
 
             // Start on a full magazine, derived rather than authored. Capacity depends on the
             // rolled rarity (and later attachments), so a fixed number in BotConstants can only
@@ -113,6 +167,7 @@ namespace Systems.Bot
             }
 
             events.BotSpawned(id, position, typeId);
+            return bot;
         }
 
         // Rolls a fraction in [min, max] (clamped to 0..1): armor wear, headshot chance.

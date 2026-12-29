@@ -52,7 +52,24 @@ are per bot, never static.
   incompatible action is active.
 - Ranged bots must enter an inset camera viewport before combat tactics may fire. A wider exit
   boundary prevents edge flicker, while combat execution independently rejects off-screen fire
-  intents produced by any behavior branch. Test-only `FireForward` turrets are exempt.
+  intents produced by any behavior branch. All of them ask `BotAbilityMoves.IsInView`; snipers may use the
+  screen up to its very edge. Test-only `FireForward` turrets are exempt.
+
+## Bosses and escorts
+
+- Abilities are behavior flags with tuning in `BotAbilityConfig`; runtime memory is
+  `BotEntityState.Ability` (null on regular bots). A new boss is a new asset that combines them.
+- Ability nodes sit above heal, dodge and the camera-entry branch: once started, an ability runs from its
+  warning to its recovery. It starts only against a visible target with the boss on screen.
+- Every heavy attack has a warning that stops tracking before it lands, and a recovery the player can use.
+- `BotSquadSystem` runs between perception and the trees. It shares the target (a called-out position is
+  not sight), gives orders, enrages the leader when the escort is dead and frees the escort when the
+  leader is. Squad members do not damage each other.
+- The escort is listed on the leader's asset and spawns with it, so a map needs one spawn point.
+  Escort types have the `Escort` flag and never wear elite armor.
+- Nodes write `Telegraph` and `Cue`; `BotAbilityView` only draws them. Ground warnings show even when the
+  boss is hidden by the fog.
+- The raid loot simulator counts spawn points and does not know about escorts.
 
 ## Movement
 

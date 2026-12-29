@@ -21,11 +21,25 @@ Next on the death screen and Restart Fight start over on the same map; broken pr
 
 ## Bosses
 
-- `BossPanther`: no escort, elite class 4 set, shotgun with random mods. The tool creates its asset
-  when the window opens and the asset is missing; tune it there.
+Each boss wears its own elite set and has one readable weakness. Assets are created by the tool when
+missing (`BossContent`, on opening the window or pressing Play); tune them there. Delete an asset to get
+the starting values back.
+
+| Boss | Fight | Weakness | Try it on |
+|---|---|---|---|
+| `BossPanther` | Alone, pushes with a shotgun | Range | any |
+| `BossAlleyCat` | Pistol, a pack of runners, calls more at two health thresholds | Weak armor; kill him before the next call | GasStation, FactoryArena |
+| `BossLynx` | Alone, laser runs ahead of your walk, a quick series of heavy shots, new spot | Roll, stop or turn at every lock; rush during the reload | ConstructionSite, GasStation |
+| `BossTiger` | Rifle, three guards, orders: cover, flank, push | Split the guards; enrages when they die | Shelter17, FactoryArena |
+| `BossJaguar` | Alone, dashes up to you, laser shotgun | Get away after the dash; push while it loads cell by cell | TrialBunker, MilitaryGarage |
+| `BossHellcat` | Slow machine gun, grenades at hiders, two medics | Kill medics, circle it, shoot while overheated | UndergroundLab |
+
+The maps are suggestions: bosses need no placed content. Jaguar needs room to dash, Lynx needs
+long sight lines, Hellcat needs cover to break them.
+
 - `Magazine Size` on a bot type sets the capacity in the bot's hands (Panther: 8 shells). The gun it drops
   keeps its normal capacity.
-- Its loot is `Loot/BossPantherLoot`: gun and armor as always, plain, advanced and ultra shells, meds,
+- Loot is `Loot/<type>Loot`. Panther: gun and armor as always, plain, advanced and ultra rounds, meds,
   three picks from the `BossGoods` bucket and one from `BossTrophies` (`LootConstants`, weights in
   `ItemBalance`). Created the same way, also on Play.
 - Elite armor marks bosses, see [combat.md](combat.md#armor-model).

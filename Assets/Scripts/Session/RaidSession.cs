@@ -172,8 +172,9 @@ namespace Session
                     continue;
                 }
                 sp.config.ApplyToRegistry();
-                BotSpawnSystem.SpawnBot(RaidState, sp.config.TypeId,
+                var bot = BotSpawnSystem.SpawnBot(RaidState, sp.config.TypeId,
                     sp.transform.position, sp.GetPatrolPositions(), _eventBuffer, _coreDefinitions);
+                BotSpawnSystem.SpawnEscort(RaidState, bot, _navMeshAdapter, _eventBuffer, _coreDefinitions);
             }
 
             foreach (var sp in lootPoints)
@@ -946,6 +947,7 @@ namespace Session
             PlayerFOVSystem.Tick(RaidState, in context);
             BotDormancySystem.Tick(RaidState, in context);
             BotPerceptionSystem.Tick(RaidState, in context);
+            BotSquadSystem.Tick(RaidState, in context);
             BotBrainSystem.Tick(RaidState, in context);
             BotMovementSystem.Tick(RaidState, in context);
             BotCombatSystem.Tick(RaidState, in context);

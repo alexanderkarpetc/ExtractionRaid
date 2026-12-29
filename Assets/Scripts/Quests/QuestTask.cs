@@ -27,6 +27,11 @@ namespace Quests
         Scav = 1,   // low-tier "Scav" — civilian/local scavenger
         PMC = 2,     // mid-tier human operator
         BossA = 3,
+        BossAlleyCat = 4,
+        BossLynx = 5,
+        BossTiger = 6,
+        BossJaguar = 7,
+        BossHellcat = 8,
     }
 
     public static class EnemyTypeExtensions
@@ -42,6 +47,11 @@ namespace Quests
                 case EnemyType.Scav: return "Scav";
                 case EnemyType.PMC:   return "PMC";
                 case EnemyType.BossA:  return "BossPanther";
+                case EnemyType.BossAlleyCat: return "BossAlleyCat";
+                case EnemyType.BossLynx:     return "BossLynx";
+                case EnemyType.BossTiger:    return "BossTiger";
+                case EnemyType.BossJaguar:   return "BossJaguar";
+                case EnemyType.BossHellcat:  return "BossHellcat";
                 default:              return null;
             }
         }

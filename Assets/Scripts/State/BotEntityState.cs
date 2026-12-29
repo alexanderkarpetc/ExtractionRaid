@@ -26,6 +26,9 @@ namespace State
         // AI working memory
         public BotBlackboard Blackboard;
 
+        // Boss abilities and escort duty; null on regular bots
+        public BotAbilityState Ability;
+
         // Roll
         public bool IsRolling;
         public Vector3 RollDirection;
@@ -57,6 +60,9 @@ namespace State
         public bool WantsToThrowGrenade;
         public bool WantsToMeleeAttack;
         public Vector3 GrenadeThrowTarget;
+        public bool WantsToHealLeader;
+        public Vector3 DesiredFacing;   // zero = face the target or the way it walks
+        public float SpeedLimit;        // 0 = the type's chase speed
 
         public static BotEntityState Create(EId id, string typeId, Vector3 position, Vector3[] patrolWaypoints)
         {
@@ -87,6 +93,10 @@ namespace State
             WantsToThrowGrenade = false;
             WantsToMeleeAttack = false;
             GrenadeThrowTarget = Vector3.zero;
+            WantsToHealLeader = false;
+            DesiredFacing = Vector3.zero;
+            SpeedLimit = 0f;
+            if (Ability != null) Ability.Telegraph = BotTelegraph.None;
         }
     }
 }

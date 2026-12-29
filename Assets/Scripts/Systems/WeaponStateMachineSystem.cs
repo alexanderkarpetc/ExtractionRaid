@@ -115,6 +115,10 @@ namespace Systems
                     }
                     break;
 
+                case WeaponPhase.Reloading when AmmoSystem.LoadsByRound(weapon):
+                    TickRoundReload(player, weapon, state, in context);
+                    break;
+
                 case WeaponPhase.Reloading:
                     if (phaseDuration >= ReloadDuration(weapon, in context))
                     {
@@ -131,8 +135,37 @@ namespace Systems
             }
         }
 
+        // One round per step. The trigger stops the reload, and the shot goes out on the same tick.
+        static void TickRoundReload(PlayerEntityState player, WeaponEntityState weapon, RaidState state,
+            in RaidContext context)
+        {
+            var inventory = App.Instance.Player.Inventory;
+            float step = ReloadDuration(weapon, in context);
+            bool stop = weapon.AmmoInMagazine > 0 && context.Input != null && context.Input.AttackJustPressed;
+
+            int before = weapon.AmmoInMagazine;
+            while (!stop && state.ElapsedTime - weapon.PhaseStartTime >= step && AmmoSystem.CanReload(weapon, inventory))
+            {
+                AmmoSystem.CompleteReload(weapon, inventory, maxRounds: 1);
+                weapon.PhaseStartTime += step;
+            }
+
+            bool done = stop || !AmmoSystem.CanReload(weapon, inventory);
+            if (weapon.AmmoInMagazine > before)
+                context.Events.WeaponRoundLoaded(player.Id, player.Position, done ? 0f : step);
+            if (!done)
+            {
+                ProcessSwapIntent(player, weapon, state, in context);
+                return;
+            }
+
+            weapon.Phase = WeaponPhase.Ready;
+            weapon.PhaseStartTime = state.ElapsedTime;
+            context.Events.WeaponReloadFinished(weapon.PrefabId);
+        }
+
         static float ReloadDuration(WeaponEntityState weapon, in RaidContext context) =>
-            weapon.Stats.ReloadTime * context.PlayerProgressionConfig.ReloadTimeMultiplier;
+            AmmoSystem.ReloadStepTime(weapon) * context.PlayerProgressionConfig.ReloadTimeMultiplier;
 
         static bool TryStartReload(WeaponEntityState weapon, float elapsed, in RaidContext context)
         {

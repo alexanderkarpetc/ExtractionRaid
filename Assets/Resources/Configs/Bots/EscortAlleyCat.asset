@@ -1,0 +1,100 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f6182647053cc70479189d48153a00a6, type: 3}
+  m_Name: EscortAlleyCat
+  m_EditorClassIdentifier: Game::Constants.BotTypeConfigAsset
+  _typeId: EscortAlleyCat
+  _shellPrefabId: BotShell
+  _bodyPrefab: {fileID: 1612062852821883575, guid: 0f6f427b559b77e43a25c0d4ed59082c, type: 3}
+  _equipmentSource: 0
+  _equipment: {fileID: 0}
+  _payload: {fileID: 11400000, guid: 17d8a75ec1a564ccd9233a4dc3a91e9c, type: 2}
+  _delivery: {fileID: 11400000, guid: 0b858c1acb1a84316b516707412f2a6b, type: 2}
+  _exotic: {fileID: 0}
+  _weaponRarity: 0
+  _magazineAmmo: 30
+  _magazineSize: 0
+  _randomMods: 0
+  _helmetDefinitionId: Helmet_HardHat
+  _bodyArmorDefinitionId: 
+  _helmetDurability: {x: 0.4, y: 0.8}
+  _bodyArmorDurability: {x: 0.4, y: 0.8}
+  _loot: {fileID: 0}
+  _maxHp: 40
+  _healAmount: 0
+  _healThreshold: 0
+  _healCooldown: 12
+  _emergencyHealThreshold: 0.3
+  _emergencyHealDelay: 1.5
+  _emergencyHealCooldown: 12
+  _healSafeDelay: 3
+  _healSafeEnemyDistance: 10
+  _medkitCount: 0
+  _moveSpeed: 4
+  _patrolSpeed: 2
+  _chaseSpeed: 5.6
+  _visionRange: 28
+  _visionAngle: 130
+  _hearingRange: 6
+  _targetMemoryDuration: 12
+  _reactionTime: 0.5
+  _accuracy: 0.45
+  _engageRange: 6
+  _headshotChance: {x: 0, y: 0.05}
+  _dodgeCooldown: 0
+  _grenadeCooldown: 0
+  _grenadeMinThrowDist: 5
+  _meleeAttackRadius: 1.5
+  _meleeAttackDamage: 10
+  _meleeAttackCooldown: 1
+  _behaviors: 65543
+  _escort: []
+  _abilities:
+    KeepDistance: 0
+    OrderInterval: {x: 6, y: 9}
+    EnragedAggression: 1.6
+    SnipeAimTime: 1.4
+    SnipeLockTime: 0.35
+    SnipeTurnRate: 70
+    SnipePause: 0.5
+    RelocateTime: 3
+    PanicDistance: 5
+    PanicCooldown: 9
+    ChargeWindup: 0.9
+    ChargeLockTime: 0.3
+    ChargeSpeed: 13
+    ChargeMinDistance: 4
+    ChargeMaxDistance: 16
+    ChargeCooldown: 5
+    ChargeStunTime: 2.8
+    ChargeRecoverTime: 0.6
+    ChargeChainBelowHp: 0.45
+    BarrageSpinUp: 1.1
+    BarrageTime: 4.5
+    BarrageTurnRate: 30
+    BarrageAccuracy: 0.35
+    BarrageWalkSpeed: 1
+    BarrageVentTime: 3.5
+    BarrageCooldown: 4
+    VolleyCount: 3
+    VolleyInterval: 0.45
+    VolleySpread: 3
+    VolleyCooldown: 14
+    VolleyBelowHp: 0.6
+    RallyBelowHp:
+    - 0.66
+    - 0.33
+    RallyCount: 3
+    RallyTime: 1.4
+    HealLeaderRate: 3
+    HealLeaderRange: 7
+    HealLeaderPause: 3

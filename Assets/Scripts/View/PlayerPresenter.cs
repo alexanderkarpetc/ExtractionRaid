@@ -83,9 +83,12 @@ namespace View
                     {
                         var weapon = session.RaidState.PlayerEntity?.EquippedWeapon;
                         if (weapon != null)
-                            _playerView?.WeaponView?.PlayReload(weapon.Stats.ReloadTime);
+                            _playerView?.WeaponView?.PlayReload(e.ReloadDuration);
                         break;
                     }
+                    case RaidEventType.WeaponRoundLoaded when e.Id == _trackedId && e.ReloadDuration > 0f:
+                        _playerView?.WeaponView?.PlayReload(e.ReloadDuration);
+                        break;
                     case RaidEventType.WeaponReloadFinished:
                         break;
                     case RaidEventType.WeaponDryFired:

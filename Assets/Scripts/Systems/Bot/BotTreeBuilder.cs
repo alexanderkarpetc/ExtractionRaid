@@ -40,6 +40,15 @@ namespace Systems.Bot
                 branches.Add(new FireForwardNode());
             }
 
+            // Boss abilities own the bot from warning to recovery: healing, dodging or walking on
+            // screen must not cut them short. They fail while idle.
+            if (config.Has(BotBehaviorFlags.Rally)) branches.Add(new RallyNode());
+            if (config.Has(BotBehaviorFlags.GrenadeVolley)) branches.Add(new GrenadeVolleyNode());
+            if (config.Has(BotBehaviorFlags.Charge)) branches.Add(new ChargeNode());
+            if (config.Has(BotBehaviorFlags.Barrage)) branches.Add(new BarrageNode());
+            if (config.Has(BotBehaviorFlags.Snipe)) branches.Add(new SnipeNode());
+            if (config.Has(BotBehaviorFlags.HealLeader)) branches.Add(new HealLeaderNode());
+
             if (config.Has(BotBehaviorFlags.Heal))
             {
                 branches.Add(new HealNode());
@@ -57,13 +66,13 @@ namespace Systems.Bot
             }
 
             if (config.Has(BotBehaviorFlags.Shoot) || config.Has(BotBehaviorFlags.Chase)
-                || config.Has(BotBehaviorFlags.MeleeAttack))
+                || config.Has(BotBehaviorFlags.MeleeAttack) || config.Has(BotBehaviorFlags.Snipe))
             {
                 var combatBranches = new List<IBTNode>();
 
                 // Off-screen ranged bots must enter the real camera viewport before any
                 // grenade, cover or shoot branch can own the tick.
-                if (config.Has(BotBehaviorFlags.Shoot))
+                if (config.Has(BotBehaviorFlags.Shoot) || config.Has(BotBehaviorFlags.Snipe))
                     combatBranches.Add(new EnterEngagementViewNode());
 
                 if (config.Has(BotBehaviorFlags.ThrowGrenade))
@@ -95,6 +104,15 @@ namespace Systems.Bot
                 if (config.Has(BotBehaviorFlags.TakeCover))
                     engageBranch.Add(new TakeCoverNode());
 
+                if (config.Has(BotBehaviorFlags.Escort))
+                    engageBranch.Add(new EscortNode());
+
+                if (config.Has(BotBehaviorFlags.Snipe))
+                    engageBranch.Add(new OverwatchNode());
+
+                if (config.HasEscort && config.Abilities.KeepDistance > 0f && config.Has(BotBehaviorFlags.Shoot))
+                    engageBranch.Add(new KeepDistanceNode());
+
                 if (config.Has(BotBehaviorFlags.Shoot))
                     engageBranch.Add(new ShootNode());
 
@@ -117,6 +135,9 @@ namespace Systems.Bot
                     new BTSelector("Tactics", combatBranches.ToArray())
                 ));
             }
+
+            if (config.Has(BotBehaviorFlags.Escort))
+                branches.Add(new FollowLeaderNode());
 
             if (config.Has(BotBehaviorFlags.Patrol))
             {
