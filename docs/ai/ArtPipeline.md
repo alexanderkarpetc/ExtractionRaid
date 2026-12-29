@@ -28,6 +28,7 @@ Read this before generating, importing, or optimizing game art for ExtractionRai
   new concepts. Avoid text-only 3D generation for these props.
 - Keep reference art and working source files in ArtRepo as specified in [CLAUDE.md](CLAUDE.md). DevRepo holds game-ready assets.
 - For material textures, request neutral lighting, no baked highlights or shadows where appropriate, and seamless tiling when required. Inspect before import.
+- For architectural surface textures in Nano Banana, start with [SurfaceStyle/Style.txt](../../../ArtRepo/ArtSource/NanoBanana/SurfaceStyle/Style.txt) and the approved references alongside it (`WornMetal.png`, `T_Wall_01.png`, `T_Wall_Floor12.png`). Include the style text in the prompt for each generation.
 
 ## 3D generation
 
