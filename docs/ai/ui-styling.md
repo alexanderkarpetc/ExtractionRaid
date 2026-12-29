@@ -69,7 +69,8 @@ raw screen pixels equal panel coordinates. Validate drag/drop at non-reference r
 
 ## Atomic inventory
 
-The backpack and equipment share a page. Weapon Builder keeps the compact layout.
+The backpack and equipment share a page. Weapon Builder is a centered window of its own with the same
+surfaces, fonts and item icons; the inventory stays closed while it is open.
 Inventory and Quests are the permanent tabs. Equipment stays on the left and the backpack in the middle during looting or stash access.
 Stash and loot share a separate framed window on the right. Both windows scale together and accept
 direct transfers between storage and compatible equipment slots. A container interaction opens the

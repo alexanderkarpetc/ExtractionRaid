@@ -31,6 +31,15 @@
     margin-left: 8px;
 }
 
+.ae-model {
+    height: 240px;
+    flex-shrink: 0;
+    margin-bottom: 14px;
+    border-color: var(--atomic-line);
+    border-width: 1px;
+    border-radius: 14px;
+    overflow: hidden;
+}
 .ae-body { min-height: 0; flex-shrink: 1; }
 .ae-columns { flex-shrink: 0; }
 .ae-pane {

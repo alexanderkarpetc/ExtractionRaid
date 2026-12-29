@@ -195,7 +195,7 @@ namespace Tests.EditMode
             Stock(Mag1, 2);
 
             Assert.IsTrue(p.Install(AttachmentSlot.Magazine, Mag1));
-            Assert.AreEqual(1, p.CountInBackpack(Mag1)); // one consumed
+            Assert.AreEqual(1, p.CountOwned(Mag1)); // one consumed
         }
 
         [Test]
@@ -218,11 +218,11 @@ namespace Tests.EditMode
             Stock(Mag1, 1);
 
             Assert.IsTrue(p.Install(AttachmentSlot.Magazine, Mag1));
-            Assert.AreEqual(0, p.CountInBackpack(Mag1));
+            Assert.AreEqual(0, p.CountOwned(Mag1));
 
             Assert.IsTrue(p.Remove(AttachmentSlot.Magazine));
             Assert.IsFalse(p.InstalledIn(AttachmentSlot.Magazine).HasValue);
-            Assert.AreEqual(1, p.CountInBackpack(Mag1)); // returned
+            Assert.AreEqual(1, p.CountOwned(Mag1)); // returned
             Assert.AreEqual(20, p.CurrentStats.Value.MagazineSize);
         }
 
@@ -255,8 +255,8 @@ namespace Tests.EditMode
             Assert.IsTrue(p.Install(AttachmentSlot.Magazine, Mag2)); // swap
 
             Assert.AreEqual(Mag2, p.InstalledIn(AttachmentSlot.Magazine).Value.DefinitionId);
-            Assert.AreEqual(1, p.CountInBackpack(Mag1)); // displaced mod returned
-            Assert.AreEqual(0, p.CountInBackpack(Mag2)); // new mod consumed
+            Assert.AreEqual(1, p.CountOwned(Mag1)); // displaced mod returned
+            Assert.AreEqual(0, p.CountOwned(Mag2)); // new mod consumed
             Assert.AreEqual(40, p.CurrentStats.Value.MagazineSize); // only B applies: 20 * 2
         }
 
@@ -270,7 +270,7 @@ namespace Tests.EditMode
 
             Assert.IsTrue(p.Install(AttachmentSlot.Magazine, Mag1));
             Assert.IsFalse(p.Install(AttachmentSlot.Magazine, Mag1)); // same mod again — no-op
-            Assert.AreEqual(1, p.CountInBackpack(Mag1));              // not consumed twice
+            Assert.AreEqual(1, p.CountOwned(Mag1));              // not consumed twice
         }
 
         [Test]
@@ -309,6 +309,20 @@ namespace Tests.EditMode
         }
 
         [Test]
+        public void PreviewConfiguration_ContainsCandidate_WithoutMutating()
+        {
+            var mag = MakeAtt(Mag1, AttachmentSlot.Magazine, (WeaponStatAxis.MagazineSize, 50f));
+            var p = PresenterWith(mag);
+            p.Load(Weapon());
+
+            var preview = p.PreviewConfiguration(AttachmentSlot.Magazine, Mag1);
+
+            Assert.AreEqual(1, preview.Attachments.Length);
+            Assert.AreEqual(Mag1, preview.Attachments[0].DefinitionId);
+            Assert.IsFalse(p.InstalledIn(AttachmentSlot.Magazine).HasValue);
+        }
+
+        [Test]
         public void InstallAndRemove_BumpConfigVersion()
         {
             var mag = MakeAtt(Mag1, AttachmentSlot.Magazine, (WeaponStatAxis.MagazineSize, 50f));
@@ -323,6 +337,59 @@ namespace Tests.EditMode
 
             Assert.IsTrue(p.Remove(AttachmentSlot.Magazine));
             Assert.AreEqual(before + 2, w.WeaponConfigVersion);
+        }
+
+        // ── Stash ─────────────────────────────────────────────
+
+        AttachmentEditorPresenter WithStash(List<ItemState> stash, params AttachmentDefinition[] atts)
+        {
+            PresenterWith(atts); // fills _registry and _inv
+            var p = new AttachmentEditorPresenter(_registry, _inv, AllocEId, () => stash);
+            p.Load(Weapon());
+            return p;
+        }
+
+        [Test]
+        public void Stash_IsOfferedAndUsedAfterBackpack()
+        {
+            var stash = new List<ItemState> { ItemState.Create(new EId(900), Muzzle, 2) };
+            var p = WithStash(stash, MakeAtt(Muzzle, AttachmentSlot.Muzzle));
+            Stock(Muzzle, 1);
+
+            Assert.AreEqual(1, p.CompatibleMods(AttachmentSlot.Muzzle).Count);
+            Assert.AreEqual(3, p.CountOwned(Muzzle));
+
+            Assert.IsTrue(p.Install(AttachmentSlot.Muzzle, Muzzle));
+            Assert.AreEqual(2, stash[0].StackCount, "the backpack mod goes first");
+
+            Assert.IsTrue(p.Remove(AttachmentSlot.Muzzle));
+            _inv.Backpack[0] = null; // only the stash has it now
+            Assert.IsTrue(p.Install(AttachmentSlot.Muzzle, Muzzle));
+            Assert.AreEqual(1, stash[0].StackCount);
+        }
+
+        [Test]
+        public void Stash_FailedSwap_KeepsStashedMod()
+        {
+            var stash = new List<ItemState> { ItemState.Create(new EId(900), Mag2) };
+            var p = WithStash(stash, MakeAtt(Mag1, AttachmentSlot.Magazine), MakeAtt(Mag2, AttachmentSlot.Magazine));
+            Stock(Mag1, 1);
+            Assert.IsTrue(p.Install(AttachmentSlot.Magazine, Mag1));
+            FillBackpack();
+
+            Assert.IsFalse(p.Install(AttachmentSlot.Magazine, Mag2));
+
+            Assert.IsNotNull(p.LastError);
+            Assert.AreEqual(Mag2, stash[0].DefinitionId);
+            Assert.AreEqual(Mag1, p.InstalledIn(AttachmentSlot.Magazine).Value.DefinitionId);
+        }
+
+        [Test]
+        public void Stash_OutOfReach_IsIgnored()
+        {
+            var p = WithStash(null, MakeAtt(Muzzle, AttachmentSlot.Muzzle));
+            Assert.AreEqual(0, p.CompatibleMods(AttachmentSlot.Muzzle).Count);
+            Assert.IsFalse(p.Install(AttachmentSlot.Muzzle, Muzzle));
         }
     }
 }

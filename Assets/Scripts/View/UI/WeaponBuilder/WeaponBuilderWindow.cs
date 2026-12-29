@@ -1,27 +1,22 @@
 using System.Collections.Generic;
 using ApplicationCore;
+using Constants;
 using State;
+using Systems;
 using UnityEngine;
 using UnityEngine.UIElements;
+using View.UI.Inventory;
 using View.UI.Tooltip;
+using View.UI.Tooltip.Builders;
 using View.UI.WeaponBuilder.Elements;
 
 namespace View.UI.WeaponBuilder
 {
     /// <summary>
-    /// Runtime UI Toolkit modal for the Weapon Builder. Owns a <see cref="UIDocument"/>
-    /// and binds it to a <see cref="WeaponBuilderPresenter"/>. The window is hidden by
-    /// default; <see cref="Open"/> / <see cref="Close"/> / <see cref="Toggle"/> drive
-    /// visibility and the <see cref="PlayerEntityState.BuilderTargetId"/> gameplay
-    /// input gate (also picked up by InventoryUI to open the side-by-side uGUI
-    /// inventory canvas).
-    ///
-    /// Singleton pattern for easy access from Workbench / DevCheats. Instance lives as
-    /// long as the root GameObject (spawned by <c>App</c> at composition-root time).
-    ///
-    /// Layout: palette (cards) + slots (Payload + Delivery) + preview + read-only
-    /// backpack context. Drag-and-drop is layered on top in Phase 2 — Phase 1
-    /// uses click-to-select.
+    /// Weapon Builder window: the 3D weapon with its stats on the left, modules and mods on the right.
+    /// Selection and building belong to <see cref="WeaponBuilderPresenter"/>. While open, it holds the
+    /// <see cref="PlayerEntityState.BuilderTargetId"/> input gate; InventoryUI closes it on Tab and Escape
+    /// and keeps the inventory closed.
     ///
     /// See docs/ai/weapons.md
     /// </summary>
@@ -30,76 +25,64 @@ namespace View.UI.WeaponBuilder
     {
         public static WeaponBuilderWindow Instance { get; private set; }
 
-        // ── Deps ──────────────────────────────────────────────
+        const int    FadeDurationMs = 160;          // USS .wb-window transition (0.15s) + 10ms
+        const string FadingClass    = "wb-window-fading";
+
+        // Non-zero id used as BuilderTargetId while the window is open.
+        static readonly EId BuilderSentinelEId = new EId(int.MaxValue - 1);
+
         WeaponBuilderPresenter _presenter;
+        ItemIconRegistryAsset _icons;
+        InventoryBackdrop _worldBlur;
 
-        // ── Runtime UI ────────────────────────────────────────
-        const int  FadeDurationMs = 160;          // matches USS .wb-window transition (0.15s + 10ms safety)
-        const string FadingClass  = "wb-window-fading";
-
-        UIDocument _doc;
         VisualElement _root;
         VisualElement _window;
-        int _fadeGen;                              // bumps on each Open/Close to invalidate stale timers
+        int _fadeGen;                               // bumps on each Open/Close to invalidate stale timers
+        bool _isVisible;
 
-        // Palette / slots
         VisualElement _payloadGrid;
         VisualElement _deliveryGrid;
-        VisualElement _slotsHost;
-        ModuleSlotElement _payloadSlot;
-        ModuleSlotElement _deliverySlot;
-
-        // Preview
+        VisualElement _modsHost;
+        WeaponPreviewElement _model;
         Label _archetypeLabel;
         Label _archetypeFlavor;
         Label _chargeHint;
         VisualElement _statsGrid;
         Label _errorLabel;
-
-
-        // Window chrome
-        Button _closeBtn;
-        Button _cancelBtn;
         Button _buildBtn;
 
-        // Card lookup (for highlighting current selection)
         readonly List<ModuleCardElement> _payloadCards  = new();
         readonly List<ModuleCardElement> _deliveryCards = new();
-
-        // ── Drag state ────────────────────────────────────────
-        const float DragThreshold = 4f;          // pixels of movement before a drag starts
-        ModuleCardElement _draggedCard;
-        int _dragPointerId = -1;
-        Vector2 _dragStartPanelPos;
-        bool _isDragging;
-        VisualElement _dragGhost;
-        bool _suppressNextClick;                 // skip click that follows a successful drag
-
-        bool _isVisible;
+        readonly List<ModuleCardElement> _modCards      = new();
+        string _modsShownFor;
 
         public bool IsOpen => _isVisible;
 
         void Awake()
         {
             Instance = this;
+            _worldBlur = new InventoryBackdrop();
             BuildDocument();
-            HideImmediate();
+            if (_root != null) _root.style.display = DisplayStyle.None;
         }
 
         void OnDestroy()
         {
+            _worldBlur?.Dispose();
             if (Instance == this) Instance = null;
-            if (_presenter != null) _presenter.StateChanged -= OnPresenterChanged;
+            if (_presenter != null) _presenter.StateChanged -= RefreshAll;
         }
 
         public void Initialize(WeaponBuilderPresenter presenter)
         {
-            if (_presenter != null) _presenter.StateChanged -= OnPresenterChanged;
+            if (_presenter != null) _presenter.StateChanged -= RefreshAll;
             _presenter = presenter;
-            if (_presenter != null) _presenter.StateChanged += OnPresenterChanged;
+            if (_presenter != null) _presenter.StateChanged += RefreshAll;
         }
 
-        // ── Public API ────────────────────────────────────────
+        public void SetIconRegistry(ItemIconRegistryAsset icons) => _icons = icons;
+
+        // ── Open / close ──────────────────────────────────────
 
         public void Toggle()
         {
@@ -115,209 +98,109 @@ namespace View.UI.WeaponBuilder
             }
             if (_root == null) return;
 
-            _presenter.ClearSelection();
-            PopulatePalette();
-            RefreshAll();
+            BuildModuleCards();
+            _presenter.ClearSelection();            // fires StateChanged → RefreshAll
 
-            // Mount the window invisible, then drop the class next frame so the USS
-            // opacity transition runs (0 → 1) for a soft fade-in. Input gate flips
-            // immediately — gameplay shouldn't accept input during the fade.
+            // Mounted invisible; the class is dropped next frame so the opacity transition runs.
             int gen = ++_fadeGen;
             _root.style.display = DisplayStyle.Flex;
-            if (_window != null) _window.AddToClassList(FadingClass);
+            _window.AddToClassList(FadingClass);
             _isVisible = true;
+            _worldBlur.SetVisible(true);
             SetInputGate(true);
 
             _root.schedule.Execute(() =>
             {
-                if (gen != _fadeGen) return;
-                if (_window != null) _window.RemoveFromClassList(FadingClass);
+                if (gen == _fadeGen) _window.RemoveFromClassList(FadingClass);
             }).StartingIn(0);
         }
 
         public void Close()
         {
-            if (_root == null) return;
-            CancelActiveDrag();
-            if (!_isVisible) return;
+            if (_root == null || !_isVisible) return;
 
-            // Start fade-out, then collapse display after the transition. Input gate
-            // flips immediately — player should regain control without waiting for
-            // the visual to finish.
+            // The player regains control at once, without waiting for the fade.
             int gen = ++_fadeGen;
             _isVisible = false;
+            _worldBlur.SetVisible(false);
             SetInputGate(false);
-            if (_window != null) _window.AddToClassList(FadingClass);
+            TooltipController.Instance?.Hide();
+            _window.AddToClassList(FadingClass);
 
             _root.schedule.Execute(() =>
             {
                 if (gen != _fadeGen) return;
                 _root.style.display = DisplayStyle.None;
-                if (_window != null) _window.RemoveFromClassList(FadingClass);
+                _model.Release();
+                _window.RemoveFromClassList(FadingClass);
             }).StartingIn(FadeDurationMs);
         }
 
-        void CancelActiveDrag()
+        static void SetInputGate(bool open)
         {
-            if (_draggedCard == null) return;
-            if (_dragPointerId >= 0 && _draggedCard.HasPointerCapture(_dragPointerId))
-                _draggedCard.ReleasePointer(_dragPointerId);
-            DestroyGhost();
-            ClearSlotHover();
-            _draggedCard       = null;
-            _dragPointerId     = -1;
-            _isDragging        = false;
-            _suppressNextClick = false;
-        }
-
-        void HideImmediate()
-        {
-            if (_root != null) _root.style.display = DisplayStyle.None;
-            _isVisible = false;
+            var player = App.Instance?.RaidSession?.RaidState?.PlayerEntity;
+            if (player != null)
+                player.BuilderTargetId = open ? BuilderSentinelEId : EId.None;
         }
 
         // ── Setup ─────────────────────────────────────────────
 
         void BuildDocument()
         {
-            var tree   = Resources.Load<VisualTreeAsset>("UI/WeaponBuilder/WeaponBuilderWindow");
-            var sheet  = Resources.Load<StyleSheet>("UI/WeaponBuilder/WeaponBuilderWindow");
-            var panel  = Resources.Load<PanelSettings>("UI/WeaponBuilder/WeaponBuilderPanelSettings");
-
+            var tree  = Resources.Load<VisualTreeAsset>("UI/WeaponBuilder/WeaponBuilderWindow");
+            var panel = Resources.Load<PanelSettings>("UI/WeaponBuilder/WeaponBuilderPanelSettings");
             if (tree == null || panel == null)
             {
                 Debug.LogWarning("[WeaponBuilder] Missing UXML or PanelSettings at Resources/UI/WeaponBuilder/.");
                 return;
             }
 
-            // Force scale settings at runtime — Unity sometimes keeps a stale
-            // cached copy of PanelSettings even after the .asset YAML is edited
-            // unless the asset is explicitly reimported. Setting the properties
-            // here makes the code authoritative regardless of asset state. See
-            // docs/ai/ui-styling.md "Resolution scaling" for required values.
-            ApplyResponsiveScale(panel);
-
-            _doc = gameObject.AddComponent<UIDocument>();
-            _doc.panelSettings   = panel;
-            _doc.visualTreeAsset = tree;
-
-            _root = _doc.rootVisualElement;
-            if (sheet != null && !_root.styleSheets.Contains(sheet))
-                _root.styleSheets.Add(sheet);
-
-            _root.style.flexGrow = 1;
-            _root.style.flexDirection = FlexDirection.Column;
-            _root.style.position = Position.Absolute;
-            _root.style.left = 0;
-            _root.style.right = 0;
-            _root.style.top = 0;
-            _root.style.bottom = 0;
-
-            CacheElements();
-            ConfigureBodyScrollView();
-            BuildSlots();
-            WireEvents();
-
-            // Cap window height to the root's resolved height. With
-            // ScaleWithScreenSize the root sits in *reference* (panel) space
-            // — not actual screen pixels — so capping here is correct: window
-            // can't exceed the reference 1080-ish ref px, and body's ScrollView
-            // takes over scroll when natural content is taller. (Capping by
-            // Screen.height instead would double-shrink under any scale > 1.)
-            _root.RegisterCallback<GeometryChangedEvent>(_ => UpdateWindowMaxHeight());
-            UpdateWindowMaxHeight();
-        }
-
-        void UpdateWindowMaxHeight()
-        {
-            if (_window == null) return;
-            float h = _root != null ? _root.resolvedStyle.height : 0f;
-            if (h <= 0f) return;
-            _window.style.maxHeight = h;
-        }
-
-        // Project-wide PanelSettings configuration. Pulled from
-        // docs/ai/ui-styling.md "Resolution scaling". Applied at runtime so a
-        // stale cached asset cannot regress the modal's behavior. The runtime
-        // override persists in the loaded ScriptableObject instance — every
-        // panel using the same asset benefits.
-        static void ApplyResponsiveScale(PanelSettings panel)
-        {
+            // Set in code because Unity can keep a stale copy of the asset. See docs/ai/ui-styling.md.
             panel.scaleMode = PanelScaleMode.ScaleWithScreenSize;
             panel.referenceResolution = new Vector2Int(1920, 1080);
             panel.screenMatchMode = PanelScreenMatchMode.MatchWidthOrHeight;
             panel.match = 0.5f;
-        }
 
-        // Body is a ScrollView as a defensive fallback for viewports where the
-        // modal's natural reference content height exceeds 1080 ref px. The
-        // ScaleWithScreenSize scale factor doesn't help with vertical overflow
-        // — it only changes pixel mapping. See docs/ai/ui-styling.md
-        // "Resolution scaling".
-        void ConfigureBodyScrollView()
-        {
-            var body = _root.Q<ScrollView>("body");
-            if (body == null) return;
-            body.mode = ScrollViewMode.Vertical;
-            body.horizontalScrollerVisibility = ScrollerVisibility.Hidden;
-            body.verticalScrollerVisibility   = ScrollerVisibility.Auto;
-        }
+            var doc = gameObject.AddComponent<UIDocument>();
+            doc.panelSettings   = panel;
+            doc.visualTreeAsset = tree;
 
-        void CacheElements()
-        {
+            _root = doc.rootVisualElement;
+            _root.style.position = Position.Absolute;
+            _root.style.left = _root.style.right = _root.style.top = _root.style.bottom = 0;
+
             _window          = _root.Q<VisualElement>("window");
             _payloadGrid     = _root.Q<VisualElement>("payloadGrid");
             _deliveryGrid    = _root.Q<VisualElement>("deliveryGrid");
-            _slotsHost       = _root.Q<VisualElement>("slotsHost");
+            _modsHost        = _root.Q<VisualElement>("modsHost");
             _archetypeLabel  = _root.Q<Label>("archetypeLabel");
             _archetypeFlavor = _root.Q<Label>("archetypeFlavor");
             _chargeHint      = _root.Q<Label>("chargeHint");
             _statsGrid       = _root.Q<VisualElement>("statsGrid");
             _errorLabel      = _root.Q<Label>("errorLabel");
-            _closeBtn       = _root.Q<Button>("closeBtn");
-            _cancelBtn      = _root.Q<Button>("cancelBtn");
-            _buildBtn       = _root.Q<Button>("buildBtn");
+            _buildBtn        = _root.Q<Button>("buildBtn");
+
+            _model = new WeaponPreviewElement();
+            _model.AddToClassList("wb-model");
+            _root.Q<VisualElement>("modelHost").Add(_model);
+
+            _root.Q<Button>("closeBtn").clicked  += Close;
+            _root.Q<Button>("cancelBtn").clicked += Close;
+            _buildBtn.clicked += OnBuildClicked;
         }
 
-        void BuildSlots()
-        {
-            _payloadSlot  = new ModuleSlotElement(ModuleCardElement.ModuleKind.Payload);
-            _deliverySlot = new ModuleSlotElement(ModuleCardElement.ModuleKind.Delivery);
-            _payloadSlot.Cleared  += _ => _presenter?.SelectPayload(null);
-            _deliverySlot.Cleared += _ => _presenter?.SelectDelivery(null);
-            _slotsHost.Add(_payloadSlot);
-            _slotsHost.Add(_deliverySlot);
-        }
+        // ── Cards ─────────────────────────────────────────────
 
-        void WireEvents()
-        {
-            _closeBtn.clicked  += Close;
-            _cancelBtn.clicked += Close;
-            _buildBtn.clicked  += OnBuildClicked;
-
-            _root.RegisterCallback<KeyDownEvent>(evt =>
-            {
-                if (evt.keyCode == KeyCode.Escape)
-                {
-                    Close();
-                    evt.StopPropagation();
-                }
-            });
-        }
-
-        // ── Palette population ────────────────────────────────
-
-        void PopulatePalette()
+        void BuildModuleCards()
         {
             _payloadGrid.Clear();
             _payloadCards.Clear();
             foreach (var def in _presenter.AllPayloads)
             {
                 if (def == null) continue;
-                var card = new ModuleCardElement(def);
-                WireCardInteractions(card);
-                _payloadGrid.Add(card);
-                _payloadCards.Add(card);
+                AddCard(_payloadGrid, _payloadCards, def.Id, def.DisplayName,
+                    () => ModuleTooltipBuilder.ForPayload(def),
+                    () => _presenter.SelectPayload(_presenter.State.SelectedPayload.DefinitionId == def.Id ? null : def.Id));
             }
 
             _deliveryGrid.Clear();
@@ -325,394 +208,180 @@ namespace View.UI.WeaponBuilder
             foreach (var def in _presenter.AllDeliveries)
             {
                 if (def == null) continue;
-                var card = new ModuleCardElement(def);
-                WireCardInteractions(card);
-                _deliveryGrid.Add(card);
-                _deliveryCards.Add(card);
+                AddCard(_deliveryGrid, _deliveryCards, def.Id, def.FormFactor,
+                    () => ModuleTooltipBuilder.ForDelivery(def),
+                    () => _presenter.SelectDelivery(_presenter.State.SelectedDelivery.DefinitionId == def.Id ? null : def.Id));
             }
         }
 
-        void WireCardInteractions(ModuleCardElement card)
+        void AddCard(VisualElement grid, List<ModuleCardElement> cards, string id, string title,
+            System.Func<TooltipModel> tooltip, System.Action onClick)
         {
-            card.RegisterCallback<PointerDownEvent>(evt => OnCardPointerDown(card, evt));
-            card.RegisterCallback<PointerMoveEvent>(evt => OnCardPointerMove(card, evt));
-            card.RegisterCallback<PointerUpEvent>(evt   => OnCardPointerUp(card, evt));
-            card.RegisterCallback<PointerCaptureOutEvent>(evt => OnCardPointerCaptureOut(card, evt));
-            card.RegisterCallback<ClickEvent>(_         => OnCardClicked(card));
+            var icon = _icons != null ? _icons.GetIcon(id) : null;
+            var card = new ModuleCardElement(id, title, icon, tooltip, onClick);
+            grid.Add(card);
+            cards.Add(card);
         }
 
-        // Click fallback when no drag occurred. Toggles selection on/off so the
-        // player can clear a slot with a second click on the selected card.
-        void OnCardClicked(ModuleCardElement card)
+        void BuildModCards()
         {
-            if (_presenter == null) return;
-            if (_suppressNextClick)
+            _modsHost.Clear();
+            _modCards.Clear();
+
+            var mods = _presenter.FittingMods;
+            if (mods.Count == 0)
             {
-                _suppressNextClick = false;
+                var hint = new Label("Choose a payload and a delivery to see the mods");
+                hint.AddToClassList("wb-mods-hint");
+                _modsHost.Add(hint);
                 return;
             }
-            DispatchSelect(card, toggle: true);
+            AddModSlots(mods, AttachmentSlots.PayloadOrder);
+            AddModSlots(mods, AttachmentSlots.DeliveryOrder);
         }
 
-        void DispatchSelect(ModuleCardElement card, bool toggle)
+        void AddModSlots(IReadOnlyList<AttachmentDefinition> mods, AttachmentSlot[] slots)
         {
-            if (card.Kind == ModuleCardElement.ModuleKind.Payload)
+            foreach (var slot in slots)
             {
-                bool already = toggle && _presenter.State.SelectedPayload.DefinitionId == card.DefinitionId;
-                _presenter.SelectPayload(already ? null : card.DefinitionId);
+                VisualElement grid = null;
+                foreach (var def in mods)
+                {
+                    if (def.Slot != slot) continue;
+                    if (grid == null)
+                    {
+                        var heading = new Label(slot.ToString());
+                        heading.AddToClassList("wb-section");
+                        _modsHost.Add(heading);
+                        grid = new VisualElement();
+                        grid.AddToClassList("wb-grid");
+                        _modsHost.Add(grid);
+                    }
+                    AddCard(grid, _modCards, def.Id, def.DisplayName,
+                        () => AttachmentTooltipBuilder.For(def), () => _presenter.ToggleMod(def.Id));
+                }
             }
-            else
-            {
-                bool already = toggle && _presenter.State.SelectedDelivery.DefinitionId == card.DefinitionId;
-                _presenter.SelectDelivery(already ? null : card.DefinitionId);
-            }
         }
 
-        // ── Drag state machine ────────────────────────────────
-
-        void OnCardPointerDown(ModuleCardElement card, PointerDownEvent evt)
-        {
-            if (evt.button != 0) return;          // left-click only
-            if (_draggedCard != null) return;     // already tracking another pointer
-
-            _draggedCard       = card;
-            _dragPointerId     = evt.pointerId;
-            _dragStartPanelPos = evt.position;
-            _isDragging        = false;
-            card.CapturePointer(evt.pointerId);
-        }
-
-        void OnCardPointerMove(ModuleCardElement card, PointerMoveEvent evt)
-        {
-            if (_draggedCard != card) return;
-            if (!card.HasPointerCapture(evt.pointerId)) return;
-
-            if (!_isDragging)
-            {
-                Vector2 delta = (Vector2)evt.position - _dragStartPanelPos;
-                if (delta.sqrMagnitude < DragThreshold * DragThreshold) return;
-
-                _isDragging = true;
-                TooltipController.Instance?.Hide();
-                CreateGhost(card);
-            }
-
-            UpdateGhostPosition(evt.position);
-            UpdateSlotHover(evt.position);
-        }
-
-        void OnCardPointerUp(ModuleCardElement card, PointerUpEvent evt)
-        {
-            if (_draggedCard != card) return;
-
-            if (card.HasPointerCapture(evt.pointerId))
-                card.ReleasePointer(evt.pointerId);
-
-            if (_isDragging)
-            {
-                TryDropOnSlot(evt.position);
-                DestroyGhost();
-                ClearSlotHover();
-                // The ClickEvent fires after PointerUp on the originating element,
-                // even when the pointer drifted off and we already handled a drop.
-                // Suppress the impending click so we don't toggle the selection
-                // we just set via drop.
-                _suppressNextClick = true;
-            }
-
-            _draggedCard   = null;
-            _dragPointerId = -1;
-            _isDragging    = false;
-        }
-
-        void OnCardPointerCaptureOut(ModuleCardElement card, PointerCaptureOutEvent evt)
-        {
-            if (_draggedCard != card) return;
-            // Capture lost (e.g. window closed mid-drag): tear down ghost cleanly.
-            DestroyGhost();
-            ClearSlotHover();
-            _draggedCard   = null;
-            _dragPointerId = -1;
-            _isDragging    = false;
-        }
-
-        // ── Drop target detection ─────────────────────────────
-
-        void TryDropOnSlot(Vector2 panelPos)
-        {
-            var slot = SlotUnder(panelPos);
-            if (slot == null || _draggedCard == null) return;
-            if (slot.Kind != _draggedCard.Kind) return; // wrong type — silent reject
-            DispatchSelect(_draggedCard, toggle: false);
-        }
-
-        ModuleSlotElement SlotUnder(Vector2 panelPos)
-        {
-            if (_payloadSlot.worldBound.Contains(panelPos))  return _payloadSlot;
-            if (_deliverySlot.worldBound.Contains(panelPos)) return _deliverySlot;
-            return null;
-        }
-
-        void UpdateSlotHover(Vector2 panelPos)
-        {
-            if (_draggedCard == null) return;
-            bool overPayload  = _payloadSlot.worldBound.Contains(panelPos);
-            bool overDelivery = _deliverySlot.worldBound.Contains(panelPos);
-            bool isPayloadDrag = _draggedCard.Kind == ModuleCardElement.ModuleKind.Payload;
-
-            _payloadSlot.SetDragOver(valid: isPayloadDrag,  hovering: overPayload);
-            _deliverySlot.SetDragOver(valid: !isPayloadDrag, hovering: overDelivery);
-        }
-
-        void ClearSlotHover()
-        {
-            _payloadSlot.SetDragOver(false, false);
-            _deliverySlot.SetDragOver(false, false);
-        }
-
-        // ── Ghost element ─────────────────────────────────────
-
-        void CreateGhost(ModuleCardElement source)
-        {
-            DestroyGhost();
-            _dragGhost = new VisualElement { pickingMode = PickingMode.Ignore };
-            _dragGhost.AddToClassList("wb-card");
-            _dragGhost.AddToClassList("wb-drag-ghost");
-
-            var title = new Label(source.GetDisplayName());
-            title.AddToClassList("wb-card-title");
-            _dragGhost.Add(title);
-
-            var kind = new Label(source.Kind == ModuleCardElement.ModuleKind.Payload ? "Payload" : "Delivery");
-            kind.AddToClassList("wb-card-kind");
-            _dragGhost.Add(kind);
-
-            // Adding to _root puts the ghost on top of the window in tree order
-            // and uses panel-coord origin — same space as evt.position.
-            _root.Add(_dragGhost);
-        }
-
-        void UpdateGhostPosition(Vector2 panelPos)
-        {
-            if (_dragGhost == null) return;
-            float w = _dragGhost.resolvedStyle.width;
-            float h = _dragGhost.resolvedStyle.height;
-            // First-frame fallback: card sizing inherited from .wb-card.
-            if (w <= 0f) w = 160f;
-            if (h <= 0f) h = 96f;
-            _dragGhost.style.left = panelPos.x - w * 0.5f;
-            _dragGhost.style.top  = panelPos.y - h * 0.5f;
-        }
-
-        void DestroyGhost()
-        {
-            if (_dragGhost == null) return;
-            _dragGhost.RemoveFromHierarchy();
-            _dragGhost = null;
-        }
-
-        // ── Refresh on presenter state change ─────────────────
-
-        void OnPresenterChanged() => RefreshAll();
+        // ── Refresh ───────────────────────────────────────────
 
         void RefreshAll()
         {
-            if (_presenter == null) return;
-            RefreshSlots();
-            RefreshCardSelection();
-            RefreshCardAvailability();
-            RefreshPreview();
+            var state = _presenter.State;
+            string shownFor = state.SelectedPayload.DefinitionId + "|" + state.SelectedDelivery.DefinitionId;
+            if (shownFor != _modsShownFor)
+            {
+                _modsShownFor = shownFor;
+                BuildModCards();
+            }
+
+            foreach (var card in _payloadCards)  card.SetSelected(card.DefinitionId == state.SelectedPayload.DefinitionId);
+            foreach (var card in _deliveryCards) card.SetSelected(card.DefinitionId == state.SelectedDelivery.DefinitionId);
+            foreach (var card in _modCards)      card.SetSelected(_presenter.IsModSelected(card.DefinitionId));
+            RefreshAvailability(_payloadCards);
+            RefreshAvailability(_deliveryCards);
+            RefreshAvailability(_modCards);
+            RefreshWeapon();
         }
 
-        void RefreshSlots()
+        void RefreshAvailability(List<ModuleCardElement> cards)
         {
-            // Payload slot
-            if (_presenter.State.HasPayload &&
-                TryGetPayloadDef(_presenter.State.SelectedPayload.DefinitionId, out var pdef))
-            {
-                _payloadSlot.Fill(pdef);
-            }
-            else
-            {
-                _payloadSlot.Clear();
-            }
-
-            // Delivery slot
-            if (_presenter.State.HasDelivery &&
-                TryGetDeliveryDef(_presenter.State.SelectedDelivery.DefinitionId, out var ddef))
-            {
-                _deliverySlot.Fill(ddef);
-            }
-            else
-            {
-                _deliverySlot.Clear();
-            }
+            foreach (var card in cards) card.SetAvailable(_presenter.IsModuleAvailable(card.DefinitionId));
         }
 
-        void RefreshCardSelection()
+        void RefreshWeapon()
         {
-            string payloadId  = _presenter.State.HasPayload  ? _presenter.State.SelectedPayload.DefinitionId  : null;
-            string deliveryId = _presenter.State.HasDelivery ? _presenter.State.SelectedDelivery.DefinitionId : null;
+            var state = _presenter.State;
+            PayloadCoreDefinition payload = null;
+            foreach (var def in _presenter.AllPayloads)
+                if (def != null && def.Id == state.SelectedPayload.DefinitionId) payload = def;
+            DeliveryCoreDefinition delivery = null;
+            foreach (var def in _presenter.AllDeliveries)
+                if (def != null && def.Id == state.SelectedDelivery.DefinitionId) delivery = def;
+            _model.Show(payload, delivery, state.SelectedMods, App.Instance?.CoreDefinitions);
 
-            foreach (var c in _payloadCards)  c.SetSelected(c.DefinitionId == payloadId);
-            foreach (var c in _deliveryCards) c.SetSelected(c.DefinitionId == deliveryId);
-        }
-
-        // Tier 6 G4: dim palette cards whose module isn't у player backpack. Polled
-        // each frame while the modal is visible — inventory state has no dedicated
-        // change event, and 5 cards × 1 string compare is essentially free.
-        void RefreshCardAvailability()
-        {
-            if (_presenter == null) return;
-            foreach (var c in _payloadCards)
-                c.SetAvailable(_presenter.IsModuleAvailable(c.DefinitionId));
-            foreach (var c in _deliveryCards)
-                c.SetAvailable(_presenter.IsModuleAvailable(c.DefinitionId));
-        }
-
-        void Update()
-        {
-            if (_isVisible)
-                RefreshCardAvailability();
-        }
-
-        void RefreshPreview()
-        {
-            var archetype = _presenter.PreviewArchetype;
-            _archetypeLabel.text = string.IsNullOrEmpty(archetype) ? "—" : archetype;
-
-            // Archetype flavor sub-line ("Reliable single-shot sidearm" etc.)
-            var flavor = _presenter.PreviewArchetypeFlavor;
-            _archetypeFlavor.text = flavor;
-            ToggleEmpty(_archetypeFlavor, string.IsNullOrEmpty(flavor));
-
-            if (_presenter.PreviewRequiresCharge)
-            {
-                _chargeHint.text = $"⚡ Requires charge — {_presenter.PreviewChargeTime:0.0}s before each shot";
-                _chargeHint.style.display = DisplayStyle.Flex;
-            }
-            else
-            {
-                _chargeHint.text = string.Empty;
-                _chargeHint.style.display = DisplayStyle.None;
-            }
-
-            _statsGrid.Clear();
-            var stats = _presenter.PreviewStats;
-            if (stats.HasValue)
-            {
-                var s = stats.Value;
-
-                // Combat — what each shot does on hit.
-                AppendGroupHeading(_statsGrid, "Combat", first: true);
-                AppendStatRow(_statsGrid, "Damage",      s.Damage.ToString("0.##"));
-                AppendStatRow(_statsGrid, "Headshot",    s.HeadshotDamageMultiplier.ToString("0.##") + "×");
-                AppendStatRow(_statsGrid, "Penetration", s.BasePenetration.ToString("0.##"));
-
-                // Cadence — pacing of shots and reloads.
-                AppendGroupHeading(_statsGrid, "Cadence");
-                if (_presenter.PreviewRequiresCharge)
-                    AppendStatRow(_statsGrid, "Charge",   _presenter.PreviewChargeTime.ToString("0.##") + " s");
-                AppendStatRow(_statsGrid, "Fire Interval", s.FireInterval.ToString("0.##") + " s");
-                AppendStatRow(_statsGrid, "Magazine",      s.MagazineSize.ToString());
-                AppendStatRow(_statsGrid, "Reload Time",   s.ReloadTime.ToString("0.##") + " s");
-
-                // Pattern — how shots travel and spread.
-                AppendGroupHeading(_statsGrid, "Pattern");
-                AppendStatRow(_statsGrid, "Projectile Speed",  s.ProjectileSpeed.ToString("0.##"));
-                AppendStatRow(_statsGrid, "Projectiles/Shot",  s.ProjectilesPerShot.ToString());
-            }
+            bool complete = payload != null && delivery != null;
+            _archetypeLabel.text  = complete ? _presenter.PreviewArchetype : "New weapon";
+            _archetypeFlavor.text = complete ? _presenter.PreviewArchetypeFlavor : "Choose a payload and a delivery";
+            _chargeHint.text = _presenter.PreviewRequiresCharge
+                ? $"Requires charge: {_presenter.PreviewChargeTime:0.0} s before each shot"
+                : string.Empty;
+            RefreshStats();
 
             bool canBuild = _presenter.CanBuild;
             _buildBtn.EnableInClassList("wb-btn-build--unavailable", !canBuild);
-            _buildBtn.tooltip = canBuild ? string.Empty : _presenter.DisabledReason;
-            _errorLabel.text  = string.Empty;
+            _errorLabel.text = complete && !canBuild ? _presenter.DisabledReason : string.Empty;
         }
 
-        static void AppendGroupHeading(VisualElement grid, string heading, bool first = false)
+        void RefreshStats()
         {
-            var label = new Label(heading);
-            label.AddToClassList("wb-stat-group-heading");
-            if (first) label.AddToClassList("first");
-            grid.Add(label);
+            _statsGrid.Clear();
+            var stats = _presenter.PreviewStats;
+            if (!stats.HasValue) return;
+            var s = stats.Value;
+
+            var combat = AddStatGroup("Combat");
+            AddStat(combat, "Damage",      s.Damage.ToString("0.##"));
+            AddStat(combat, "Headshot",    s.HeadshotDamageMultiplier.ToString("0.##") + "×");
+            AddStat(combat, "Penetration", s.BasePenetration.ToString("0.##"));
+
+            var cadence = AddStatGroup("Cadence");
+            if (_presenter.PreviewRequiresCharge)
+                AddStat(cadence, "Charge",    _presenter.PreviewChargeTime.ToString("0.##") + " s");
+            AddStat(cadence, "Fire Interval", s.FireInterval.ToString("0.##") + " s");
+            AddStat(cadence, "Magazine",      s.MagazineSize.ToString());
+            AddStat(cadence, "Reload Time",   s.ReloadTime.ToString("0.##") + " s");
+
+            var pattern = AddStatGroup("Pattern");
+            AddStat(pattern, "Projectile Speed", s.ProjectileSpeed.ToString("0.##"));
+            AddStat(pattern, "Projectiles/Shot", s.ProjectilesPerShot.ToString());
+
+            // What most mods change. Same scores as in the attachment editor.
+            var handling = AddStatGroup("Handling");
+            foreach (var row in WeaponStatDisplay.Build(s))
+                if (row.Label is "Stability" or "Accuracy" or "Ergonomics" or "Sight Range")
+                    AddStat(handling, row.Label, row.Value);
         }
 
-        static void AppendStatRow(VisualElement grid, string label, string value)
+        VisualElement AddStatGroup(string title)
+        {
+            var group = new VisualElement();
+            group.AddToClassList("wb-stat-group");
+            var heading = new Label(title);
+            heading.AddToClassList("wb-stat-heading");
+            group.Add(heading);
+            _statsGrid.Add(group);
+            return group;
+        }
+
+        static void AddStat(VisualElement group, string label, string value)
         {
             var row = new VisualElement();
             row.AddToClassList("wb-stat-row");
-
-            var l = new Label(label);
-            l.AddToClassList("wb-stat-label");
-
-            var v = new Label(value);
-            v.AddToClassList("wb-stat-value");
-
-            row.Add(l);
-            row.Add(v);
-            grid.Add(row);
+            var name = new Label(label);
+            name.AddToClassList("wb-stat-label");
+            var number = new Label(value);
+            number.AddToClassList("wb-stat-value");
+            row.Add(name);
+            row.Add(number);
+            group.Add(row);
         }
 
-        static void ToggleEmpty(VisualElement el, bool empty)
-        {
-            const string cls = "is-empty";
-            if (empty) el.AddToClassList(cls);
-            else       el.RemoveFromClassList(cls);
-        }
-
-        // ── Build action ──────────────────────────────────────
+        // ── Build ─────────────────────────────────────────────
 
         void OnBuildClicked()
         {
             if (!_isVisible || _presenter == null) return;
             if (_presenter.TryBuild(out var reason, App.Instance?.RaidSession?.TransactionEvents))
             {
-                HideoutFeedback.Success("Weapon assembled", _presenter.PreviewArchetype, "Added to your backpack.");
+                HideoutFeedback.Success("Weapon assembled", _presenter.PreviewArchetype,
+                    _presenter.BuiltIntoStash ? "Backpack full: added to your stash." : "Added to your backpack.");
                 Close();
                 return;
             }
             _errorLabel.text = reason ?? "Build failed.";
             HideoutFeedback.Reject(Adapters.RaidEventType.WorkbenchRejected,
                 "Workbench", "Cannot assemble weapon", _errorLabel.text);
-        }
-
-        // ── Helpers ───────────────────────────────────────────
-
-        bool TryGetPayloadDef(string id, out PayloadCoreDefinition def)
-        {
-            foreach (var d in _presenter.AllPayloads)
-            {
-                if (d != null && d.Id == id) { def = d; return true; }
-            }
-            def = null;
-            return false;
-        }
-
-        bool TryGetDeliveryDef(string id, out DeliveryCoreDefinition def)
-        {
-            foreach (var d in _presenter.AllDeliveries)
-            {
-                if (d != null && d.Id == id) { def = d; return true; }
-            }
-            def = null;
-            return false;
-        }
-
-        // ── Input gate + side-by-side inventory coordination ──
-
-        // Sentinel non-zero EId used as `BuilderTargetId` value while the modal is
-        // open. We don't currently need to track *which* workbench triggered the
-        // Builder (Tier 6 scope) — just the boolean "Builder is open" semantic via
-        // the EId pattern that matches LootTargetId / CraftTargetId / etc. Setting
-        // this also drives the side-by-side uGUI inventory canvas open/close via
-        // InventoryUI.Update.
-        static readonly EId BuilderSentinelEId = new EId(int.MaxValue - 1);
-
-        static void SetInputGate(bool open)
-        {
-            var player = App.Instance?.RaidSession?.RaidState?.PlayerEntity;
-            if (player != null)
-                player.BuilderTargetId = open ? BuilderSentinelEId : EId.None;
         }
     }
 }

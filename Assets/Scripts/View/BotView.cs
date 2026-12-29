@@ -1,3 +1,4 @@
+using ApplicationCore;
 using Constants;
 using Dev;
 using State;
@@ -67,8 +68,15 @@ namespace View
 
             _shownWeapon = weapon;
             if (weapon != null && _body != null && weapon.BasePrefab != null)
-                _body.SwapWeaponModel(weapon.BasePrefab, weapon.BarrelPrefab, weapon.PrefabId);
+                ShowWeapon(weapon);
             InvalidateRenderers();
+        }
+
+        WeaponView ShowWeapon(WeaponEntityState weapon)
+        {
+            var model = _body.SwapWeaponModel(weapon.BasePrefab, weapon.BarrelPrefab, weapon.PrefabId);
+            if (model != null) model.SetAttachments(weapon.Attachments, App.Instance?.CoreDefinitions);
+            return model;
         }
 
         WeaponEntityState _shownWeapon;
@@ -86,7 +94,7 @@ namespace View
                 return;
             }
 
-            var model = _body.SwapWeaponModel(weapon.BasePrefab, weapon.BarrelPrefab, weapon.PrefabId);
+            var model = ShowWeapon(weapon);
             if (model != null) LayerUtils.SetLayerRecursively(model.gameObject, LayerUtils.Bot);
         }
 

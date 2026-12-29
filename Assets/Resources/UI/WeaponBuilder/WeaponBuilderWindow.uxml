@@ -1,53 +1,44 @@
 <ui:UXML xmlns:ui="UnityEngine.UIElements" xmlns:uie="UnityEditor.UIElements">
     <Style src="WeaponBuilderWindow.uss" />
-    <!-- Backdrop is picking-Ignore: it renders the dim tint but lets pointer events
-         pass through to whatever sits underneath (uGUI inventory canvas in Tier 6
-         side-by-side mode). The window itself stays default-pickable. -->
-    <ui:VisualElement name="backdrop" picking-mode="Ignore" class="wb-backdrop">
+    <ui:VisualElement name="backdrop" class="wb-backdrop">
         <ui:VisualElement name="window" class="wb-window">
+            <ui:VisualElement class="wb-shadow" picking-mode="Ignore" />
+            <ui:VisualElement class="wb-surface" picking-mode="Ignore" />
 
-            <ui:VisualElement name="header" class="wb-header">
+            <ui:VisualElement class="wb-header">
+                <ui:VisualElement class="wb-header-icon" picking-mode="Ignore" />
                 <ui:Label text="Weapon Builder" class="wb-title" />
                 <ui:Button name="closeBtn" text="×" class="wb-close-btn" />
             </ui:VisualElement>
+            <ui:VisualElement class="wb-rule" picking-mode="Ignore" />
 
-            <ui:ScrollView name="body" class="wb-body">
-
-                <ui:VisualElement name="topRow" class="wb-top-row">
-
-                    <ui:VisualElement name="palette" class="wb-palette">
-                        <ui:Label text="AVAILABLE MODULES" class="wb-section-heading" />
-
-                        <ui:Label text="Payload" class="wb-palette-group-label" />
-                        <ui:VisualElement name="payloadGrid" class="wb-palette-grid" />
-
-                        <ui:Label text="Delivery" class="wb-palette-group-label" />
-                        <ui:VisualElement name="deliveryGrid" class="wb-palette-grid" />
+            <ui:VisualElement class="wb-body">
+                <ui:VisualElement class="wb-stage">
+                    <ui:Label name="archetypeLabel" class="wb-archetype" />
+                    <ui:Label name="archetypeFlavor" class="wb-archetype-flavor" />
+                    <ui:Label name="chargeHint" class="wb-hint" />
+                    <ui:VisualElement name="modelHost" class="wb-model-host">
+                        <ui:VisualElement class="wb-aura" picking-mode="Ignore" />
                     </ui:VisualElement>
-
-                    <ui:VisualElement name="buildPanel" class="wb-build-panel">
-                        <ui:Label text="YOUR BUILD" class="wb-section-heading" />
-
-                        <ui:VisualElement name="slotsHost" class="wb-slots-host" />
-
-                        <ui:VisualElement name="previewBox" class="wb-preview">
-                            <ui:Label name="archetypeLabel" text="—" class="wb-archetype" />
-                            <ui:Label name="archetypeFlavor" class="wb-archetype-flavor" />
-                            <ui:Label name="chargeHint" class="wb-hint" />
-                            <ui:VisualElement name="statsGrid" class="wb-stats-grid" />
-                            <ui:Label name="errorLabel" class="wb-error" />
-                        </ui:VisualElement>
-                    </ui:VisualElement>
-
+                    <ui:Label text="Drag to rotate" class="wb-rotate-hint" picking-mode="Ignore" />
+                    <ui:VisualElement name="statsGrid" class="wb-stats" />
                 </ui:VisualElement>
 
-            </ui:ScrollView>
-
-            <ui:VisualElement class="wb-footer">
-                <ui:Button name="cancelBtn" text="Cancel" class="wb-btn wb-btn-cancel" />
-                <ui:Button name="buildBtn" text="Build" class="wb-btn wb-btn-build" />
+                <ui:ScrollView class="wb-modules" horizontal-scroller-visibility="Hidden">
+                    <ui:Label text="Payload" class="wb-section" />
+                    <ui:VisualElement name="payloadGrid" class="wb-grid" />
+                    <ui:Label text="Delivery" class="wb-section" />
+                    <ui:VisualElement name="deliveryGrid" class="wb-grid" />
+                    <ui:VisualElement name="modsHost" />
+                </ui:ScrollView>
             </ui:VisualElement>
 
+            <ui:VisualElement class="wb-rule" picking-mode="Ignore" />
+            <ui:VisualElement class="wb-footer">
+                <ui:Label name="errorLabel" class="wb-error" />
+                <ui:Button name="cancelBtn" text="Cancel" class="wb-btn" />
+                <ui:Button name="buildBtn" text="Build" class="wb-btn wb-btn-build" />
+            </ui:VisualElement>
         </ui:VisualElement>
     </ui:VisualElement>
 </ui:UXML>

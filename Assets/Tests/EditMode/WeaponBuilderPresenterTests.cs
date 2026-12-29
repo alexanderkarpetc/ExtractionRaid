@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using Adapters;
 using NUnit.Framework;
 using State;
@@ -15,6 +16,7 @@ namespace Tests.EditMode
         LaserPayloadDefinition     _laser;
         DeliveryCoreDefinition     _singleAction;
         DeliveryCoreDefinition     _auto;
+        AttachmentDefinition       _sight, _autoMuzzle, _magazine;
         ICoreDefinitionRegistry    _registry;
         InventoryState             _inventory;
         int                        _nextEId;
@@ -42,9 +44,16 @@ namespace Tests.EditMode
                 "Auto", formFactor: "Rifle", pattern: FiringPattern.Auto,
                 commonStats: new DeliveryStats { FireInterval = 0.2f, MagazineSize = 30, ProjectilesPerShot = 1 });
 
+            _sight = WeaponBuilderTestFactory.MakeAttachment(
+                "Sight", "Sight", AttachmentSlot.Optic, (WeaponStatAxis.Damage, 100f));
+            _autoMuzzle = WeaponBuilderTestFactory.MakeAttachment("AutoMuzzle", "Auto Muzzle", AttachmentSlot.Muzzle);
+            WeaponBuilderTestFactory.SetPrivateField(_autoMuzzle, "_compatibleArchetype", "Auto");
+            _magazine = WeaponBuilderTestFactory.MakeAttachment("Magazine", "Magazine", AttachmentSlot.Magazine);
+
             _db = WeaponBuilderTestFactory.MakeDatabase(
                 payloads:   new PayloadCoreDefinition[]  { _ballistic, _laser },
-                deliveries: new DeliveryCoreDefinition[] { _singleAction, _auto });
+                deliveries: new DeliveryCoreDefinition[] { _singleAction, _auto },
+                attachments: new[] { _sight, _autoMuzzle, _magazine });
             _registry  = WeaponBuilderTestFactory.MakeRegistry(_db);
             _inventory = new InventoryState();
             _nextEId   = 0;
@@ -52,7 +61,7 @@ namespace Tests.EditMode
 
         [TearDown]
         public void TearDown() =>
-            WeaponBuilderTestFactory.DestroyAll(_ballistic, _laser, _singleAction, _auto, _db);
+            WeaponBuilderTestFactory.DestroyAll(_ballistic, _laser, _singleAction, _auto, _sight, _autoMuzzle, _magazine, _db);
 
         // ── Initial / default state ───────────────────────────
 
@@ -512,6 +521,149 @@ namespace Tests.EditMode
             p.SelectDelivery("SingleAction");
             Assert.IsTrue(p.CanBuild);
             Assert.AreEqual(string.Empty, p.DisabledReason);
+        }
+
+        // ── Mods ──────────────────────────────────────────────
+
+        [Test]
+        public void FittingMods_FollowCoresAndUnlockedSlots()
+        {
+            var p = MakePresenter();
+            p.SelectPayload("BallisticRound");
+            Assert.AreEqual(0, p.FittingMods.Count, "needs both cores");
+
+            p.SelectDelivery("SingleAction");
+            CollectionAssert.AreEqual(new[] { _sight }, p.FittingMods); // Magazine is locked at Common
+
+            p.SelectDelivery("Auto");
+            CollectionAssert.AreEqual(new[] { _sight, _autoMuzzle }, p.FittingMods);
+        }
+
+        [Test]
+        public void ToggleMod_ChangesPreviewStats_AndTogglesOff()
+        {
+            var p = MakePresenter();
+            p.SelectPayload("BallisticRound");
+            p.SelectDelivery("SingleAction");
+
+            p.ToggleMod("Sight");
+            Assert.IsTrue(p.IsModSelected("Sight"));
+            Assert.AreEqual(30f, p.PreviewStats.Value.Damage, 0.01f);
+
+            p.ToggleMod("Sight");
+            Assert.IsFalse(p.IsModSelected("Sight"));
+            Assert.AreEqual(15f, p.PreviewStats.Value.Damage, 0.01f);
+        }
+
+        [Test]
+        public void ChangingDelivery_DropsOnlyModsThatNoLongerFit()
+        {
+            var p = MakePresenter();
+            p.SelectPayload("BallisticRound");
+            p.SelectDelivery("Auto");
+            p.ToggleMod("Sight");
+            p.ToggleMod("AutoMuzzle");
+
+            p.SelectDelivery("SingleAction");
+
+            Assert.IsTrue(p.IsModSelected("Sight"));
+            Assert.IsFalse(p.IsModSelected("AutoMuzzle"));
+        }
+
+        [Test]
+        public void TryBuild_InstallsModAndConsumesIt()
+        {
+            PlaceModulesInBackpack("BallisticRound", "SingleAction");
+            _inventory.Backpack[5] = ItemState.Create(new EId(900), "Sight");
+            var p = MakePresenter();
+            p.SelectPayload("BallisticRound");
+            p.SelectDelivery("SingleAction");
+            p.ToggleMod("Sight");
+
+            Assert.IsTrue(p.TryBuild(out _));
+
+            var config = _inventory.Backpack[0].WeaponConfiguration;
+            Assert.AreEqual(1, config.Attachments.Length);
+            Assert.AreEqual("Sight", config.Attachments[0].DefinitionId);
+            Assert.AreEqual(12, config.AmmoInMagazine);
+            Assert.AreEqual(0, CountInBackpack("Sight"));
+        }
+
+        [Test]
+        public void TryBuild_ModNotOwned_FailsAndConsumesNothing()
+        {
+            PlaceModulesInBackpack("BallisticRound", "SingleAction");
+            var p = MakePresenter();
+            p.SelectPayload("BallisticRound");
+            p.SelectDelivery("SingleAction");
+            p.ToggleMod("Sight");
+
+            Assert.IsFalse(p.CanBuild);
+            StringAssert.Contains("Sight", p.DisabledReason);
+            Assert.IsFalse(p.TryBuild(out var reason));
+            StringAssert.Contains("Sight", reason);
+            Assert.AreEqual(1, CountInBackpack("BallisticRound"));
+            Assert.AreEqual(1, CountInBackpack("SingleAction"));
+        }
+
+        // ── Stash ─────────────────────────────────────────────
+
+        WeaponBuilderPresenter SelectSightRifle(List<ItemState> stash)
+        {
+            var p = new WeaponBuilderPresenter(_registry, _inventory, AllocateEId, () => stash);
+            p.SelectPayload("BallisticRound");
+            p.SelectDelivery("SingleAction");
+            p.ToggleMod("Sight");
+            return p;
+        }
+
+        static List<ItemState> StashWithParts() => new List<ItemState>
+        {
+            ItemState.Create(new EId(700), "BallisticRound"),
+            ItemState.Create(new EId(701), "SingleAction"),
+            ItemState.Create(new EId(702), "Sight"),
+        };
+
+        [Test]
+        public void TryBuild_TakesPartsFromBackpackBeforeStash()
+        {
+            var stash = StashWithParts();
+            PlaceModulesInBackpack("BallisticRound", "SingleAction");
+            var p = SelectSightRifle(stash);
+
+            Assert.IsTrue(p.TryBuild(out _));
+
+            Assert.AreEqual(0, CountInBackpack("BallisticRound"));
+            Assert.AreEqual(0, CountInBackpack("SingleAction"));
+            Assert.IsNotNull(stash[0], "the backpack payload is used, not the stashed one");
+            Assert.IsNotNull(stash[1]);
+            Assert.IsNull(stash[2], "the sight was only in the stash");
+            Assert.AreEqual(1, CountInBackpack("Weapon"));
+            Assert.IsFalse(p.BuiltIntoStash);
+        }
+
+        [Test]
+        public void TryBuild_BackpackFull_WeaponGoesToStash()
+        {
+            var stash = StashWithParts();
+            FillBackpack(_inventory);
+            var p = SelectSightRifle(stash);
+
+            Assert.IsTrue(p.TryBuild(out _));
+
+            Assert.IsTrue(p.BuiltIntoStash);
+            var weapon = stash.Find(item => item != null);
+            Assert.AreEqual("Weapon", weapon.DefinitionId);
+            Assert.AreEqual("Sight", weapon.WeaponConfiguration.Attachments[0].DefinitionId);
+            Assert.AreEqual(12, weapon.WeaponConfiguration.AmmoInMagazine);
+        }
+
+        [Test]
+        public void StashOutOfReach_IsNotCounted()
+        {
+            var p = SelectSightRifle(null);
+            Assert.IsFalse(p.IsModuleAvailable("Sight"));
+            Assert.IsFalse(p.CanBuild);
         }
 
         // ── Helpers ───────────────────────────────────────────

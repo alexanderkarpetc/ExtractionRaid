@@ -15,7 +15,7 @@ namespace View.UI.Attachments
     ///   • Edits the loaded weapon's <see cref="WeaponConfiguration.Attachments"/> live
     ///     (no separate Apply/Cancel — install/remove are immediate, like Division/Duckov).
     ///   • Fixed slot set (Payload: Optic/Magazine/Buttstock; Delivery: Muzzle/Grip).
-    ///   • Loot-gated supply: candidates are mods the player actually owns in the backpack
+    ///   • Loot-gated supply: candidates are mods the player actually owns in the backpack or reachable stash
     ///     (slot-match; CompatibleArchetype gating is P3). Install/remove mutation lives in
     ///     <see cref="AttachmentInstallSystem"/> (shared with inventory drag-drop install);
     ///     this presenter is a thin per-weapon view that adds the StateChanged event +
@@ -31,17 +31,21 @@ namespace View.UI.Attachments
         readonly ICoreDefinitionRegistry _registry;
         readonly InventoryState _inventory;
         readonly Func<EId> _allocateEId;
+        readonly Func<List<ItemState>> _reachableStash;
         ItemState _weapon;
 
         public event Action StateChanged;
 
+        /// <param name="reachableStash">The stash while the player can use it (in the hideout), otherwise null.</param>
         public AttachmentEditorPresenter(ICoreDefinitionRegistry registry,
                                          InventoryState inventory,
-                                         Func<EId> allocateEId)
+                                         Func<EId> allocateEId,
+                                         Func<List<ItemState>> reachableStash = null)
         {
             _registry    = registry;
             _inventory   = inventory;
             _allocateEId = allocateEId;
+            _reachableStash = reachableStash;
         }
 
         public ItemState Weapon => _weapon;
@@ -66,7 +70,7 @@ namespace View.UI.Attachments
         /// <summary>
         /// Attachments the player can put in <paramref name="slot"/> right now: the mod
         /// already installed there (so it can be removed/swapped) plus every slot-matching
-        /// mod currently in the backpack (loot-gated supply, deduped). MVP: slot-match only —
+        /// mod currently in the backpack or the reachable stash (loot-gated supply, deduped). MVP: slot-match only —
         /// archetype compatibility (<see cref="AttachmentDefinition.CompatibleArchetype"/>)
         /// is enforced from P3 once unique mods exist.
         /// </summary>
@@ -87,12 +91,16 @@ namespace View.UI.Attachments
                 seen.Add(insDef.Id);
             }
 
-            // Everything else must be owned (present in the backpack).
-            if (_inventory != null)
+            // Everything else must be owned.
+            AddOwned(_inventory?.Backpack);
+            AddOwned(_reachableStash?.Invoke());
+            return list;
+
+            void AddOwned(IEnumerable<ItemState> items)
             {
-                for (int i = 0; i < InventoryState.BackpackSize; i++)
+                if (items == null) return;
+                foreach (var item in items)
                 {
-                    var item = _inventory.Backpack[i];
                     if (item == null || string.IsNullOrEmpty(item.DefinitionId)) continue;
                     if (seen.Contains(item.DefinitionId)) continue;
                     if (_registry.TryGetAttachment(item.DefinitionId, out var def) && def != null && def.Slot == slot
@@ -103,22 +111,12 @@ namespace View.UI.Attachments
                     }
                 }
             }
-            return list;
         }
 
-        /// <summary>Total units of <paramref name="modId"/> the player owns in the backpack (sums stacks).</summary>
-        public int CountInBackpack(string modId)
-        {
-            if (_inventory == null || string.IsNullOrEmpty(modId)) return 0;
-            int total = 0;
-            for (int i = 0; i < InventoryState.BackpackSize; i++)
-            {
-                var item = _inventory.Backpack[i];
-                if (item != null && item.DefinitionId == modId)
-                    total += item.StackCount <= 0 ? 1 : item.StackCount;
-            }
-            return total;
-        }
+        /// <summary>Total units of <paramref name="modId"/> the player owns in the backpack and the reachable stash.</summary>
+        public int CountOwned(string modId) =>
+            _inventory == null || string.IsNullOrEmpty(modId)
+                ? 0 : BuildingSystem.GetAvailable(_inventory, _reachableStash?.Invoke(), modId);
 
         /// <summary>
         /// Installs <paramref name="modId"/> into <paramref name="slot"/> via
@@ -132,7 +130,8 @@ namespace View.UI.Attachments
             // Editor installs into the focused slot — ignore a mod that belongs elsewhere.
             if (!_registry.TryGetAttachment(modId, out var def) || def == null || def.Slot != slot) return false;
 
-            bool ok = AttachmentInstallSystem.Install(_weapon, _registry, _inventory, _allocateEId, modId, out var err, events);
+            bool ok = AttachmentInstallSystem.Install(_weapon, _registry, _inventory, _allocateEId, modId, out var err, events,
+                _reachableStash?.Invoke());
             LastError = err;
             if (ok) StateChanged?.Invoke();
             return ok;
@@ -160,14 +159,17 @@ namespace View.UI.Attachments
         /// the weapon — for live green/red delta on hover.
         /// </summary>
         public WeaponStats? PreviewWith(AttachmentSlot slot, string modId)
+            => HasWeapon ? Compose(PreviewConfiguration(slot, modId)) : (WeaponStats?)null;
+
+        /// <summary>The loaded weapon's configuration with <see cref="PreviewWith"/>'s change applied to a copy.</summary>
+        public WeaponConfiguration PreviewConfiguration(AttachmentSlot slot, string modId)
         {
-            if (!HasWeapon) return null;
             var cfg = _weapon.WeaponConfiguration;
             AttachmentInstance? set = string.IsNullOrEmpty(modId)
                 ? (AttachmentInstance?)null
                 : new AttachmentInstance(slot, modId);
             cfg.Attachments = AttachmentInstallSystem.WithSlot(cfg.Attachments, slot, set);
-            return Compose(cfg);
+            return cfg;
         }
 
         // ── internals ─────────────────────────────────────────

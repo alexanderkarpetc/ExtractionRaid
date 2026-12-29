@@ -115,8 +115,12 @@ namespace Systems
         public static int GetAvailable(Player player, string itemId)
         {
             if (player == null) return 0;
-            return CountInStash(player.Stash, itemId) + CountInBackpack(player.Inventory, itemId);
+            return GetAvailable(player.Inventory, player.Stash, itemId);
         }
+
+        /// <summary>The same count when the stash may be out of reach (null).</summary>
+        public static int GetAvailable(InventoryState inventory, List<ItemState> stash, string itemId) =>
+            CountInStash(stash, itemId) + CountInBackpack(inventory, itemId);
 
         /// <summary>
         /// Takes <paramref name="amount"/> of an item from the Stash first, then the Backpack.
@@ -130,6 +134,16 @@ namespace Systems
             int remaining = ConsumeFromStash(player.Stash, itemId, amount);
             if (remaining > 0 && player.Inventory != null)
                 ConsumeFromBackpack(player.Inventory, itemId, remaining);
+        }
+
+        /// <summary>
+        /// Takes one item from the backpack, or from the stash when the backpack has none. The opposite
+        /// order to <see cref="ConsumeMaterial"/>. The stash is null when it is out of reach.
+        /// </summary>
+        public static void ConsumeOneBackpackFirst(InventoryState inventory, List<ItemState> stash, string itemId)
+        {
+            if (CountInBackpack(inventory, itemId) > 0) ConsumeFromBackpack(inventory, itemId, 1);
+            else                                        ConsumeFromStash(stash, itemId, 1);
         }
 
         static int CountAvailable(Player player, string itemId) =>

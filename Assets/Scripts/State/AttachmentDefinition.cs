@@ -29,12 +29,17 @@ namespace State
 
         [SerializeField] StatDelta[] _modifiers = Array.Empty<StatDelta>();
 
+        [Tooltip("Model placed on the weapon's mount for this slot. Empty = the mod is not visible on the gun.")]
+        [SerializeField] GameObject _modelPrefab;
+
         public string Id => _id;
         public string DisplayName => _displayName;
         public AttachmentSlot Slot => _slot;
         /// <summary>Empty = universal; else an archetype/pattern token restricting where it fits.</summary>
         public string CompatibleArchetype => _compatibleArchetype;
         public IReadOnlyList<StatDelta> Modifiers => _modifiers;
+        /// <summary>Visual only. Null when the mod has no model.</summary>
+        public GameObject ModelPrefab => _modelPrefab;
     }
 
     /// <summary>

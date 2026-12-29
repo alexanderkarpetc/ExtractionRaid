@@ -1,431 +1,116 @@
-/* Weapon Builder modal — D&D layout (Tier 1-2 + UX pass).
- *
- * Layout (post-Tier 6 Wave A — embedded backpack removed; uGUI inventory canvas
- * opens side-by-side instead, see docs/ai/tasks.md):
- *   header
- *   body
- *     topRow:  [palette ───────────] [buildPanel ─────────────]
- *   footer
- *
- * This stylesheet is the canonical Tier A reference. All shared values pull
- * from `Assets/Resources/UI/Theme/_tokens.uss` via `var(--*)` — colors, fonts,
- * spacing, sizing. Only weapon-builder-specific layout (palette width, drag
- * ghost positioning) lives as literals here.
- *
- * See docs/ai/ui-styling.md for the token catalogue + naming rules. */
+/* Weapon Builder. Atomic look, same surfaces and fonts as InventoryWindow.uss.
+ * Left: the weapon and its stats. Right: modules and mods. Nothing scrolls at 1920x1080. */
 
 .wb-backdrop {
-    position: absolute;
-    left: 0;
-    right: 0;
-    top: 0;
-    bottom: 0;
-    /* Transparent: side-by-side layout means inventory is visible to the left,
-     * dim would just obscure it. Builder window has its own bg + border so it
-     * stays visually distinct without a backdrop tint. */
-    background-color: rgba(0, 0, 0, 0);
-    /* Right-anchored: Builder positioned on the right of the viewport so the uGUI
-     * inventory canvas (left-anchored at 0..~31% width) can sit alongside without
-     * overlap. See docs/ai/weapons.md. */
-    align-items: flex-end;
-    justify-content: flex-start;
-    /* All four paddings shared з Inventory через токени. Edge-gap забезпечує
-     * симетричний зазор з обох сторін екрану + центр. */
-    padding-right: var(--space-modal-edge-gap);
-    padding-top: var(--space-modal-clear-top);
-    padding-bottom: var(--space-modal-clear-bottom);
+    position: absolute; left: 0; right: 0; top: 0; bottom: 0;
+    align-items: center;
+    padding-top: var(--space-modal-clear-top); padding-bottom: var(--space-modal-clear-bottom);
+    padding-left: var(--space-modal-edge-gap); padding-right: var(--space-modal-edge-gap);
+    background-color: rgba(8,14,15,0.05);
 }
-
 .wb-window {
-    /* Narrower than canonical --size-window-width (1280) — leaves clearance
-     * to інвентаря в side-by-side: builder left = 1920 - 35(pad) - 1250 = 635,
-     * inv right = 612, gap = 23px. */
-    width: 1250px;
-    /* Hard cap at the reference panel height (1080 ref px). With
-     * ScaleWithScreenSize this fits 16:9 screens at any resolution because the
-     * panel layout space is always 1920×1080 ref. C# UpdateWindowMaxHeight
-     * tightens this further at runtime for non-16:9 aspects (ultrawide) where
-     * panel ref height drops below 1080. */
-    max-height: 1080px;
-    background-color: var(--color-modal-window-bg);
-    border-color: var(--color-border);
-    border-width: var(--border-window);
-    border-radius: var(--radius-window);
-    padding: 0;
-    opacity: 1;
-    transition-property: opacity;
-    transition-duration: 0.15s;
-    transition-timing-function: ease-out;
+    width: 1560px; max-width: 100%; height: 100%; max-height: 880px;
+    color: var(--atomic-cream); font-size: 20px;
+    -unity-font-definition: url("../../Fonts/Atomic/RobotoCondensed-Medium.ttf"); -unity-font-style: normal;
+    transition-property: opacity; transition-duration: 0.15s;
 }
-
-/* Pre-open and post-close opacity gate. The window starts hidden, gets `display:Flex`,
- * then has this class removed next frame to drive the fade-in. On Close the class is
- * added, the transition runs, then the runtime sets display:None after the timer. */
-.wb-window-fading {
-    opacity: 0;
+/* Dropped on the frame after opening and added on closing to fade the window. */
+.wb-window-fading { opacity: 0; }
+.wb-shadow {
+    position: absolute; left: -48px; right: -48px; top: -48px; bottom: -48px;
+    background-image: url("../Atomic/Surfaces/Shadow.png");
+    -unity-slice-top: 80; -unity-slice-right: 80; -unity-slice-bottom: 80; -unity-slice-left: 80;
 }
-
-/* ── Header ─────────────────────────────────────────── */
-
-.wb-header {
-    flex-direction: row;
-    align-items: center;
-    justify-content: space-between;
-    /* flex-shrink: 0 — header не стискається коли scrollable body
-     * має overflow контенту. */
-    flex-shrink: 0;
-    /* Longhand + compact y-padding shared з інв header. */
-    padding-top: var(--space-header-pad-y);
-    padding-right: var(--space-modal-pad-x);
-    padding-bottom: var(--space-header-pad-y);
-    padding-left: var(--space-modal-pad-x);
-    border-bottom-width: var(--border-window);
-    border-bottom-color: var(--color-border-inset);
-    background-color: var(--color-modal-header-bg);
+.wb-surface {
+    position: absolute; left: 0; right: 0; top: 0; bottom: 0; border-radius: 25px;
+    background-image: url("../Atomic/Surfaces/Graphite.png"); -unity-background-image-tint-color: rgba(255,255,255,0.96);
+    -unity-slice-top: 34; -unity-slice-right: 34; -unity-slice-bottom: 34; -unity-slice-left: 34;
 }
+.wb-window Label { margin: 0; padding: 0; }
 
-.wb-title {
-    font-size: var(--font-window-title);
-    color: var(--color-text-title);
-    -unity-font-style: bold;
+.wb-header { flex-direction: row; align-items: center; flex-shrink: 0; height: 77px; padding: 12px 20px 6px 24px; }
+.wb-header-icon { width: 36px; height: 36px; background-image: url("../Atomic/tools.png"); -unity-background-scale-mode: scale-to-fit; }
+.wb-header .wb-title {
+    flex-grow: 1; margin-left: 14px; font-size: 44px;
+    -unity-font-definition: url("../../Fonts/Atomic/BarlowCondensed-BoldItalic.ttf");
 }
-
 .wb-close-btn {
-    width: var(--size-header-close-btn);
-    height: var(--size-header-close-btn);
-    background-color: transparent;
-    border-width: 0;
-    color: var(--color-text-button-cancel);
-    font-size: 36px;
-    -unity-font-style: bold;
-    padding: 0;
+    width: 36px; height: 40px; margin: 0; padding: 0; border-width: 0; border-radius: 8px;
+    background-color: transparent; color: var(--atomic-cream); font-size: 32px;
 }
+.wb-close-btn:hover { background-color: #405645; }
+.wb-rule { flex-shrink: 0; height: 2px; opacity: 0.52; background-image: url("../Atomic/Surfaces/Rule.png"); }
 
-.wb-close-btn:hover {
-    background-color: var(--color-btn-cancel-bg);
-    border-radius: var(--radius-inset);
+.wb-body { flex-direction: row; flex-grow: 1; flex-shrink: 1; min-height: 0; padding: 16px 12px 12px 26px; }
+
+/* ── Weapon ─────────────────────────────────────────── */
+.wb-stage { flex-grow: 1; flex-shrink: 1; flex-basis: 0; padding-right: 24px; border-right-width: 1px; border-right-color: var(--atomic-line); }
+.wb-stage > Label { flex-shrink: 0; white-space: normal; }
+.wb-stage .wb-archetype { font-size: 40px; color: var(--atomic-gold); -unity-font-definition: url("../../Fonts/Atomic/BarlowCondensed-BoldItalic.ttf"); }
+.wb-stage .wb-archetype-flavor { color: var(--atomic-muted); font-size: 22px; }
+.wb-stage .wb-hint { color: var(--atomic-mint); margin-top: 4px; }
+.wb-model-host { flex-grow: 1; flex-shrink: 1; min-height: 120px; }
+.wb-model { position: absolute; left: 0; right: 0; top: 0; bottom: 0; }
+.wb-aura {
+    position: absolute; left: 6%; right: 6%; top: 0; bottom: 0;
+    background-image: url("../Atomic/Surfaces/Falloff.png"); -unity-background-image-tint-color: rgba(116,205,185,0.20);
 }
+.wb-stage .wb-rotate-hint { color: var(--atomic-muted); font-size: 18px; -unity-text-align: middle-center; margin-bottom: 8px; }
 
-/* ── Body ───────────────────────────────────────────── */
+/* The height is kept without stats, so the weapon does not move when they appear. */
+.wb-stats { flex-direction: row; flex-shrink: 0; min-height: 156px; padding-top: 12px; border-top-width: 1px; border-top-color: var(--atomic-line); }
+.wb-stat-group { flex-grow: 1; flex-basis: 0; margin-right: 26px; }
+.wb-stat-group .wb-stat-heading { font-size: 23px; color: var(--atomic-mint); margin-bottom: 5px; -unity-font-definition: url("../../Fonts/Atomic/BarlowCondensed-SemiBold.ttf"); }
+.wb-stat-row { flex-direction: row; justify-content: space-between; min-height: 27px; }
+.wb-stat-label { color: var(--atomic-muted); font-size: 19px; }
+.wb-stat-value { font-size: 19px; -unity-font-definition: url("../../Fonts/Oswald/static/Oswald-Medium.ttf"); }
 
-.wb-body {
-    /* Override the canonical modal-pad tokens (24/32) with tighter values so
-     * side-by-side з інвентарем economises horizontal space. */
-    padding: 20px 20px;
-    /* ScrollView fills the space between header and footer; content scrolls when
-     * the natural content height exceeds the viewport. */
-    flex-grow: 1;
-    flex-shrink: 1;
+/* ── Modules and mods ───────────────────────────────── */
+.wb-modules { width: 606px; flex-shrink: 0; min-height: 0; padding-left: 20px; }
+.wb-modules .wb-section {
+    height: 28px; margin: 2px 0 8px 2px; padding-left: 9px; font-size: 26px; -unity-text-align: middle-left;
+    border-left-width: 4px; border-left-color: var(--atomic-mint);
+    -unity-font-definition: url("../../Fonts/Atomic/BarlowCondensed-SemiBold.ttf");
 }
-
-.wb-top-row {
-    flex-direction: row;
-}
-
-.wb-section-heading {
-    font-size: var(--font-section-heading);
-    -unity-font-style: bold;
-    color: var(--color-section-heading);
-    margin-bottom: 12px;
-}
-
-/* ── Palette (left column) ──────────────────────────── */
-
-.wb-palette {
-    width: 580px;
-    margin-right: 12px;
-    padding: 16px;
-    background-color: var(--color-modal-pane-bg);
-    border-color: var(--color-border-inset);
-    border-width: var(--border-inset);
-    border-radius: var(--radius-inset);
-}
-
-.wb-palette-group-label {
-    font-size: var(--font-group-label);
-    color: var(--color-text-muted);
-    margin-top: 10px;
-    margin-bottom: 6px;
-}
-
-.wb-palette-grid {
-    flex-direction: row;
-    flex-wrap: wrap;
-}
-
+.wb-modules .wb-mods-hint { color: var(--atomic-muted); margin: 12px 0 0 2px; font-size: 22px; }
+.wb-grid { flex-direction: row; flex-wrap: wrap; flex-shrink: 0; padding-left: 2px; margin-bottom: 6px; }
 .wb-card {
-    width: var(--size-card-width);
-    height: var(--size-card-height);
-    margin: 0 8px 8px 0;
-    padding: var(--space-card-pad-y) var(--space-card-pad-x);
-    background-color: var(--color-card-bg);
-    border-color: var(--color-border);
-    border-width: var(--border-window);
-    border-radius: var(--radius-inset);
-    flex-direction: column;
-    justify-content: space-between;
+    width: 132px; height: 112px; margin: 0 8px 8px 0; padding: 4px 6px; flex-shrink: 0;
+    align-items: center; justify-content: space-between; overflow: visible;
+    background-color: transparent; background-image: url("../Atomic/Surfaces/Filled.png");
+    -unity-slice-top: 16; -unity-slice-right: 16; -unity-slice-bottom: 16; -unity-slice-left: 16;
+    border-width: 1px; border-color: transparent; border-radius: 11px;
+    transition-property: border-color; transition-duration: 0.1s;
 }
-
-.wb-card:hover {
-    background-color: var(--color-card-bg-hover);
-    border-color: var(--color-hint);
+.wb-card:hover { background-color: transparent; border-color: var(--atomic-mint); -unity-background-image-tint-color: #ccffdc; }
+.wb-card.wb-card-selected { background-image: url("../Atomic/Surfaces/Selected.png"); border-color: var(--atomic-gold); }
+.wb-card-unavailable .wb-card-icon, .wb-card-unavailable .wb-card-title { opacity: 0.4; }
+.wb-card-glow {
+    display: none; position: absolute; left: -11px; right: -11px; top: -11px; bottom: -11px;
+    background-image: url("../Atomic/Surfaces/GoldGlow.png");
+    -unity-slice-top: 26; -unity-slice-right: 26; -unity-slice-bottom: 26; -unity-slice-left: 26;
 }
+.wb-card-selected .wb-card-glow { display: flex; }
+.wb-card-icon { flex-grow: 1; flex-shrink: 1; width: 100%; -unity-background-scale-mode: scale-to-fit; }
+.wb-card .wb-card-title { width: 100%; flex-shrink: 0; color: var(--atomic-cream); font-size: 18px; white-space: normal; -unity-text-align: middle-center; }
 
-.wb-card-selected {
-    border-color: var(--color-accent);
-    background-color: var(--color-card-bg-selected);
-}
-
-/* Tier 6 G4: dimmed look for modules player doesn't currently own у backpack.
- * Visual cue — player знає що йому не хватає для Build. Click/drag still work
- * (CanBuild + DisabledReason gate the actual Build). */
-.wb-card-unavailable {
-    opacity: 0.45;
-    border-color: var(--color-border-inset);
-    background-color: var(--color-card-bg-disabled);
-}
-
-.wb-card-unavailable:hover {
-    background-color: var(--color-card-bg-disabled);
-    border-color: var(--color-border-inset);
-}
-
-.wb-card-title {
-    font-size: var(--font-card-title);
-    -unity-font-style: bold;
-    color: var(--color-text-title);
-    white-space: normal;
-}
-
-.wb-card-kind {
-    font-size: var(--font-card-kind);
-    color: var(--color-text-secondary);
-    -unity-text-align: middle-left;
-}
-
-/* ── Build panel (right column) ─────────────────────── */
-
-.wb-build-panel {
-    flex-grow: 1;
-    padding: 16px;
-    background-color: var(--color-modal-pane-bg);
-    border-color: var(--color-border-inset);
-    border-width: var(--border-inset);
-    border-radius: var(--radius-inset);
-}
-
-.wb-slots-host {
-    flex-direction: column;
-    margin-bottom: 16px;
-}
-
-.wb-slot {
-    height: var(--size-slot-height);
-    margin-bottom: 10px;
-    padding: var(--space-slot-pad-y) var(--space-slot-pad-x);
-    background-color: var(--color-header-bg);
-    border-color: var(--color-border);
-    border-width: var(--border-window);
-    border-radius: var(--radius-inset);
-    justify-content: center;
-}
-
-.wb-slot-empty {
-    font-size: var(--font-empty-placeholder);
-    color: var(--color-text-empty);
-    -unity-text-align: middle-center;
-    -unity-font-style: italic;
-}
-
-.wb-slot-filled {
-    flex-direction: row;
-    align-items: center;
-    justify-content: space-between;
-}
-
-.wb-slot-filled-state {
-    border-color: var(--color-state-fill-border);
-    background-color: var(--color-state-fill-bg);
-}
-
-.wb-slot-filled-title {
-    font-size: var(--font-card-title);
-    -unity-font-style: bold;
-    color: var(--color-text-title);
-}
-
-.wb-slot-filled-kind {
-    font-size: var(--font-card-kind);
-    color: var(--color-text-secondary);
-    flex-grow: 1;
-    margin-left: 10px;
-}
-
-.wb-slot-clear {
-    width: 30px;
-    height: 30px;
-    background-color: transparent;
-    border-width: 0;
-    color: var(--color-text-button-cancel);
-    font-size: 22px;
-    -unity-font-style: bold;
-    padding: 0;
-}
-
-.wb-slot-clear:hover {
-    background-color: rgb(70, 50, 50);
-    border-radius: 6px;
-}
-
-.wb-slot-drag-valid {
-    border-color: var(--color-drag-valid-border);
-    background-color: var(--color-drag-valid-bg);
-}
-
-.wb-slot-drag-invalid {
-    border-color: var(--color-drag-invalid-border);
-    background-color: var(--color-drag-invalid-bg);
-}
-
-/* ── Preview ────────────────────────────────────────── */
-
-.wb-preview {
-    padding: 16px;
-    background-color: var(--color-header-bg);
-    border-color: var(--color-border-inset);
-    border-width: var(--border-inset);
-    border-radius: var(--radius-inset);
-}
-
-.wb-archetype {
-    font-size: var(--font-preview-archetype);
-    -unity-font-style: bold;
-    color: var(--color-accent);
-    margin-bottom: 4px;
-}
-
-.wb-archetype-flavor {
-    font-size: var(--font-tooltip-flavor);
-    -unity-font-style: italic;
-    color: var(--color-text-flavor);
-    margin-bottom: 10px;
-    white-space: normal;
-}
-
-.wb-archetype-flavor.is-empty {
-    display: none;
-}
-
-.wb-hint {
-    font-size: var(--font-tooltip-flavor);
-    -unity-font-style: italic;
-    color: var(--color-hint);
-    margin-bottom: 12px;
-    white-space: normal;
-}
-
-.wb-stat-group-heading {
-    font-size: var(--font-tooltip-flavor);
-    -unity-font-style: bold;
-    color: var(--color-section-heading);
-    margin-top: 8px;
-    margin-bottom: 3px;
-}
-
-.wb-stat-group-heading.first {
-    margin-top: 0;
-}
-
-.wb-stats-grid {
-    flex-direction: column;
-}
-
-.wb-stat-row {
-    flex-direction: row;
-    justify-content: space-between;
-    padding: var(--space-row-pad-y) 0;
-    /* Belt-and-suspenders against text overlap if anything else in the layout
-     * misbehaves: rows refuse to shrink below their natural reading size. */
-    min-height: var(--size-stat-row-mh);
-    flex-shrink: 0;
-}
-
-.wb-stat-label {
-    color: var(--color-text-stat-label);
-    font-size: var(--font-stat-label);
-}
-
-.wb-stat-value {
-    color: var(--color-text-body-strong);
-    font-size: var(--font-stat-value);
-    -unity-font-style: bold;
-}
-
-.wb-error {
-    color: var(--color-error);
-    font-size: var(--font-tooltip-flavor);
-    margin-top: 10px;
-    white-space: normal;
-}
+.wb-modules .unity-scroller--vertical { width: 10px; background-color: transparent; border-width: 0; }
+.wb-modules .unity-scroller--vertical .unity-scroller__low-button, .wb-modules .unity-scroller--vertical .unity-scroller__high-button { display: none; }
+.wb-modules .unity-scroller--vertical .unity-base-slider__tracker { background-color: transparent; border-width: 0; }
+.wb-modules .unity-scroller--vertical #unity-dragger { width: 7px; background-color: #667d69; border-width: 0; border-radius: 4px; }
 
 /* ── Footer ─────────────────────────────────────────── */
-
-.wb-footer {
-    flex-direction: row;
-    justify-content: center;
-    /* flex-shrink: 0 + compact padding share з header — footer той самий
-     * розмір що header. Longhand because Unity USS shorthand+var не
-     * резолвиться reliably. */
-    flex-shrink: 0;
-    padding-top: var(--space-header-pad-y);
-    padding-right: var(--space-modal-pad-x);
-    padding-bottom: var(--space-header-pad-y);
-    padding-left: var(--space-modal-pad-x);
-    border-top-width: var(--border-window);
-    border-top-color: var(--color-border-inset);
-    background-color: var(--color-modal-header-bg);
-}
-
+.wb-footer { flex-direction: row; align-items: center; flex-shrink: 0; height: 84px; padding: 0 26px; }
+.wb-footer .wb-error { flex-grow: 1; flex-shrink: 1; flex-basis: 0; color: #ff9283; font-size: 23px; white-space: normal; }
 .wb-btn {
-    min-width: var(--size-button-min-width);
-    height: var(--size-button-height);
-    margin-left: 14px;
-    border-radius: var(--radius-inset);
-    border-width: var(--border-inset);
-    font-size: var(--font-button);
-    -unity-font-style: bold;
+    min-width: 170px; height: 54px; margin: 0 0 0 12px; border-width: 0; border-radius: 14px;
+    background-color: transparent; background-image: url("../Atomic/Surfaces/Rest.png");
+    -unity-slice-top: 17; -unity-slice-right: 17; -unity-slice-bottom: 17; -unity-slice-left: 17;
+    color: var(--atomic-cream); font-size: 26px; -unity-font-style: normal;
+    -unity-font-definition: url("../../Fonts/Atomic/BarlowCondensed-SemiBold.ttf");
 }
-
-.wb-btn-cancel {
-    background-color: var(--color-btn-cancel-bg);
-    border-color: var(--color-btn-cancel-border);
-    color: var(--color-text-button-cancel);
-}
-
-.wb-btn-cancel:hover {
-    background-color: var(--color-btn-cancel-bg-hover);
-}
-
-.wb-btn-build {
-    background-color: var(--color-btn-build-bg);
-    border-color: var(--color-btn-build-border);
-    color: var(--color-btn-build-text);
-}
-
-.wb-btn-build:hover {
-    background-color: var(--color-btn-build-bg-hover);
-}
-
-.wb-btn-build:disabled, .wb-btn-build.wb-btn-build--unavailable {
-    background-color: var(--color-btn-build-bg-disabled);
-    border-color: var(--color-btn-build-border-disabled);
-    color: var(--color-btn-build-text-disabled);
-}
-
-/* ── Drag ghost (lives directly on the document root during drag) ── */
-
-.wb-drag-ghost {
-    position: absolute;
-    opacity: 0.85;
-    /* card sizing inherited via wb-card class */
-}
+.wb-btn:hover { background-color: transparent; background-image: url("../Atomic/Surfaces/Over.png"); }
+.wb-btn:active { background-image: url("../Atomic/Surfaces/Down.png"); }
+.wb-btn.wb-btn-build { min-width: 244px; background-image: url("../Atomic/Surfaces/Lit.png"); }
+.wb-btn.wb-btn-build:hover { -unity-background-image-tint-color: #beffef; }
+.wb-btn.wb-btn-build--unavailable { background-image: url("../Atomic/Surfaces/Rest.png"); opacity: 0.55; }

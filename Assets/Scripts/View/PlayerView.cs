@@ -1,4 +1,5 @@
 using System;
+using ApplicationCore;
 using Constants;
 using Dev;
 using State;
@@ -107,6 +108,8 @@ namespace View
                             state.EquippedWeapon.PrefabId);
                         _onMuzzlePointChanged?.Invoke(_body.MuzzlePoint);
                     }
+                    if (_body.WeaponView != null)
+                        _body.WeaponView.SetAttachments(state.EquippedWeapon.Attachments, App.Instance?.CoreDefinitions);
 
                     // ── Weapon pivot rotation ─────────────────────────────────────────────
                     // This block is load-bearing and has TWO non-obvious constraints. Read before

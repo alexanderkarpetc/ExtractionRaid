@@ -14,11 +14,22 @@ into cached runtime stats. `WeaponSyncSystem` rebuilds equipped state when the s
   swaps both models for one delivery; it is visual only.
 - `Raid → Weapons → Build Weapon Models` puts the meshes from `Prefabs/Modules/Models` into the module
   prefabs. Their Blender generator is `Weapons/ModularWeapons` in ArtSource.
+- A visible mod has `_modelPrefab` on its definition. `WeaponView.SetAttachments` puts it on the
+  `<Slot>Mount` transform: `OpticMount` in the payload prefab, `MuzzleMount` in the delivery prefab. The
+  mount's scale fits the mod to that gun. A `MuzzleTip` in the mod moves the muzzle point forward. Grip,
+  Buttstock and Magazine mods have no models yet.
+- `Raid → Weapons → Build Weapon Attachments` builds the mod prefabs, mounts and links. Existing mounts are kept.
+- `WeaponPreviewElement` is the 3D weapon picture in the Weapon Builder and the attachment editor.
 - Weapon icons are `UI/WeaponIcons/Icon_Weapon_<PayloadId>_<DeliveryId>`, with a shadow of the same name in
   `UI/Atomic/Surfaces/Shadows`. A new core needs one per pair (`render_icons.py`, then `finish_icons.py`);
   a missing icon falls back to the registry's `Weapon` icon.
 - Attachment slots and compatibility are data-driven. Installation is authoritative in
   `AttachmentInstallSystem`; UI may preview but cannot decide compatibility or stat application.
+  The attachment editor also takes mods from the stash in the hideout, after the backpack. Removed mods
+  always return to the backpack.
+- The Weapon Builder offers every mod that fits the chosen cores; mods the player lacks can be tried on the
+  model but block Build. Parts come from the backpack first, then, in the hideout, from the stash. The weapon goes
+  to the backpack, or to the stash when the backpack is full.
 - Mutations preserve the item instance and bump versions used by equipped sync and UI refresh.
 - Add new definitions through the registry and explicit stateless behavior. Do not add string
   dispatch, view-owned weapon rules or a parallel stat-composition path.

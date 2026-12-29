@@ -15,7 +15,7 @@ namespace Game.Editor
     /// </summary>
     public static class WeaponModelSetup
     {
-        const string ModuleRoot    = "Assets/Resources/Prefabs/Modules";
+        internal const string ModuleRoot    = "Assets/Resources/Prefabs/Modules";
         const string ModelRoot     = ModuleRoot + "/Models";
         const string MaterialRoot  = ModuleRoot + "/Materials";
         const string MagazinePath  = "Assets/Resources/Prefabs/Magazines/Magazine.prefab";
@@ -31,9 +31,9 @@ namespace Game.Editor
         // The dropped magazine is drawn larger than life so it reads from the gameplay camera.
         const float MagazineScale = 1.6f;
 
-        enum Accent { None, Barrel, Glow }
+        internal enum Accent { None, Barrel, Glow }
 
-        sealed class Model
+        internal sealed class Model
         {
             public string  Name;
             public string  CopyFrom;
@@ -41,11 +41,12 @@ namespace Game.Editor
             public Vector3 Min, Max;
             public Mesh    Mesh;
             public string  Before;
+            public Color   Glow = new Color(0.25f, 0.95f, 0.80f);
 
             public string PrefabPath => Name == Magazine ? MagazinePath : $"{ModuleRoot}/{Name}.prefab";
         }
 
-        static Model Define(string name, Accent accent, Vector3 min, Vector3 max, string copyFrom = null)
+        internal static Model Define(string name, Accent accent, Vector3 min, Vector3 max, string copyFrom = null)
             => new Model { Name = name, Accent = accent, Min = min, Max = max, CopyFrom = copyFrom };
 
         // Bounds of the exported meshes in Unity space, used to catch a wrong scale or axis on import.
@@ -76,12 +77,12 @@ namespace Game.Editor
             AssetDatabase.SaveAssets();
             Debug.Log($"[WeaponModels] Built {models.Length} prefabs, {models.Sum(m => Triangles(m.Mesh))} triangles in total.");
 
-            WriteHistory(models);
+            WriteHistory(models, "modular-weapons", "Модульна зброя", "build_weapons.py");
         }
 
         // ── Import ───────────────────────────────────────────
 
-        static bool TryLoadMesh(Model model)
+        internal static bool TryLoadMesh(Model model)
         {
             string path = $"{ModelRoot}/SM_{model.Name}.fbx";
             var importer = AssetImporter.GetAtPath(path) as ModelImporter;
@@ -126,7 +127,7 @@ namespace Game.Editor
 
         // ── Materials ────────────────────────────────────────
 
-        static Material[] BuildMaterials(Model model)
+        internal static Material[] BuildMaterials(Model model)
         {
             var body = BuildMaterial(model, "", Color.black, 0f);
             if (model.Accent == Accent.None) return new[] { body };
@@ -134,7 +135,7 @@ namespace Game.Editor
             // WeaponView drives the emission colour of the barrel from its heat, so it starts black.
             var accent = model.Accent == Accent.Barrel
                 ? BuildMaterial(model, "_Barrel", Color.black, 1f)
-                : BuildMaterial(model, "_Glow", new Color(0.25f, 0.95f, 0.80f), 1.5f);
+                : BuildMaterial(model, "_Glow", model.Glow, 1.5f);
 
             // The accent is always the smaller submesh, whichever order the importer kept.
             bool accentFirst = model.Mesh.GetIndexCount(0) < model.Mesh.GetIndexCount(1);
@@ -259,7 +260,7 @@ namespace Game.Editor
             payload.ApplyModifiedProperties();
         }
 
-        static int Triangles(Mesh mesh)
+        internal static int Triangles(Mesh mesh)
         {
             if (mesh == null) return 0;
             long indices = 0;
@@ -280,15 +281,15 @@ namespace Game.Editor
         }
 
         // Written once: finished batches are never overwritten. See docs/ai/ArtPipeline.md.
-        static void WriteHistory(Model[] models)
+        internal static void WriteHistory(Model[] models, string slug, string title, string generator)
         {
-            if (Directory.GetDirectories(HistoryRoot, "*-modular-weapons").Length > 0) return;
+            if (Directory.GetDirectories(HistoryRoot, "*-" + slug).Length > 0) return;
 
-            string folder = $"{HistoryRoot}/{DateTime.Now:yyyy-MM-dd}-modular-weapons";
+            string folder = $"{HistoryRoot}/{DateTime.Now:yyyy-MM-dd}-{slug}";
             var pictures = new Dictionary<string, byte[]>();
             var batch = new Batch
             {
-                title = "Модульна зброя",
+                title = title,
                 notes = "Моделі зроблено в Blender. Перевірено розміри, осі та кількість підсіток. Хват і вигляд у Play Mode не перевірено.",
             };
 
@@ -302,7 +303,7 @@ namespace Game.Editor
                 var size = Vector3.Scale(model.Mesh.bounds.size, model.Name == Magazine ? Vector3.one * MagazineScale : Vector3.one);
                 batch.items.Add(new Item
                 {
-                    action    = model.CopyFrom != null ? "Додано" : "Оновлено",
+                    action    = model.CopyFrom != null || model.Before == "—" ? "Додано" : "Оновлено",
                     prefab    = model.PrefabPath,
                     source    = $"SM_{model.Name}.fbx",
                     size      = FormattableString.Invariant($"{size.x:F3} × {size.y:F3} × {size.z:F3} м"),
@@ -311,7 +312,7 @@ namespace Game.Editor
                     materials = model.Mesh.subMeshCount,
                     texture   = $"Base Color · {texture.width} × {texture.height}",
                     colliders = model.Name == Magazine ? "BoxCollider" : "Немає",
-                    note      = "Геометрію та текстуру створено скриптом build_weapons.py.",
+                    note      = $"Геометрію та текстуру створено скриптом {generator}.",
                 });
             }
 

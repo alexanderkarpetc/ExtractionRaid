@@ -9,8 +9,8 @@ namespace Systems
     /// <summary>
     /// Stateless rules for installing / removing weapon attachments on a built weapon's
     /// <see cref="WeaponConfiguration.Attachments"/>, with a loot-gated, recoverable supply:
-    /// installing consumes one unit of the mod from the backpack; removing or swapping returns
-    /// the displaced mod (blocked when the backpack is full). Shared by the attachment editor
+    /// installing consumes one unit of the mod from the backpack, or from the stash when the caller
+    /// passes it; removing or swapping returns the displaced mod to the backpack (blocked when full). Shared by the attachment editor
     /// (<c>AttachmentEditorPresenter</c>) and inventory drag-drop install so the behaviour is
     /// single-sourced.
     ///
@@ -94,13 +94,15 @@ namespace Systems
 
         /// <summary>
         /// Installs <paramref name="modId"/> (slot derived from its definition), consuming one
-        /// unit from the backpack and swapping + returning any displaced mod. Returns false
+        /// unit (backpack first, then <paramref name="stash"/>, which is null when out of reach) and
+        /// swapping + returning any displaced mod to the backpack. Returns false
         /// (with a reason in <paramref name="error"/>) when the weapon/mod is invalid, the
         /// player doesn't own the mod, the mod is already installed, or a swap can't be returned.
         /// </summary>
         public static bool Install(ItemState weapon, ICoreDefinitionRegistry registry,
                                    InventoryState inventory, Func<EId> allocateEId,
-                                   string modId, out string error, IRaidEvents events = null)
+                                   string modId, out string error, IRaidEvents events = null,
+                                   List<ItemState> stash = null)
         {
             error = null;
             if (weapon == null || !weapon.HasWeaponConfiguration) return false;
@@ -120,7 +122,13 @@ namespace Systems
             if (prev.HasValue && prev.Value.DefinitionId == modId) return false; // already installed
 
             // Loot-gated: must own the mod to install it.
-            if (!ConsumeFromBackpack(inventory, modId)) { error = "You don't own this mod."; return false; }
+            // A stashed mod is taken only at the end, so a failed install has nothing to undo there.
+            bool fromStash = !ConsumeFromBackpack(inventory, modId);
+            if (fromStash && (inventory == null || BuildingSystem.GetAvailable(inventory, stash, modId) <= 0))
+            {
+                error = "You don't own this mod.";
+                return false;
+            }
 
             // Swap: the displaced mod goes back to the backpack. If there's no room, roll the
             // consume back and abort so nothing is lost.
@@ -128,7 +136,7 @@ namespace Systems
             {
                 if (!ReturnToBackpack(inventory, prev.Value.DefinitionId, allocateEId))
                 {
-                    ReturnToBackpack(inventory, modId, allocateEId); // undo the consume
+                    if (!fromStash) ReturnToBackpack(inventory, modId, allocateEId); // undo the consume
                     error = "Backpack full — free a slot to swap this mod.";
                     return false;
                 }
@@ -139,11 +147,12 @@ namespace Systems
             {
                 // Undo the swap, so neither mods nor rounds are lost.
                 if (prev.HasValue) ConsumeFromBackpack(inventory, prev.Value.DefinitionId);
-                ReturnToBackpack(inventory, modId, allocateEId);
+                if (!fromStash) ReturnToBackpack(inventory, modId, allocateEId);
                 error = NoRoomForRounds;
                 return false;
             }
 
+            if (fromStash) BuildingSystem.ConsumeOneBackpackFirst(inventory, stash, modId);
             weapon.WeaponConfiguration.Attachments = next;
             weapon.WeaponConfigVersion++;
             events?.AttachmentInstalled();

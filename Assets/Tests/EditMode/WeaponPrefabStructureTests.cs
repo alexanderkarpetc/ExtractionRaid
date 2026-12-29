@@ -213,6 +213,39 @@ namespace Tests.EditMode
             Assert.IsNotNull(muzzle, $"{assetName}.BarrelPrefab must contain MuzzlePoint child");
         }
 
+        // ── Visible mods ──────────────────────────────────────────
+
+        [Test]
+        public void EveryPayloadAndDeliveryPair_HasOpticAndMuzzleMounts()
+        {
+            var db = AssetDatabase.LoadAssetAtPath<CoreDefinitionDatabase>(
+                "Assets/Resources/WeaponBuilder/CoreDefinitionDatabase.asset");
+            foreach (var payload in db.Payloads)
+                foreach (var delivery in db.Deliveries)
+                {
+                    payload.ResolveModels(delivery, out var basePrefab, out var barrelPrefab);
+                    Assert.IsNotNull(FindDeepChild(basePrefab.transform, "OpticMount"), basePrefab.name);
+                    Assert.IsNotNull(FindDeepChild(barrelPrefab.transform, "MuzzleMount"), barrelPrefab.name);
+                }
+        }
+
+        [TestCase("MuzzleBrake")]
+        [TestCase("PowerComp")]
+        [TestCase("ScatterChoke")]
+        [TestCase("AutoHeatSink")]
+        [TestCase("RedDot")]
+        [TestCase("SniperScope")]
+        [TestCase("LaserFocusing")]
+        public void OpticAndMuzzleMods_HaveModel(string id)
+        {
+            var def = AssetDatabase.LoadAssetAtPath<AttachmentDefinition>(
+                $"Assets/Resources/WeaponBuilder/Attachments/{id}.asset");
+            Assert.IsNotNull(def.ModelPrefab, $"{id} has no model (run 'Raid → Weapons → Build Weapon Attachments').");
+            Assert.IsNotNull(def.ModelPrefab.GetComponent<MeshFilter>().sharedMesh, id);
+            if (def.Slot == AttachmentSlot.Muzzle)
+                Assert.IsNotNull(def.ModelPrefab.transform.Find("MuzzleTip"), $"{id} needs MuzzleTip");
+        }
+
         // ── Helpers ───────────────────────────────────────────────
 
         static GameObject LoadPrefab(string path)

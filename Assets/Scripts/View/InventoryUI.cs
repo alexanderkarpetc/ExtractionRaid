@@ -129,11 +129,11 @@ namespace View
                 lootActive = false;
             }
 
-            // Derive authoritative open state.
-            bool isOpen = !craftActive && (_openedByTab || lootActive || builderOpen);
+            // Derive authoritative open state. The builder is a window of its own and replaces the inventory.
+            bool isOpen = !craftActive && !builderOpen && (_openedByTab || lootActive);
             _wasOpen = isOpen;
 
-            player.IsInventoryOpen = isOpen;
+            player.IsInventoryOpen = isOpen || (builderOpen && !craftActive); // also gates input for the builder
 
             if (window == null) return;
             if (isOpen && !windowOpen)       window.Open();

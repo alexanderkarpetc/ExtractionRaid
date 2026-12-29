@@ -20,15 +20,19 @@ namespace View.UI.WeaponBuilder
         readonly ICoreDefinitionRegistry _registry;
         readonly InventoryState _inventory;
         readonly Func<EId> _allocateEId;
+        readonly Func<List<ItemState>> _reachableStash;
 
+        /// <param name="reachableStash">The stash while the player can use it (in the hideout), otherwise null.</param>
         public WeaponBuilderPresenter(
             ICoreDefinitionRegistry registry,
             InventoryState inventory,
-            Func<EId> allocateEId)
+            Func<EId> allocateEId,
+            Func<List<ItemState>> reachableStash = null)
         {
             _registry    = registry    ?? throw new ArgumentNullException(nameof(registry));
             _inventory   = inventory   ?? throw new ArgumentNullException(nameof(inventory));
             _allocateEId = allocateEId ?? throw new ArgumentNullException(nameof(allocateEId));
+            _reachableStash = reachableStash;
             State        = WeaponBuilderState.Empty;
         }
 
@@ -65,8 +69,68 @@ namespace View.UI.WeaponBuilder
             Apply(WeaponBuilderState.Empty);
         }
 
+        /// <summary>
+        /// Chooses the mod for its slot, replacing the one chosen there; choosing the same mod again
+        /// clears the slot. Ignored when the mod does not fit the selected cores.
+        /// </summary>
+        public void ToggleMod(string modId)
+        {
+            var def = AttachmentInstallSystem.Resolve(_registry, modId);
+            if (def == null || !Fits(State, def)) return;
+
+            var next = State;
+            next.SelectedMods = AttachmentInstallSystem.WithSlot(State.SelectedMods, def.Slot,
+                IsModSelected(modId) ? (AttachmentInstance?)null : new AttachmentInstance(def.Slot, modId));
+            Apply(next);
+        }
+
+        public bool IsModSelected(string modId)
+        {
+            if (State.SelectedMods == null) return false;
+            foreach (var mod in State.SelectedMods)
+                if (mod.DefinitionId == modId) return true;
+            return false;
+        }
+
+        /// <summary>Every mod that fits the selected cores, owned or not. Empty until both cores are chosen.</summary>
+        public IReadOnlyList<AttachmentDefinition> FittingMods
+        {
+            get
+            {
+                var list = new List<AttachmentDefinition>();
+                foreach (var def in _registry.AllAttachments)
+                    if (def != null && Fits(State, def)) list.Add(def);
+                return list;
+            }
+        }
+
+        // The selection as an unbuilt weapon, so the rules are the ones used for real weapons.
+        bool Fits(WeaponBuilderState selection, AttachmentDefinition def) =>
+            selection.HasPayload && selection.HasDelivery &&
+            AttachmentInstallSystem.CanInstall(
+                ItemState.CreateWeapon(default, "Weapon", ConfigurationOf(selection)), def, _registry);
+
+        static WeaponConfiguration ConfigurationOf(WeaponBuilderState selection) =>
+            new WeaponConfiguration(selection.SelectedPayload, selection.SelectedDelivery, exotic: null, ammoInMagazine: 0)
+            {
+                Attachments = selection.SelectedMods,
+            };
+
+        // Changing a core drops the mods that no longer fit. A cleared core keeps them until the next one is chosen.
+        void DropUnfitMods(ref WeaponBuilderState selection)
+        {
+            if (selection.SelectedMods == null || !selection.HasPayload || !selection.HasDelivery) return;
+            foreach (var mod in selection.SelectedMods)
+            {
+                var def = AttachmentInstallSystem.Resolve(_registry, mod.DefinitionId);
+                if (def == null || !Fits(selection, def))
+                    selection.SelectedMods = AttachmentInstallSystem.WithSlot(selection.SelectedMods, mod.Slot, null);
+            }
+        }
+
         void Apply(WeaponBuilderState next)
         {
+            DropUnfitMods(ref next);
             State = next;
             StateChanged?.Invoke();
         }
@@ -81,11 +145,10 @@ namespace View.UI.WeaponBuilder
         {
             get
             {
-                if (!TryResolveSelection(out var payloadDef, out var deliveryDef))
-                    return null;
-                return WeaponStatComposer.Compose(
-                    payloadDef,  State.SelectedPayload.Rarity,
-                    deliveryDef, State.SelectedDelivery.Rarity);
+                if (!TryResolveSelection(out _, out _)) return null;
+                return WeaponAssemblySystem.TryAssemble(ConfigurationOf(State), _registry, out var result, out _)
+                    ? result.Stats
+                    : (WeaponStats?)null;
             }
         }
 
@@ -105,16 +168,15 @@ namespace View.UI.WeaponBuilder
 
         /// <summary>
         /// True when both cores are selected, resolvable via registry, AND both
-        /// the corresponding payload + delivery module items are present in the
-        /// player's backpack (Tier 6 G6: Build consumes modules).
-        /// Free-slot check is intentionally absent — module consumption frees ≥ 2
-        /// slots before the new weapon item is placed, so backpack overflow is
-        /// impossible when modules exist.
+        /// the modules and mods are in the backpack or the reachable stash.
+        /// Free-slot check is intentionally absent: consuming the modules frees a slot
+        /// for the weapon in the backpack or in the stash.
         /// </summary>
         public bool CanBuild =>
             TryResolveSelection(out _, out _) &&
-            HasModuleInBackpack(State.SelectedPayload.DefinitionId) &&
-            HasModuleInBackpack(State.SelectedDelivery.DefinitionId);
+            IsModuleAvailable(State.SelectedPayload.DefinitionId) &&
+            IsModuleAvailable(State.SelectedDelivery.DefinitionId) &&
+            MissingMod() == null;
 
         /// <summary>
         /// True when the currently selected payload triggers a charge-up phase before
@@ -170,20 +232,20 @@ namespace View.UI.WeaponBuilder
                 if (!State.HasPayload)  return "Select a payload";
                 if (!State.HasDelivery) return "Select a delivery";
                 if (!TryResolveSelection(out _, out _)) return "Selected modules unavailable";
-                if (!HasModuleInBackpack(State.SelectedPayload.DefinitionId))
-                    return "No payload module у backpack";
-                if (!HasModuleInBackpack(State.SelectedDelivery.DefinitionId))
-                    return "No delivery module у backpack";
-                return string.Empty;
+                if (!IsModuleAvailable(State.SelectedPayload.DefinitionId))
+                    return $"No payload module in the {SearchedPlaces}";
+                if (!IsModuleAvailable(State.SelectedDelivery.DefinitionId))
+                    return $"No delivery module in the {SearchedPlaces}";
+                return MissingModReason(MissingMod());
             }
         }
 
         // ── Commit ────────────────────────────────────────────
 
         /// <summary>
-        /// Materialises the current selection into an <see cref="ItemState"/> and drops
-        /// it into the first free backpack slot. Consumes 1× payload + 1× delivery
-        /// module items from the backpack (Tier 6 G6). Magazine starts full.
+        /// Materialises the current selection into an <see cref="ItemState"/> in the first free
+        /// backpack slot, or in the stash when the backpack is full. Consumes the modules and mods,
+        /// backpack first. Magazine starts full.
         /// Returns false on any failure (no selection, invalid config, missing module).
         /// </summary>
         public bool TryBuild(out string failReason, IRaidEvents events = null)
@@ -204,38 +266,42 @@ namespace View.UI.WeaponBuilder
                 return false;
             }
 
-            int payloadSlot  = FindModuleSlot(State.SelectedPayload.DefinitionId);
-            int deliverySlot = FindModuleSlot(State.SelectedDelivery.DefinitionId);
-            if (payloadSlot < 0)
+            if (!CanBuild)
             {
-                failReason = "Payload module not in backpack.";
+                failReason = DisabledReason;
                 return false;
             }
-            if (deliverySlot < 0)
-            {
-                failReason = "Delivery module not in backpack.";
+            if (!WeaponAssemblySystem.TryAssemble(ConfigurationOf(State), _registry, out var assembled, out failReason))
                 return false;
-            }
 
-            var stats = WeaponStatComposer.Compose(
-                payloadDef,  State.SelectedPayload.Rarity,
-                deliveryDef, State.SelectedDelivery.Rarity);
+            var stats = assembled.Stats; // with the mods
+            var config = ConfigurationOf(State);
+            config.AmmoInMagazine = stats.MagazineSize;
 
-            var config = new WeaponConfiguration(
-                State.SelectedPayload,
-                State.SelectedDelivery,
-                exotic: null,
-                ammoInMagazine: stats.MagazineSize);
+            // Consumed first, so the weapon has somewhere to land even when everything was full.
+            var stash = _reachableStash?.Invoke();
+            BuildingSystem.ConsumeOneBackpackFirst(_inventory, stash, State.SelectedPayload.DefinitionId);
+            BuildingSystem.ConsumeOneBackpackFirst(_inventory, stash, State.SelectedDelivery.DefinitionId);
+            if (config.Attachments != null)
+                foreach (var mod in config.Attachments)
+                    BuildingSystem.ConsumeOneBackpackFirst(_inventory, stash, mod.DefinitionId);
 
-            // Consume modules first — this guarantees ≥ 2 backpack slots free,
-            // so the new weapon (and ammo grant) always have somewhere to land.
-            _inventory.Backpack[payloadSlot]  = null;
-            _inventory.Backpack[deliverySlot] = null;
-
-            int freeSlot = _inventory.FindFreeBackpackSlot();
             // DefinitionId "Weapon" as a generic marker — identity lives in
             // WeaponConfiguration. DisplayName derived via WeaponArchetypeLabel.
-            _inventory.Backpack[freeSlot] = ItemState.CreateWeapon(_allocateEId(), "Weapon", config);
+            var weapon = ItemState.CreateWeapon(_allocateEId(), "Weapon", config);
+            int freeSlot = _inventory.FindFreeBackpackSlot();
+            BuiltIntoStash = freeSlot < 0;
+            if (!BuiltIntoStash)
+            {
+                _inventory.Backpack[freeSlot] = weapon;
+            }
+            else
+            {
+                // A full backpack means the modules came from the stash and left gaps there.
+                int gap = stash.IndexOf(null);
+                if (gap >= 0) stash[gap] = weapon;
+                else          stash.Add(weapon);
+            }
 
             // Grant a reserve of matching ammo so the build is usable immediately —
             // without this the player builds a Laser, fires the full magazine, then
@@ -257,33 +323,29 @@ namespace View.UI.WeaponBuilder
             return true;
         }
 
-        /// <summary>
-        /// Finds the first backpack slot containing an item with the given
-        /// <paramref name="definitionId"/>. Returns -1 when none. Module items
-        /// are non-stackable so any matching slot represents 1 unit.
-        /// </summary>
-        int FindModuleSlot(string definitionId)
+        // The first chosen mod the player does not own, or null.
+        string MissingMod()
         {
-            if (string.IsNullOrEmpty(definitionId)) return -1;
-            for (int i = 0; i < InventoryState.BackpackSize; i++)
-            {
-                var item = _inventory.Backpack[i];
-                if (item != null && item.DefinitionId == definitionId)
-                    return i;
-            }
-            return -1;
+            if (State.SelectedMods != null)
+                foreach (var mod in State.SelectedMods)
+                    if (!IsModuleAvailable(mod.DefinitionId)) return mod.DefinitionId;
+            return null;
         }
 
-        bool HasModuleInBackpack(string definitionId) =>
-            FindModuleSlot(definitionId) >= 0;
+        string MissingModReason(string modId) =>
+            modId == null ? string.Empty : $"{AttachmentInstallSystem.Resolve(_registry, modId).DisplayName} is not in the {SearchedPlaces}";
+
+        string SearchedPlaces => _reachableStash?.Invoke() != null ? "backpack or stash" : "backpack";
+
+        /// <summary>Whether the last successful build went to the stash because the backpack was full.</summary>
+        public bool BuiltIntoStash { get; private set; }
 
         /// <summary>
-        /// True when the player has the corresponding module item у backpack — used
-        /// by Builder UI (Tier 6 G4) to grey-out palette cards that the player can't
-        /// currently use. Reads inventory state directly so callers can poll per-frame.
+        /// True when the module or mod is in the backpack or the reachable stash. The window dims other cards.
         /// </summary>
         public bool IsModuleAvailable(string moduleDefinitionId) =>
-            HasModuleInBackpack(moduleDefinitionId);
+            !string.IsNullOrEmpty(moduleDefinitionId) &&
+            BuildingSystem.GetAvailable(_inventory, _reachableStash?.Invoke(), moduleDefinitionId) > 0;
 
         /// <summary>
         /// Stack-then-overflow ammo grant. Mirrors <c>InventorySystem.TryPickUp</c>'s

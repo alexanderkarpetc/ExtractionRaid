@@ -1,4 +1,7 @@
+using System.Collections.Generic;
+using Adapters;
 using Dev;
+using State;
 using UnityEngine;
 
 namespace View
@@ -52,6 +55,11 @@ namespace View
         // Attached delivery state — resolved at AttachDelivery() and cached.
         GameObject _attachedDelivery;
         Transform  _resolvedMuzzlePoint;
+        float      _bareMuzzleZ;
+
+        // Mods are placed on "<Slot>Mount" transforms: the optic on the base, the muzzle device on the barrel.
+        readonly List<GameObject> _modModels = new();
+        AttachmentInstance[] _shownMods;
 
         // B1 — barrel heat glow. Renderers cached at AttachDelivery time; MPB applied per-frame
         // by SetHeat. URP Lit needs _EMISSION keyword enabled — we force it per-instance via
@@ -124,6 +132,7 @@ namespace View
                 worldPos.y = cfg.ProjectileSpawnHeight;
                 _resolvedMuzzlePoint.position = worldPos;
             }
+            _bareMuzzleZ = _resolvedMuzzlePoint.localPosition.z;
 
             // B1 — cache barrel renderers + enable emission keyword per-instance. Auto-instances
             // material via .materials accessor — keyword change isolated to this weapon view.
@@ -136,6 +145,52 @@ namespace View
             }
             _heatMpb = new MaterialPropertyBlock();
             _appliedHeat = -1f;
+        }
+
+        /// <summary>
+        /// Shows the installed mods. Call after <see cref="AttachDelivery"/>, as often as needed: nothing
+        /// happens until the array changes (AttachmentInstallSystem replaces it on every install and removal).
+        /// </summary>
+        public void SetAttachments(AttachmentInstance[] mods, ICoreDefinitionRegistry registry)
+        {
+            if (ReferenceEquals(mods, _shownMods) || (mods != null && registry == null)) return;
+            _shownMods = mods;
+
+            foreach (var model in _modModels)
+            {
+                model.SetActive(false); // Destroy waits for the end of the frame
+                Destroy(model);
+            }
+            _modModels.Clear();
+            SetMuzzleZ(_bareMuzzleZ);
+
+            if (mods == null) return;
+            foreach (var mod in mods)
+            {
+                if (!registry.TryGetAttachment(mod.DefinitionId, out var def) || def == null || def.ModelPrefab == null)
+                    continue;
+                var mount = FindDeepChild(transform, mod.Slot + "Mount");
+                if (mount == null) continue;
+
+                var model = Instantiate(def.ModelPrefab, mount);
+                model.transform.localPosition = Vector3.zero;
+                model.transform.localRotation = Quaternion.identity;
+                LayerUtils.SetLayerRecursively(model, gameObject.layer);
+                _modModels.Add(model);
+
+                // A muzzle device makes the barrel longer, so shots and flashes start at its end.
+                var tip = model.transform.Find("MuzzleTip");
+                if (tip != null && _resolvedMuzzlePoint != null)
+                    SetMuzzleZ(_resolvedMuzzlePoint.parent.InverseTransformPoint(tip.position).z);
+            }
+        }
+
+        void SetMuzzleZ(float z)
+        {
+            if (_resolvedMuzzlePoint == null) return;
+            var position = _resolvedMuzzlePoint.localPosition;
+            position.z = z;
+            _resolvedMuzzlePoint.localPosition = position;
         }
 
         /// <summary>

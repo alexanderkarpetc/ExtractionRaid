@@ -1,0 +1,90 @@
+{
+    "title": "Моди зброї: приціли та дулові насадки",
+    "notes": "Моделі зроблено в Blender. Перевірено розміри, осі та кількість підсіток. Хват і вигляд у Play Mode не перевірено.",
+    "items": [
+        {
+            "action": "Додано",
+            "prefab": "Assets/Resources/Prefabs/Modules/Attachment_MuzzleBrake.prefab",
+            "source": "SM_Attachment_MuzzleBrake.fbx",
+            "size": "0.053 × 0.046 × 0.099 м",
+            "before": "—",
+            "after": 336,
+            "materials": 1,
+            "texture": "Base Color · 512 × 512",
+            "colliders": "Немає",
+            "note": "Геометрію та текстуру створено скриптом build_attachments.py."
+        },
+        {
+            "action": "Додано",
+            "prefab": "Assets/Resources/Prefabs/Modules/Attachment_PowerComp.prefab",
+            "source": "SM_Attachment_PowerComp.fbx",
+            "size": "0.048 × 0.048 × 0.094 м",
+            "before": "—",
+            "after": 396,
+            "materials": 2,
+            "texture": "Base Color · 512 × 512",
+            "colliders": "Немає",
+            "note": "Геометрію та текстуру створено скриптом build_attachments.py."
+        },
+        {
+            "action": "Додано",
+            "prefab": "Assets/Resources/Prefabs/Modules/Attachment_ScatterChoke.prefab",
+            "source": "SM_Attachment_ScatterChoke.fbx",
+            "size": "0.066 × 0.060 × 0.092 м",
+            "before": "—",
+            "after": 376,
+            "materials": 1,
+            "texture": "Base Color · 512 × 512",
+            "colliders": "Немає",
+            "note": "Геометрію та текстуру створено скриптом build_attachments.py."
+        },
+        {
+            "action": "Додано",
+            "prefab": "Assets/Resources/Prefabs/Modules/Attachment_AutoHeatSink.prefab",
+            "source": "SM_Attachment_AutoHeatSink.fbx",
+            "size": "0.061 × 0.057 × 0.108 м",
+            "before": "—",
+            "after": 340,
+            "materials": 1,
+            "texture": "Base Color · 512 × 512",
+            "colliders": "Немає",
+            "note": "Геометрію та текстуру створено скриптом build_attachments.py."
+        },
+        {
+            "action": "Додано",
+            "prefab": "Assets/Resources/Prefabs/Modules/Attachment_RedDot.prefab",
+            "source": "SM_Attachment_RedDot.fbx",
+            "size": "0.047 × 0.058 × 0.068 м",
+            "before": "—",
+            "after": 264,
+            "materials": 2,
+            "texture": "Base Color · 512 × 512",
+            "colliders": "Немає",
+            "note": "Геометрію та текстуру створено скриптом build_attachments.py."
+        },
+        {
+            "action": "Додано",
+            "prefab": "Assets/Resources/Prefabs/Modules/Attachment_SniperScope.prefab",
+            "source": "SM_Attachment_SniperScope.fbx",
+            "size": "0.047 × 0.061 × 0.217 м",
+            "before": "—",
+            "after": 356,
+            "materials": 1,
+            "texture": "Base Color · 512 × 512",
+            "colliders": "Немає",
+            "note": "Геометрію та текстуру створено скриптом build_attachments.py."
+        },
+        {
+            "action": "Додано",
+            "prefab": "Assets/Resources/Prefabs/Modules/Attachment_LaserFocusing.prefab",
+            "source": "SM_Attachment_LaserFocusing.fbx",
+            "size": "0.050 × 0.059 × 0.100 м",
+            "before": "—",
+            "after": 384,
+            "materials": 2,
+            "texture": "Base Color · 512 × 512",
+            "colliders": "Немає",
+            "note": "Геометрію та текстуру створено скриптом build_attachments.py."
+        }
+    ]
+}

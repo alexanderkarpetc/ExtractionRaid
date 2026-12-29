@@ -16,6 +16,8 @@ namespace State
         public DeliveryCoreInstance SelectedDelivery;
         public bool                 HasSelectedExotic;
         public ExoticModInstance    SelectedExotic;
+        /// <summary>Mods to install on the built weapon, one per slot. Null when none are chosen.</summary>
+        public AttachmentInstance[] SelectedMods;
 
         public bool HasPayload  => !string.IsNullOrEmpty(SelectedPayload.DefinitionId);
         public bool HasDelivery => !string.IsNullOrEmpty(SelectedDelivery.DefinitionId);

@@ -31,6 +31,7 @@ namespace View.UI.Attachments
         VisualElement _modsHost;
         Label _modStatus;
         VisualElement _statsHost;
+        WeaponPreviewElement _model;
 
         AttachmentEditorPresenter _presenter;
         AttachmentSlot _focusedSlot = AttachmentSlot.Optic;
@@ -61,13 +62,14 @@ namespace View.UI.Attachments
                 System.Func<EId> alloc = null;
                 if (app != null) alloc = app.AllocateEId;
                 _presenter = new AttachmentEditorPresenter(
-                    app?.CoreDefinitions, app?.Player?.Inventory, alloc);
+                    app?.CoreDefinitions, app?.Player?.Inventory, alloc,
+                    () => App.Instance != null && App.Instance.IsInHideout ? App.Instance.Player.Stash : null);
                 _presenter.StateChanged += OnStateChanged;
             }
             _focusedSlot = AttachmentSlots.PayloadOrder[0]; // Optic — always unlocked
+            _visible = true;
             _presenter.Load(weapon);          // fires StateChanged → RebuildAll
             _root.style.display = DisplayStyle.Flex;
-            _visible = true;
         }
 
         public void Close()
@@ -75,6 +77,7 @@ namespace View.UI.Attachments
             if (_root == null || !_visible) return;
             _root.style.display = DisplayStyle.None;
             _visible = false;
+            _model.Release();
         }
 
         public bool IsOpen => _visible;
@@ -123,6 +126,10 @@ namespace View.UI.Attachments
             header.Add(_title);
             header.Add(_cores);
             window.Add(header);
+
+            _model = new WeaponPreviewElement();
+            _model.AddToClassList("ae-model");
+            window.Add(_model);
 
             // Body: two panes
             var body = new ScrollView(ScrollViewMode.Vertical);
@@ -314,7 +321,7 @@ namespace View.UI.Attachments
             // shows no count — its row is tagged installed instead.
             if (!isInstalled)
             {
-                int owned = _presenter.CountInBackpack(def.Id);
+                int owned = _presenter.CountOwned(def.Id);
                 if (owned > 0)
                 {
                     var count = new Label($"x{owned}");
@@ -352,11 +359,27 @@ namespace View.UI.Attachments
             return row;
         }
 
+        // The hovered mod is shown on the weapon before it is installed.
+        void RefreshModel(string previewModId)
+        {
+            var registry = App.Instance?.CoreDefinitions;
+            // A row can still report the pointer leaving after the window has closed.
+            if (!_visible || registry == null || _presenter == null || !_presenter.HasWeapon) return;
+
+            var cfg = previewModId != null
+                ? _presenter.PreviewConfiguration(_focusedSlot, previewModId)
+                : _presenter.Weapon.WeaponConfiguration;
+            registry.TryGetPayload(cfg.Payload.DefinitionId, out var payload);
+            registry.TryGetDelivery(cfg.Delivery.DefinitionId, out var delivery);
+            _model.Show(payload, delivery, cfg.Attachments, registry);
+        }
+
         // ── Stats readout + live delta ────────────────────────
 
         void RefreshStats(string previewModId)
         {
             _statsHost.Clear();
+            RefreshModel(previewModId);
             if (_presenter == null || _presenter.CurrentStats == null) return;
 
             var div = new VisualElement();

@@ -191,12 +191,14 @@ namespace ApplicationCore
             var weaponBuilderHost = new GameObject("WeaponBuilderWindow");
             weaponBuilderHost.transform.SetParent(transform, false);
             var weaponBuilderWindow = weaponBuilderHost.AddComponent<WeaponBuilderWindow>();
+            weaponBuilderWindow.SetIconRegistry(_itemIconRegistry);
             if (App.Instance.CoreDefinitions != null)
             {
                 var presenter = new WeaponBuilderPresenter(
                     App.Instance.CoreDefinitions,
                     App.Instance.Player.Inventory,
-                    App.Instance.AllocateEId);
+                    App.Instance.AllocateEId,
+                    () => App.Instance != null && App.Instance.IsInHideout ? App.Instance.Player.Stash : null);
                 weaponBuilderWindow.Initialize(presenter);
             }
             else

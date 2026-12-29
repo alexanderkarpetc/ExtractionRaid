@@ -43,4 +43,4 @@ long sight lines, Hellcat needs cover to break them.
   three picks from the `BossGoods` bucket and one from `BossTrophies` (`LootConstants`, weights in
   `ItemBalance`). Created the same way, also on Play.
 - Elite armor marks bosses, see [combat.md](combat.md#armor-model).
-- Mods change stats and drop with the gun, but have no models on the weapon.
+- Mods change stats and drop with the gun. Only optics and muzzle devices have models.
