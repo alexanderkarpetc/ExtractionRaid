@@ -86,6 +86,7 @@ namespace View
         public TrimStyle trimStyle = new();
         [HideInInspector] public MeshFilter trimPart, glassPart;
         public bool createFloor = true, createRoof = true;
+        public bool bakeLighting = true;
         [HideInInspector] public MeshFilter floorPart, roofPart;
         public bool freeform;
         [HideInInspector] public MeshCollider wallMesh;

@@ -15,7 +15,7 @@ half ScreenDither4x4(float2 positionSS)
 
 half MaterialDither()
 {
-    return saturate(max(Dither, _Dither)) * saturate(_DitherEnabled);
+    return max(_RoofFade, saturate(max(Dither, _Dither)) * saturate(_DitherEnabled));
 }
 
 half PlayerZoneDither(float4 positionCS)

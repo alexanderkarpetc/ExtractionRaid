@@ -17,6 +17,7 @@ Shader "ExtractShaders/EnvironmentPropDither"
 
         [Toggle] _DitherEnabled("Dither Enabled", Float) = 1
         Dither("Dither", Range(0, 1)) = 0
+        [HideInInspector] _RoofFade("Roof fade", Float) = 0
         _Dither("Dither Fallback", Range(0, 1)) = 0
         [HideInInspector] _ZoneDitherEnabled("Zone Dither Enabled", Float) = 1
         _DitherPatternScale("Dither Pattern Scale", Range(0, 0.03)) = 0.003
@@ -73,6 +74,7 @@ Shader "ExtractShaders/EnvironmentPropDither"
             half _Emission;
             half _DitherEnabled;
             half Dither;
+            half _RoofFade;
             half _Dither;
             half _ZoneDitherEnabled;
             float _DitherPatternScale;

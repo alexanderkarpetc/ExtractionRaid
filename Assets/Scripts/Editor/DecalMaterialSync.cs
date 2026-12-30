@@ -14,6 +14,9 @@ namespace LevelDesign
         {
             ObjectChangeEvents.changesPublished += Changed;
             EditorSceneManager.sceneOpened += (_,_) => Queue();
+            Lightmapping.bakeCompleted += QueueLightingUV;
+            Lightmapping.lightingDataUpdated += Queue;
+            Lightmapping.lightingDataCleared += Queue;
             EditorSceneManager.sceneSaving += (scene,_) => Sync(scene);
             Undo.undoRedoPerformed += Queue;
             EditorApplication.playModeStateChanged += state =>
@@ -21,6 +24,40 @@ namespace LevelDesign
                 if (state == PlayModeStateChange.ExitingEditMode) Sync(default);
                 if (state == PlayModeStateChange.EnteredEditMode) Queue();
             };
+            Queue();
+        }
+
+        static void QueueLightingUV()
+        {
+            EditorApplication.update -= UpdateLightingUV;
+            EditorApplication.update += UpdateLightingUV;
+        }
+
+        [MenuItem("Tools/Level Design/Обновить UV освещения декалей")]
+        static void UpdateLightingUV()
+        {
+            EditorApplication.update -= UpdateLightingUV;
+            if (EditorApplication.isPlayingOrWillChangePlaymode || BuildPipeline.isBuildingPlayer ||
+                PrefabStageUtility.GetCurrentPrefabStage() != null) return;
+            var geometry = new System.Collections.Generic.Dictionary<Mesh,DecalGeometry>();
+            foreach (var group in Object.FindObjectsByType<SurfaceDecalBatch>(
+                         FindObjectsInactive.Include,FindObjectsSortMode.None))
+            {
+                var scene = group.gameObject.scene;
+                if (!scene.isLoaded || EditorSceneManager.IsPreviewScene(scene) || !group.receiver ||
+                    !group.receiver.TryGetComponent<MeshFilter>(out var filter) || !filter.sharedMesh ||
+                    !group.TryGetComponent<MeshFilter>(out var decal) || !decal.sharedMesh ||
+                    group.stamps.Count == 0 || group.slot < 0 || group.slot >= filter.sharedMesh.subMeshCount) continue;
+                var mesh = filter.sharedMesh;
+                if (mesh.HasVertexAttribute(UnityEngine.Rendering.VertexAttribute.TexCoord1) &&
+                    !decal.sharedMesh.HasVertexAttribute(UnityEngine.Rendering.VertexAttribute.TexCoord2))
+                {
+                    if (!geometry.TryGetValue(mesh,out var geo))
+                        geometry.Add(mesh,geo = new DecalGeometry(mesh));
+                    DecalPainter.Rebuild(group,geo);
+                }
+                group.SyncLightmap();
+            }
             Queue();
         }
 
@@ -87,6 +124,7 @@ namespace LevelDesign
                     EditorSceneManager.IsPreviewScene(scene) || PrefabStageUtility.GetPrefabStage(group.gameObject) != null)
                     continue;
                 if (DecalPainter.SyncMaterial(group)) EditorSceneManager.MarkSceneDirty(scene);
+                group.SyncLightmap();
             }
         }
     }

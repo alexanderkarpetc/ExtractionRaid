@@ -46,7 +46,7 @@ Material:
     m_Ints: []
     m_Floats:
     - _AO: 0
-    - _Depth: 0.02
+    - _Depth: 0.08
     - _EdgeAA: 0.5
     - _Falloff: 64
     - _Margin: 0.01
@@ -63,7 +63,7 @@ Material:
     - _WaterLevel: 0
     - _WaveStrength: 0.1
     m_Colors:
-    - _Bottom: {r: 1, g: 1, b: 1, a: 1}
+    - _Bottom: {r: 0.5849056, g: 0.5849056, b: 0.5849056, a: 1}
     - _Wall: {r: 0.9245283, g: 0.9245283, b: 0.9245283, a: 1}
     - _WaterColor: {r: 0, g: 0, b: 0, a: 0.87}
     - _WaveScroll: {r: 0.024, g: 0.008, b: -0.012, a: 0.018}

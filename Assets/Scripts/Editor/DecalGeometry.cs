@@ -10,18 +10,24 @@ namespace LevelDesign
     {
         readonly Vector3[] vertices;
         readonly Vector2[] uv;
+        readonly Vector2[] lightmap;
         readonly int[][] indices;
         readonly List<Vector3> positions = new();
         readonly List<Vector2> atlas = new(), masks = new();
+        readonly List<Vector2> lighting = new();
         readonly List<Color32> colors = new();
         readonly List<int> triangles = new();
         readonly List<Stamp> hover = new(1);
+        readonly Dictionary<int,int[]> adjacency = new();
+        readonly List<int> pending = new();
+        readonly HashSet<int> visited = new();
         readonly Vertex[] a = new Vertex[10], b = new Vertex[10];
 
         struct Vertex
         {
             public Vector3 pos;
-            public Vector2 mask, brush;
+            public Vector2 mask, light;
+            public Vector3 brush;
         }
 
         public DecalGeometry(Mesh mesh)
@@ -34,6 +40,11 @@ namespace LevelDesign
             if (mesh.HasVertexAttribute(UnityEngine.Rendering.VertexAttribute.TexCoord0)) d.GetUVs(0, t);
             vertices = v.ToArray();
             uv = t.ToArray();
+            if (mesh.HasVertexAttribute(UnityEngine.Rendering.VertexAttribute.TexCoord1))
+            {
+                d.GetUVs(1,t);
+                lightmap = t.ToArray();
+            }
             indices = new int[d.subMeshCount][];
             for (int i = 0; i < indices.Length; ++i)
             {
@@ -97,7 +108,8 @@ namespace LevelDesign
                     output[n++] = new Vertex {
                         pos = Vector3.Lerp(prev.pos, next.pos, t),
                         mask = Vector2.Lerp(prev.mask, next.mask, t),
-                        brush = Vector2.Lerp(prev.brush, next.brush, t)
+                        light = Vector2.Lerp(prev.light, next.light, t),
+                        brush = Vector3.Lerp(prev.brush, next.brush, t)
                     };
                 }
                 if (e >= 0) output[n++] = next;
@@ -111,62 +123,149 @@ namespace LevelDesign
         {
             hover.Clear();
             hover.Add(stamp);
-            Bake(mesh,slot,hover,localToWorld.determinant > 0);
+            Bake(mesh,slot,hover,localToWorld.determinant > 0,localToWorld);
         }
 
-        // Only the hit plane participates. In particular a gap cannot paint the wall behind it.
-        public void Bake(Mesh mesh, int slot, List<Stamp> stamps, bool flipU = false)
+        // Match positions, not indices: UV seams and hard normals split mesh vertices.
+        // Only traverse oppositely directed shared edges within the hit material slot.
+        int[] Neighbours(int slot)
+        {
+            if (adjacency.TryGetValue(slot,out var links)) return links;
+            var ids = indices[slot];
+            links = new int[ids.Length];
+            System.Array.Fill(links,-1);
+            var edges = new Dictionary<(Vector3,Vector3),int>();
+            for (int i = 0; i < ids.Length; i += 3)
+            for (int k = 0; k < 3; k++)
+            {
+                var from = vertices[ids[i+k]];
+                var to = vertices[ids[i+(k+1)%3]];
+                if (edges.TryGetValue((to,from),out int other))
+                {
+                    links[i+k] = other - other%3;
+                    links[other] = i;
+                    edges.Remove((to,from));
+                }
+                else edges[(from,to)] = i+k;
+            }
+            adjacency.Add(slot,links);
+            return links;
+        }
+
+        // Recover the triangle under the saved centre after a rebuild. Never start
+        // a second island merely because another sheet is within projection depth.
+        int Seed(int[] ids, Vector3 point, Vector3 normal)
+        {
+            int seed = -1;
+            float best = .0005f;
+            for (int i = 0; i < ids.Length; i += 3)
+            {
+                var origin = vertices[ids[i]];
+                var u = vertices[ids[i+1]]-origin;
+                var v = vertices[ids[i+2]]-origin;
+                var face = Vector3.Cross(u,v);
+                float det = Vector3.Dot(normal,face);
+                if (det <= 1e-12f) continue;
+                var offset = point-origin;
+                float distance = Mathf.Abs(Vector3.Dot(offset,face)/det);
+                if (distance >= best) continue;
+                float x = Vector3.Dot(normal,Vector3.Cross(offset,v))/det;
+                float y = Vector3.Dot(normal,Vector3.Cross(u,offset))/det;
+                if (x < -.00001f || y < -.00001f || x+y > 1.00001f) continue;
+                seed = i;
+                best = distance;
+            }
+            return seed;
+        }
+
+        public void Bake(Mesh mesh, int slot, List<Stamp> stamps, bool flipU = false, Matrix4x4? localToWorld = null)
         {
             positions.Clear(); atlas.Clear(); masks.Clear(); colors.Clear(); triangles.Clear();
+            lighting.Clear();
             var ids = indices[slot];
+            var world = localToWorld ?? Matrix4x4.identity;
+            var local = world.inverse;
             foreach (var stamp in stamps)
             {
                 var normal = Vector3.Cross(stamp.right, stamp.up).normalized;
+                bool volume = stamp.depth > 0;
+                var worldNormal = Vector3.Cross(world.MultiplyVector(stamp.right),world.MultiplyVector(stamp.up)).normalized;
+                float minDot = Mathf.Cos(Mathf.Clamp(stamp.maxAngle,0,89)*Mathf.Deg2Rad);
+                int[] links = null;
+                if (volume)
+                {
+                    int seed = Seed(ids,stamp.point,normal);
+                    if (seed < 0) continue;
+                    links = Neighbours(slot);
+                    pending.Clear();
+                    visited.Clear();
+                    pending.Add(seed);
+                    visited.Add(seed);
+                }
                 var frame = Matrix4x4.identity;
                 frame.SetColumn(0, stamp.right);
                 frame.SetColumn(1, stamp.up);
-                frame.SetColumn(2, normal);
+                frame.SetColumn(2, volume ? local.MultiplyVector(worldNormal * (2*stamp.depth)) : normal);
                 var inv = frame.inverse;
                 var center = new Vector2(stamp.tile % 4 + .5f, 3.5f - stamp.tile / 4) * .25f;
-                for (int i = 0; i < ids.Length; i += 3)
+                for (int j = 0; j < (volume ? pending.Count : ids.Length/3); j++)
                 {
+                    int i = volume ? pending[j] : j*3;
+                    if (volume)
+                    {
+                        var origin = vertices[ids[i]];
+                        var cross = Vector3.Cross(world.MultiplyVector(vertices[ids[i+1]]-origin),
+                            world.MultiplyVector(vertices[ids[i+2]]-origin));
+                        if (Vector3.Dot(cross,worldNormal) < (minDot-.00001f)*cross.magnitude) continue;
+                    }
                     int count = 0;
                     for (int k = 0; k < 3; k++)
                     {
                         int id = ids[i+k];
                         var relative = inv.MultiplyVector(vertices[id] - stamp.point);
-                        if (Mathf.Abs(relative.z) > .002f) break;
-                        a[count++] = new Vertex { pos = vertices[id], brush = relative, mask = uv[id] };
+                        if (!volume && Mathf.Abs(relative.z) > .002f) break;
+                        a[count++] = new Vertex { pos = vertices[id], brush = relative, mask = uv[id],
+                            light = lightmap == null ? default : lightmap[id] };
                     }
                     if (count != 3) continue;
                     var r = a[1].brush - a[0].brush;
                     var u = a[2].brush - a[0].brush;
                     if (r.x * u.y <= r.y * u.x) continue;
-                    for (int axis = 0; axis < 2 && count >= 3; axis++)
+                    for (int axis = 0; axis < (volume ? 3 : 2) && count >= 3; axis++)
                     {
                         count = Clip(a, count, b, axis, 1);
                         if (count >= 3) count = Clip(b, count, a, axis, -1);
                     }
                     if (count < 3) continue;
+                    if (volume)
+                    {
+                        for (int k = 0; k < 3; k++)
+                        {
+                            int next = links[i+k];
+                            if (next >= 0 && visited.Add(next)) pending.Add(next);
+                        }
+                    }
                     int start = positions.Count;
                     for (int k = 0; k < count; k++)
                     {
                         positions.Add(a[k].pos);
-                        var uv = a[k].brush;
+                        Vector2 uv = a[k].brush;
                         if (flipU) uv.x = -uv.x;
                         atlas.Add(center + uv * (479f / 2048));
                         masks.Add(a[k].mask);
+                        if (lightmap != null) lighting.Add(a[k].light);
                         colors.Add(stamp.tint);
                         if (k < 2 || Vector3.Cross(a[k-1].pos-a[0].pos, a[k].pos-a[0].pos).sqrMagnitude < 1e-16f) continue;
                         triangles.Add(start); triangles.Add(start+k-1); triangles.Add(start+k);
                     }
                 }
             }
-            mesh.Clear();
+            mesh.Clear(false);
             mesh.indexFormat = positions.Count > 65535 ? UnityEngine.Rendering.IndexFormat.UInt32 : UnityEngine.Rendering.IndexFormat.UInt16;
             mesh.SetVertices(positions);
             mesh.SetUVs(0, atlas);
             mesh.SetUVs(1, masks);
+            if (lightmap != null) mesh.SetUVs(2,lighting);
             mesh.SetColors(colors);
             mesh.SetTriangles(triangles, 0);
         }

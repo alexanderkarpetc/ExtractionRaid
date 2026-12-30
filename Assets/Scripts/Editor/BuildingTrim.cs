@@ -13,6 +13,8 @@ namespace LevelDesign
         {
             readonly List<Vector3> points = new();
             readonly List<Vector2> uv = new();
+            readonly List<Vector2> lightUV = new();
+            readonly BuildingPaintAtlas charts = new();
             public readonly List<int> sheets = new();
             readonly List<List<int>> groups = new();
             List<int> indices;
@@ -33,6 +35,10 @@ namespace LevelDesign
             {
                 int n = points.Count;
                 points.Add(a); points.Add(b); points.Add(c); points.Add(d);
+                float width = Vector3.Distance(a,d), height = Vector3.Distance(a,b);
+                lightUV.Add(Vector2.zero); lightUV.Add(new Vector2(0,height));
+                lightUV.Add(new Vector2(width,height)); lightUV.Add(new Vector2(width,0));
+                charts.Add(lightUV,n);
                 uv.Add(new(u,low)); uv.Add(new(u,high)); uv.Add(new(u+length,high)); uv.Add(new(u+length,low));
                 indices.Add(n); indices.Add(n+1); indices.Add(n+2);
                 indices.Add(n); indices.Add(n+2); indices.Add(n+3);
@@ -41,8 +47,12 @@ namespace LevelDesign
             public void Cap(Vector3[] ring, Vector3 offset, bool reverse, Vector2[] coords)
             {
                 int n = points.Count;
+                var x = (ring[1]-ring[0]).normalized;
+                var y = (ring[3]-ring[2]).normalized;
                 for (int i = 0; i < 8; i++)
                 {
+                    var delta = ring[i]-ring[0];
+                    lightUV.Add(new Vector2(Vector3.Dot(delta,x),Vector3.Dot(delta,y)));
                     points.Add(ring[i]+offset);
                     uv.Add(coords[i]);
                     if (i < 2) continue;
@@ -50,6 +60,7 @@ namespace LevelDesign
                     indices.Add(n+i-(reverse ? 0 : 1));
                     indices.Add(n+i-(reverse ? 1 : 0));
                 }
+                charts.Add(lightUV,n);
             }
 
             public Mesh Build(string name, Mesh buffer)
@@ -60,6 +71,7 @@ namespace LevelDesign
                 if (points.Count > 65535) mesh.indexFormat = UnityEngine.Rendering.IndexFormat.UInt32;
                 mesh.SetVertices(points);
                 mesh.SetUVs(0,uv);
+                charts.Write(mesh,lightUV,false);
                 mesh.subMeshCount = groups.Count;
                 for (int i = 0; i < groups.Count; i++) mesh.SetTriangles(groups[i],i);
                 mesh.RecalculateNormals();

@@ -30,7 +30,7 @@ namespace LevelDesign
             islands.Add(new Island { first = first, end = uv.Count, stride = stride, min = min, size = max-min });
         }
 
-        public void Write(Mesh mesh, List<Vector2> uv)
+        public void Write(Mesh mesh, List<Vector2> uv, bool paint = true)
         {
             if (islands.Count == 0) return;
             islands.Sort((a,b) =>
@@ -45,7 +45,15 @@ namespace LevelDesign
                 longest = Mathf.Max(longest,face.size.x,face.size.y);
             }
             float width = Mathf.Max(longest,Mathf.Sqrt(area));
-            float pad = width/512f;
+            // Keep the original paint layout byte-for-byte. Lightmaps need independent
+            // gutters and uniform texel density along both axes.
+            if (paint) mesh.SetUVs(4,Pack(uv,width,width/512f,true));
+            var packed = Pack(uv,width,width/128f,false);
+            mesh.SetUVs(1,System.Array.ConvertAll(packed,p => (Vector2)p));
+        }
+
+        Vector3[] Pack(List<Vector2> uv,float width,float pad,bool paint)
+        {
             width += 2*pad;
             float x = 0, y = 0, row = 0;
             var result = new Vector3[uv.Count];
@@ -63,9 +71,11 @@ namespace LevelDesign
                 row = Mathf.Max(row,face.size.y+2*pad);
                 x += span;
             }
+            float height = y+row;
+            if (!paint) width = height = Mathf.Max(width,height);
             for (int i = 0; i < result.Length; i++)
-                result[i] = new Vector3(result[i].x/width,result[i].y/(y+row),-1);
-            mesh.SetUVs(4,result);
+                result[i] = new Vector3(result[i].x/width,result[i].y/height,-1);
+            return result;
         }
     }
 }

@@ -91,6 +91,118 @@ namespace Tests.EditMode
         }
 
         [Test]
+        public void LightmapUVFollowsClippingWithoutReplacingDissolveAndResetsAfterClear()
+        {
+            var scene = EditorSceneManager.NewPreviewScene();
+            var source = Object.Instantiate(Resources.GetBuiltinResource<Mesh>("Quad.fbx"));
+            var dst = new Mesh();
+            try
+            {
+                source.uv2 = System.Array.ConvertAll(source.uv,v => v*.4f+Vector2.right*.55f);
+                var geo = new DecalGeometry(source);
+                var stamp = Mark(.2f);
+                stamp.depth = .1f;
+                stamp.maxAngle = 60;
+                geo.BakePreview(dst,0,stamp,Matrix4x4.identity);
+                var mask = dst.uv2;
+                var light = dst.uv3;
+                Assert.IsNotEmpty(light);
+                Assert.AreEqual(mask.Length,light.Length);
+                for (int i=0;i<mask.Length;i++)
+                    Assert.Less(Vector2.Distance(mask[i]*.4f+Vector2.right*.55f,light[i]),.00001f);
+                var wall = new GameObject("Receiver");
+                var decal = new GameObject("Decal");
+                SceneManager.MoveGameObjectToScene(wall,scene);
+                SceneManager.MoveGameObjectToScene(decal,scene);
+                var receiver = wall.AddComponent<MeshRenderer>();
+                var renderer = decal.AddComponent<MeshRenderer>();
+                decal.AddComponent<MeshFilter>().sharedMesh = dst;
+                var batch = decal.AddComponent<SurfaceDecalBatch>();
+                batch.receiver = receiver;
+                receiver.lightmapIndex = 0;
+                receiver.lightmapScaleOffset = new Vector4(.5f,.25f,.1f,.6f);
+                batch.SyncLightmap();
+                Assert.AreEqual(0,renderer.lightmapIndex);
+                Assert.AreEqual(receiver.lightmapScaleOffset,renderer.lightmapScaleOffset);
+                receiver.lightmapIndex = -1;
+                batch.SyncLightmap();
+                Assert.AreEqual(-1,renderer.lightmapIndex);
+                Assert.AreEqual(new Vector4(1,1,0,0),renderer.lightmapScaleOffset);
+                source.uv2 = null;
+                new DecalGeometry(source).BakePreview(dst,0,stamp,Matrix4x4.identity);
+                Assert.IsEmpty(dst.uv3);
+            }
+            finally
+            {
+                EditorSceneManager.ClosePreviewScene(scene);
+                Object.DestroyImmediate(source);
+                Object.DestroyImmediate(dst);
+            }
+        }
+
+        [Test]
+        public void VolumeFollowsBentSeamClipsDepthInMetresAndRespectsNormalLimit()
+        {
+            var source = new Mesh();
+            var result = new Mesh();
+            try
+            {
+                // Positions coincide along the UV seam, but indices do not.
+                source.vertices = new[] {
+                    new Vector3(-1,-1,0),new Vector3(-1,1,0),new Vector3(0,1,0),new Vector3(0,-1,0),
+                    new Vector3(0,-1,0),new Vector3(0,1,0),new Vector3(1,1,.5f),new Vector3(1,-1,.5f)
+                };
+                source.uv = System.Array.ConvertAll(source.vertices,v=>new Vector2(v.x,v.y));
+                source.triangles = new[]{0,1,2,0,2,3,4,5,6,4,6,7};
+                var geo = new DecalGeometry(source);
+                var world = Matrix4x4.TRS(Vector3.one,Quaternion.Euler(15,70,0),new Vector3(.5f,1,1));
+                var stamp = Mark(-.1f);
+                stamp.right *= 2;
+                stamp.depth = .1f;
+                stamp.maxAngle = 50;
+                geo.BakePreview(result,0,stamp,world);
+                Assert.AreEqual(.1f,result.bounds.max.z,.0001f);
+                Assert.AreEqual(.2f,result.bounds.max.x,.0001f);
+                var mask = result.uv2;
+                var points = result.vertices;
+                for (int i=0; i<points.Length; i++)
+                    Assert.Less(Vector2.Distance(mask[i],(Vector2)points[i]),.0001f);
+                stamp.maxAngle = 40;
+                geo.BakePreview(result,0,stamp,world);
+                Assert.AreEqual(0,result.bounds.max.x,.0001f);
+            }
+            finally { Object.DestroyImmediate(source); Object.DestroyImmediate(result); }
+        }
+
+        [Test]
+        public void VolumeDoesNotPaintParallelSheetOrFoldedBackFace()
+        {
+            var source = new Mesh();
+            var result = new Mesh();
+            try
+            {
+                source.vertices = new[] {
+                    new Vector3(-1,-1,0),new Vector3(-1,1,0),new Vector3(0,1,0),new Vector3(0,-1,0),
+                    new Vector3(-1,1,.01f),new Vector3(-1,-1,.01f),
+                    new Vector3(-1,-1,.02f),new Vector3(-1,1,.02f),new Vector3(1,1,.02f),new Vector3(1,-1,.02f)
+                };
+                source.triangles = new[]{0,1,2,0,2,3,3,2,4,3,4,5,6,7,8,6,8,9};
+                var geo = new DecalGeometry(source);
+                var mark = Mark(-.1f);
+                mark.depth = .5f;
+                mark.maxAngle = 89;
+                geo.BakePreview(result,0,mark,Matrix4x4.identity);
+                Assert.Greater(result.vertexCount,0);
+                Assert.AreEqual(0,result.bounds.max.z,.00001f);
+                Assert.AreEqual(0,result.bounds.max.x,.00001f);
+                mark.point = new Vector3(.1f,0,.02f);
+                geo.BakePreview(result,0,mark,Matrix4x4.identity);
+                Assert.AreEqual(.02f,result.bounds.min.z,.00001f);
+            }
+            finally { Object.DestroyImmediate(source); Object.DestroyImmediate(result); }
+        }
+
+        [Test]
         public void DoorwayIsNotFilledByBrush()
         {
             var source = new Mesh();
@@ -122,6 +234,11 @@ namespace Tests.EditMode
         [TestCase(Style.AlphaBlend,Pack.ArchitecturalWear)]
         [TestCase(Style.Multiply,Pack.CombatTraces)]
         [TestCase(Style.AlphaBlend,Pack.CombatTraces)]
+        [TestCase(Style.AlphaBlend,Pack.IndustrialMarkings)]
+        [TestCase(Style.Multiply,Pack.GroundTraces)]
+        [TestCase(Style.AlphaBlend,Pack.GroundTraces)]
+        [TestCase(Style.Multiply,Pack.BloodAndSpills)]
+        [TestCase(Style.AlphaBlend,Pack.BloodAndSpills)]
         public void SyncFollowsReceiverWithoutChangingSharedMaterialOrGeometry(Style style,Pack pack)
         {
             var scene = EditorSceneManager.NewPreviewScene();
@@ -156,6 +273,17 @@ namespace Tests.EditMode
                 filter.sharedMesh = mesh;
                 var renderer = decal.AddComponent<MeshRenderer>();
                 var original = Resolve(source,style,pack);
+                if (pack == Pack.GroundTraces || pack == Pack.BloodAndSpills)
+                {
+                    var path = pack == Pack.GroundTraces ? DecalPainter.GroundPath : DecalPainter.SpillsPath;
+                    Assert.AreEqual(path,AssetDatabase.GetAssetPath(original.mainTexture));
+                    Assert.AreEqual(style == Style.AlphaBlend ? 1f : 0f,original.GetFloat("_AlphaBlend"));
+                }
+                if (pack == Pack.IndustrialMarkings)
+                {
+                    Assert.AreEqual(DecalPainter.IndustrialPath,AssetDatabase.GetAssetPath(original.mainTexture));
+                    Assert.AreEqual(1f,original.GetFloat("_AlphaBlend"));
+                }
                 renderer.sharedMaterial = original;
                 Assert.IsFalse(DecalPainter.SyncMaterial(group,Resolve));
                 source.SetFloat("_DitherEnabled",1);
@@ -226,6 +354,8 @@ namespace Tests.EditMode
                     Assert.AreEqual((float)(alpha ? BlendMode.OneMinusSrcAlpha : BlendMode.Zero),material.GetFloat("_DstBlend"));
                     Assert.AreEqual(alpha,material.GetFloat("_AlphaBlend") > .5f);
                     var mark = Mark(.1f);
+                    mark.depth = .12f;
+                    mark.maxAngle = 60;
                     if (alpha)
                     {
                         var rotation = Quaternion.AngleAxis(37,Vector3.back);

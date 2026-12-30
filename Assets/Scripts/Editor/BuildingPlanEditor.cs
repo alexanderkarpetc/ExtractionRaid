@@ -103,8 +103,32 @@ namespace LevelDesign
             }
             UpdateSurfaces(p, buffer != null);
             UpdateTrim(p,buffer != null);
+            ConfigureLighting(filter,p.bakeLighting);
+            ConfigureLighting(p.floorPart,p.bakeLighting);
+            ConfigureLighting(p.roofPart,p.bakeLighting);
+            ConfigureLighting(p.trimPart,p.bakeLighting);
             EditorUtility.SetDirty(p);
             return mesh;
+        }
+
+        static void ConfigureLighting(MeshFilter part,bool bake)
+        {
+            if (!part || !part.sharedMesh) return;
+            var go = part.gameObject;
+            var flags = GameObjectUtility.GetStaticEditorFlags(go);
+            var next = bake ? flags | StaticEditorFlags.ContributeGI : flags & ~StaticEditorFlags.ContributeGI;
+            if (flags != next)
+            {
+                Undo.RecordObject(go,Change);
+                GameObjectUtility.SetStaticEditorFlags(go,next);
+            }
+            var renderer = part.GetComponent<MeshRenderer>();
+            var receive = bake ? ReceiveGI.Lightmaps : ReceiveGI.LightProbes;
+            if (renderer.receiveGI != receive)
+            {
+                Undo.RecordObject(renderer,Change);
+                renderer.receiveGI = receive;
+            }
         }
 
         static Material DefaultSurface => UnityEngine.Rendering.GraphicsSettings.currentRenderPipeline
@@ -197,6 +221,7 @@ namespace LevelDesign
                 HelpBox("Для размеров в метрах установите масштаб 1 по всем осям.", MessageType.Warning);
 
             DrawingControls(p);
+            if (p.roofPart) RoofVisibilityControls(p);
             index = Mathf.Clamp(index, 0, Mathf.Max(0,p.walls.Count - 1));
             var labels = new string[p.walls.Count];
             for (int i = 0; i < labels.Length; i++) labels[i] = Name(p, i);
@@ -223,6 +248,8 @@ namespace LevelDesign
             p.tile = Metres("Метров на повтор", p.tile);
             Space();
             LabelField("Замкнутый контур", EditorStyles.boldLabel);
+            p.bakeLighting = Toggle(new GUIContent("Запекать освещение",
+                "Contribute GI и Lightmaps для стен, пола, крыши и отделки. Стекло исключено."),p.bakeLighting);
             p.createFloor = Toggle("Создавать пол", p.createFloor);
             if (p.createFloor) p.floor = Surface("Пол", p.floor);
             p.createRoof = Toggle("Создавать крышу", p.createRoof);
@@ -258,6 +285,52 @@ namespace LevelDesign
         }
 
         static readonly string[] RoofNames = { "Плоская", "Плоская с парапетом", "Односкатная", "Двускатная", "Вальмовая" };
+
+        bool showVisibility;
+
+        void RoofVisibilityControls(BuildingPlan p)
+        {
+            showVisibility = Foldout(showVisibility,"Скрытие крыши в игре",true);
+            if (!showVisibility) return;
+            var view = p.GetComponent<BunkerRoofView>();
+            if (!view || !view.HasBuildingRoof)
+            {
+                if (GUILayout.Button("Настроить по контуру здания")) SyncRoofVisibility(p,true);
+                return;
+            }
+            using var panel = new VerticalScope(EditorStyles.helpBox);
+            using var so = new SerializedObject(view);
+            PropertyField(so.FindProperty("m_Enabled"),new GUIContent("Скрывать крышу"));
+            var detection = so.FindProperty("_detection");
+            PropertyField(detection);
+            if (detection.enumValueIndex != (int)BunkerRoofView.Detection.Outline)
+            {
+                PropertyField(so.FindProperty("_localZones"),true);
+                if (detection.enumValueIndex == 0 && so.FindProperty("_localZones").arraySize == 0)
+                    HelpBox("Добавьте ручную зону или выберите определение по контуру.",MessageType.Warning);
+            }
+            PropertyField(so.FindProperty("_fadeSeconds"),new GUIContent("Переход, с"));
+            PropertyField(so.FindProperty("_exitMargin"),new GUIContent("Запас выхода, м"));
+            var extras = so.FindProperty("_roof");
+            PropertyField(extras,new GUIContent("Скрывать вместе с крышей"),true);
+            var root = (GameObject)ObjectField("Добавить объект",null,typeof(GameObject),true);
+            if (root && root.scene == p.gameObject.scene && !p.transform.IsChildOf(root.transform))
+            {
+                foreach (var r in root.GetComponentsInChildren<Renderer>(true))
+                {
+                    var other = r.GetComponentInParent<BuildingPlan>();
+                    if (view.Owns(r) || r.GetComponent<SurfaceDecalBatch>() || (other && other != p)) continue;
+                    int i = extras.arraySize++;
+                    extras.GetArrayElementAtIndex(i).objectReferenceValue = r;
+                }
+            }
+            HelpBox("Перетащите объект в поле выше, чтобы добавить все его рендереры. Саму крышу Builder подключает автоматически.",MessageType.None);
+            if (so.ApplyModifiedProperties())
+            {
+                SyncRoofDecals(p,view);
+                SceneView.RepaintAll();
+            }
+        }
 
         void RoofSettings(BuildingPlan p)
         {

@@ -265,6 +265,43 @@ namespace Tests.EditMode
             return area;
         }
 
+        [TestCase(Shape.Flat)]
+        [TestCase(Shape.Parapet)]
+        [TestCase(Shape.Shed)]
+        [TestCase(Shape.Gable)]
+        [TestCase(Shape.Hip)]
+        public void LightmapChartsAreSeparateFromPaintAndTextureUVs(Shape shape)
+        {
+            p.roofShape = shape;
+            p.walls[0].openings.Add(new BuildingPlan.Opening { height = 1.5f, sill = .7f });
+            BuildingPlanEditor.Bake(p);
+            mesh = p.GetComponent<MeshFilter>().sharedMesh;
+            foreach (var part in new[] { p.GetComponent<MeshFilter>(), p.floorPart, p.roofPart, p.trimPart })
+            {
+                Assert.True(GameObjectUtility.AreStaticEditorFlagsSet(part.gameObject,StaticEditorFlags.ContributeGI));
+                Assert.AreEqual(ReceiveGI.Lightmaps,part.GetComponent<MeshRenderer>().receiveGI);
+                var surface = part.sharedMesh;
+                var uv = surface.uv2;
+                Assert.AreEqual(surface.vertexCount,uv.Length);
+                Assert.AreEqual(surface.vertexCount,surface.uv.Length);
+                if (part != p.trimPart)
+                    Assert.True(surface.HasVertexAttribute(UnityEngine.Rendering.VertexAttribute.TexCoord4));
+                var indices = surface.triangles;
+                var centers = new System.Collections.Generic.HashSet<Vector2>();
+                foreach (var v in uv)
+                    Assert.True(v.x > 0 && v.x < 1 && v.y > 0 && v.y < 1);
+                for (int i = 0; i < indices.Length; i += 3)
+                {
+                    var a = uv[indices[i]];
+                    var b = uv[indices[i+1]];
+                    var c = uv[indices[i+2]];
+                    Assert.Positive(Vector3.Cross(b-a,c-a).sqrMagnitude,part.name);
+                    Assert.True(centers.Add((a+b+c)/3),part.name);
+                }
+            }
+            Assert.False(GameObjectUtility.AreStaticEditorFlagsSet(p.glassPart.gameObject,StaticEditorFlags.ContributeGI));
+        }
+
         [TestCase(Shape.Parapet)]
         [TestCase(Shape.Shed)]
         [TestCase(Shape.Gable)]
@@ -517,6 +554,9 @@ namespace Tests.EditMode
                 Assert.IsTrue(p.floorPart && p.roofPart && p.trimPart && p.glassPart);
                 Assert.Greater(p.floorPart.sharedMesh.bounds.size.x,7.8f);
                 Assert.Greater(p.roofPart.sharedMesh.bounds.size.z,8);
+                var visibility = p.GetComponent<BunkerRoofView>();
+                Assert.True(visibility.ContainsLocal(Vector3.zero));
+                Assert.False(visibility.ContainsLocal(new Vector3(3.7f,1,3.7f)));
                 Assert.IsTrue(mesh.HasVertexAttribute(UnityEngine.Rendering.VertexAttribute.TexCoord4));
                 Assert.IsFalse(p.wallMesh.Raycast(new Ray(Vector3.up,Vector3.left),out _,6));
                 Assert.IsTrue(p.wallMesh.Raycast(new Ray(Vector3.up,Vector3.right),out _,6));
@@ -757,6 +797,8 @@ namespace Tests.EditMode
             var slab = p.floorPart.sharedMesh;
             Assert.AreSame(slab,p.roofPart.sharedMesh);
             Assert.AreEqual(Mathf.Pow(4+p.thickness,2),TopArea(slab),.0001f);
+            var visibility = p.GetComponent<BunkerRoofView>();
+            Assert.True(visibility.ContainsLocal(Vector3.one));
             Undo.FlushUndoRecordObjects();
             Undo.IncrementCurrentGroup();
             int edit = Undo.GetCurrentGroup();
@@ -766,11 +808,55 @@ namespace Tests.EditMode
             var opened = p.GetComponent<MeshFilter>().sharedMesh;
             Assert.IsFalse(p.floorPart);
             Assert.IsFalse(p.roofPart);
+            Assert.False(visibility.ContainsLocal(Vector3.one));
             Undo.FlushUndoRecordObjects();
             Undo.RevertAllDownToGroup(edit);
+            Assert.True(visibility.ContainsLocal(Vector3.one));
             Assert.AreSame(slab,p.floorPart.sharedMesh);
             Assert.AreSame(slab,p.roofPart.sharedMesh);
             Object.DestroyImmediate(opened);
+        }
+
+        [Test]
+        public void RoofUsesLocalOutlineAndKeepsManualObjectsAndZones()
+        {
+            BuildingPlanEditor.Bake(p);
+            mesh = p.GetComponent<MeshFilter>().sharedMesh;
+            var view = p.GetComponent<BunkerRoofView>();
+            Assert.AreEqual(BunkerRoofView.Detection.Outline,view.Mode);
+            Assert.True(view.Owns(p.roofPart.GetComponent<Renderer>()));
+            Assert.False(view.Owns(p.floorPart.GetComponent<Renderer>()));
+            var outside = new Vector3(p.width/2+.3f,1,0);
+            Assert.False(view.ContainsLocal(outside));
+            Assert.True(view.ContainsLocal(outside,true));
+            Assert.False(view.ContainsLocal(outside+Vector3.right,true));
+            Assert.False(view.ContainsLocal(Vector3.up*(p.height+.1f)));
+            Assert.False(view.ContainsLocal(Vector3.down));
+            var prop = new GameObject("Roof prop").AddComponent<MeshRenderer>();
+            Undo.RegisterCreatedObjectUndo(prop.gameObject,"Temporary roof prop");
+            Undo.SetTransformParent(prop.transform,p.transform,"Attach temporary roof prop");
+            using (var so = new SerializedObject(view))
+            {
+                var parts = so.FindProperty("_roof");
+                parts.arraySize = 1;
+                parts.GetArrayElementAtIndex(0).objectReferenceValue = prop;
+                var rooms = so.FindProperty("_localZones");
+                rooms.arraySize = 1;
+                rooms.GetArrayElementAtIndex(0).boundsValue = new Bounds(Vector3.right*20,Vector3.one);
+                so.FindProperty("_detection").enumValueIndex = (int)BunkerRoofView.Detection.OutlineAndManual;
+                so.ApplyModifiedProperties();
+            }
+            p.width += 2;
+            BuildingPlanEditor.SyncRoofVisibility(p);
+            Assert.True(view.ContainsLocal(outside));
+            Assert.True(view.ContainsLocal(Vector3.right*20));
+            Assert.True(view.Owns(prop));
+            Assert.AreEqual(BunkerRoofView.Detection.OutlineAndManual,view.Mode);
+            using var manual = new SerializedObject(view);
+            manual.FindProperty("_detection").enumValueIndex = (int)BunkerRoofView.Detection.Manual;
+            manual.ApplyModifiedProperties();
+            Assert.False(view.ContainsLocal(Vector3.zero));
+            Assert.True(view.ContainsLocal(Vector3.right*20));
         }
 
         [Test]
@@ -789,6 +875,11 @@ namespace Tests.EditMode
             mesh = BuildingSurfaces.Build(p);
             Assert.AreEqual((6+p.thickness)*(5+p.thickness)-12,TopArea(mesh),.001f);
             Assert.AreEqual(mesh.vertexCount,mesh.uv.Length);
+            BuildingPlanEditor.Bake(p);
+            var view = p.GetComponent<BunkerRoofView>();
+            Assert.True(view.ContainsLocal(new Vector3(1,1,4)));
+            Assert.True(view.ContainsLocal(new Vector3(5,1,1)));
+            Assert.False(view.ContainsLocal(new Vector3(5,1,4)));
         }
 
         [Test]
@@ -801,6 +892,10 @@ namespace Tests.EditMode
             Segment(1,-1,-1,-1);
             mesh = BuildingSurfaces.Build(p);
             Assert.AreEqual(p.width*p.depth-Mathf.Pow(2-p.thickness,2),TopArea(mesh),.001f);
+            BuildingPlanEditor.Bake(p);
+            var view = p.GetComponent<BunkerRoofView>();
+            Assert.False(view.ContainsLocal(Vector3.zero));
+            Assert.True(view.ContainsLocal(Vector3.right*2));
         }
 
         [Test]

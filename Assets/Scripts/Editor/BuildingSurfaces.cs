@@ -22,6 +22,45 @@ namespace LevelDesign
             Undo.RecordObject(p,Change);
             p.floorPart = floor;
             p.roofPart = roof;
+            SyncRoofVisibility(p);
+        }
+
+        public static void SyncRoofVisibility(BuildingPlan p, bool useOutline = false)
+        {
+            var renderer = p.roofPart ? p.roofPart.GetComponent<MeshRenderer>() : null;
+            var view = p.GetComponent<BunkerRoofView>();
+            if (!view && !renderer) return;
+            if (!view)
+            {
+                view = Undo.AddComponent<BunkerRoofView>(p.gameObject);
+                useOutline = true;
+            }
+            Undo.RecordObject(view,Change);
+            view.SetBuildingRoof(renderer,renderer ? BuildingSurfaces.Contours(p) : new List<List<Vector2>>(),
+                p.height,useOutline);
+            if (renderer) SyncRoofDecals(p,view);
+        }
+
+        static void SyncRoofDecals(BuildingPlan p, BunkerRoofView view)
+        {
+            var renderers = new List<Renderer>();
+            void Collect(Transform parent)
+            {
+                // Generated roof decals are siblings of Roof. Props normally own their decals.
+                foreach (Transform child in parent)
+                    if (child.TryGetComponent<SurfaceDecalBatch>(out var batch) &&
+                        view.Owns(batch.receiver) && child.TryGetComponent<Renderer>(out var r) &&
+                        !renderers.Contains(r)) renderers.Add(r);
+            }
+            Collect(p.transform);
+            using var so = new SerializedObject(view);
+            var extras = so.FindProperty("_roof");
+            for (int i=0;i<extras.arraySize;i++)
+                if (extras.GetArrayElementAtIndex(i).objectReferenceValue is Renderer extra) Collect(extra.transform);
+            var decals = so.FindProperty("_decalRenderers");
+            decals.arraySize = renderers.Count;
+            for (int i=0;i<renderers.Count;i++) decals.GetArrayElementAtIndex(i).objectReferenceValue = renderers[i];
+            so.ApplyModifiedProperties();
         }
 
         static MeshFilter UpdatePart(BuildingPlan p, MeshFilter part, Mesh mesh, Material finish, bool floor, BuildingRoof builder = null)

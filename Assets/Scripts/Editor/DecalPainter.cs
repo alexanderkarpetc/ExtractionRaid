@@ -14,9 +14,19 @@ namespace LevelDesign
         public const string AtlasPath = "Assets/Art/Decals/WearPrototype.png";
         public const string WearPath = "Assets/Art/Decals/ArchitecturalWear.png";
         public const string CombatPath = "Assets/Art/Decals/CombatTraces.png";
-        static readonly string[] PackNames = { "Architectural Wear", "Combat Traces" };
+        public const string IndustrialPath = "Assets/Art/Decals/IndustrialMarkings.png";
+        public const string GroundPath = "Assets/Art/Decals/GroundTraces.png";
+        public const string SpillsPath = "Assets/Art/Decals/BloodAndSpills.png";
+        static readonly string[] PackNames = { "Architectural Wear", "Combat Traces", "Industrial Markings", "Ground Traces", "Blood & Spills" };
         [SerializeField] Pack pack;
-        static string PackPath(Pack value) => value == Pack.CombatTraces ? CombatPath : WearPath;
+        static string PackPath(Pack value) => value switch
+        {
+            Pack.IndustrialMarkings => IndustrialPath,
+            Pack.GroundTraces => GroundPath,
+            Pack.BloodAndSpills => SpillsPath,
+            Pack.CombatTraces => CombatPath,
+            _ => WearPath
+        };
         const string Change = "Paint surface decals";
         const float MinSize = .1f, MaxSize = 6f;
         static readonly string[] WearLabels = {
@@ -31,11 +41,30 @@ namespace LevelDesign
             "Засохшая", "Волочение", "Разводы", "Россыпь",
             "Очередь", "Пробоина", "Копоть", "Рикошет"
         };
+        static readonly string[] IndustrialLabels = {
+            "Прямо", "Поворот", "Развилка", "Шевроны",
+            "Угол", "Стык", "Центр", "Границы",
+            "Опасность", "Барьер", "Штриховка", "Запрет",
+            "Радиация", "Напряжение", "Огонь", "Шестерня"
+        };
+        static readonly string[] GroundLabels = {
+            "Занос", "Протектор", "Гусеница", "Разворот",
+            "Ботинок", "Пыль", "Волочение", "Лапы",
+            "Масло", "Бочка", "Антифриз", "Сажа",
+            "Листья", "Бумага", "Стекло", "Крошка"
+        };
+        static readonly string[] SpillsLabels = {
+            "Дуга", "Шина", "Пальцы", "У стены",
+            "Швабра", "Засохшая", "Ручеёк", "Следы",
+            "Вода", "Пена", "Кофе", "Нанос",
+            "Топливо", "Нефть", "Химикаты", "Чернила"
+        };
         Pack previewPack;
         [SerializeField] bool alphaBlend;
         Vector2 scroll;
         [SerializeField] MeshRenderer target;
         [SerializeField] float size = 1.5f, rotation, opacity = .88f, spacing = .65f;
+        [SerializeField] float depth = .12f, maxAngle = 60f;
         [SerializeField] int tile;
         [SerializeField] Color tint = Color.white;
         bool paint, erase;
@@ -100,7 +129,14 @@ namespace LevelDesign
                 atlas = null;
                 SelectTile(0);
             }
-            var labels = pack == Pack.CombatTraces ? CombatLabels : WearLabels;
+            var labels = pack switch
+            {
+                Pack.IndustrialMarkings => IndustrialLabels,
+                Pack.GroundTraces => GroundLabels,
+                Pack.BloodAndSpills => SpillsLabels,
+                Pack.CombatTraces => CombatLabels,
+                _ => WearLabels
+            };
             if (!atlas)
             {
                 atlas = AssetDatabase.LoadAssetAtPath<Texture2D>(PackPath(pack));
@@ -132,7 +168,9 @@ namespace LevelDesign
                 if (GUILayout.Button("Сброс 0°")) rotation = 0;
                 if (GUILayout.Button("+90°")) rotation = Turn(rotation,90);
             }
-            if (EditorGUI.EndChangeCheck()) SceneView.RepaintAll();
+            depth = EditorGUILayout.Slider(new GUIContent("Глубина, м","Допуск с каждой стороны от плоскости кисти"),depth,.001f,1f);
+            maxAngle = EditorGUILayout.Slider(new GUIContent("Наклон граней, °","Допустимое отклонение от нормали под курсором"),maxAngle,1,89);
+            if (EditorGUI.EndChangeCheck()) { appliedAt = null; SceneView.RepaintAll(); }
             opacity = EditorGUILayout.Slider("Непрозрачность", opacity, .05f, 1);
             spacing = EditorGUILayout.Slider("Шаг × размер", spacing, .1f, 2);
             tint = EditorGUILayout.ColorField("Оттенок", tint);
@@ -152,7 +190,13 @@ namespace LevelDesign
             int count = 0;
             foreach (var g in groups) count += g.stamps.Count;
             EditorGUILayout.LabelField($"Следов {count}    Групп {groups.Count}    {labels[tile]}");
-            if (GUILayout.Button("Пересобрать выбранную поверхность"))
+            if (target.lightmapIndex >= 0 && target.lightmapIndex < 65534 && groups.Exists(g =>
+                g.TryGetComponent<MeshFilter>(out var f) && f.sharedMesh &&
+                !f.sharedMesh.HasVertexAttribute(VertexAttribute.TexCoord2)))
+                EditorGUILayout.HelpBox("Для наследования запечённого света пересоберите следы этой поверхности.",MessageType.Info);
+            bool rebuild = GUILayout.Button("Пересобрать выбранную поверхность");
+            bool project = count > 0 && GUILayout.Button("Применить глубину и наклон ко всем следам поверхности");
+            if (rebuild || project)
             {
                 ResetCache();
                 message = null;
@@ -165,6 +209,17 @@ namespace LevelDesign
                         continue;
                     }
                     SyncMaterial(g);
+                    if (project)
+                    {
+                        Undo.RecordObject(g,Change);
+                        for (int i = 0; i < g.stamps.Count; i++)
+                        {
+                            var mark = g.stamps[i];
+                            mark.depth = depth;
+                            mark.maxAngle = maxAngle;
+                            g.stamps[i] = mark;
+                        }
+                    }
                     if (g.transform.parent != target.transform)
                     {
                         Undo.RecordObject(g.transform, Change);
@@ -183,9 +238,14 @@ namespace LevelDesign
             tint = Color.white;
             erase = false;
             appliedAt = null;
-            alphaBlend = pack == Pack.CombatTraces
-                ? index is not (8 or 10 or 14)
-                : index is 3 or 4 or 5 or 6 or 7 or 11 or 15;
+            alphaBlend = pack switch
+            {
+                Pack.IndustrialMarkings => true,
+                Pack.GroundTraces => index is 5 or 9 or 10 or 12 or 13 or 14 or 15,
+                Pack.BloodAndSpills => index is 8 or 9 or 12 or 14 or 15,
+                Pack.CombatTraces => index is not (8 or 10 or 14),
+                _ => index is 3 or 4 or 5 or 6 or 7 or 11 or 15
+            };
             SceneView.RepaintAll();
         }
 
@@ -282,6 +342,21 @@ namespace LevelDesign
             }
             var matrix = target.transform.localToWorldMatrix;
             geometry.BakePreview(previewMesh,slot,stamp,matrix);
+            // DrawMeshNow has no renderer supplying Unity's per-draw lightmap binding.
+            int index = target.lightmapIndex;
+            var maps = style == Style.AlphaBlend && index >= 0 && index < 65534 &&
+                previewMesh.HasVertexAttribute(VertexAttribute.TexCoord2) ? LightmapSettings.lightmaps : null;
+            if (maps != null && index < maps.Length && maps[index]?.lightmapColor)
+            {
+                var data = maps[index];
+                previewMaterial.EnableKeyword("_DECAL_PREVIEW_LM");
+                previewMaterial.SetTexture("_PreviewMap",data.lightmapColor);
+                previewMaterial.SetTexture("_PreviewDirection",data.lightmapDir);
+                previewMaterial.SetFloat("_PreviewDirectional",data.lightmapDir ? 1 : 0);
+                previewMaterial.SetTexture("_PreviewShadowMask",data.shadowMask ? data.shadowMask : Texture2D.whiteTexture);
+                previewMaterial.SetVector("_PreviewST",target.lightmapScaleOffset);
+            }
+            else previewMaterial.DisableKeyword("_DECAL_PREVIEW_LM");
             if (previewMesh.vertexCount > 0 && previewMaterial.SetPass(0))
                 Graphics.DrawMeshNow(previewMesh,matrix);
         }
@@ -348,7 +423,7 @@ namespace LevelDesign
             var color = QualitySettings.activeColorSpace == ColorSpace.Linear ? tint.linear : tint;
             color.a = opacity;
             var stamp = new Stamp { point = local.MultiplyPoint3x4(p), right = local.MultiplyVector(right*size),
-                up = local.MultiplyVector(up*size), tile = tile, tint = color };
+                up = local.MultiplyVector(up*size), tile = tile, tint = color, depth = depth, maxAngle = maxAngle };
             var style = alphaBlend ? Style.AlphaBlend : Style.Multiply;
             // Don't composite the same translucent mark twice immediately after a click.
             if (e.type == EventType.Repaint && ok && !erase && stroke < 0 &&
@@ -446,7 +521,7 @@ namespace LevelDesign
         static Material Shared(Material source, Style style, Pack pack)
         {
             var m = MaterialFor(source,style,pack);
-            string prefix = pack == Pack.CombatTraces ? "CombatTraces" : "Wear";
+            string prefix = pack == Pack.ArchitecturalWear ? "Wear" : pack.ToString();
             string path = $"Assets/Art/Decals/{prefix}_{style}_{m.ComputeCRC():x8}.mat";
             var old = AssetDatabase.LoadAssetAtPath<Material>(path);
             if (old) { DestroyImmediate(m); return old; }
@@ -458,12 +533,7 @@ namespace LevelDesign
         {
             foreach (var root in r.gameObject.scene.GetRootGameObjects())
             foreach (var roof in root.GetComponentsInChildren<BunkerRoofView>(true))
-            {
-                using var owner = new SerializedObject(roof);
-                var list = owner.FindProperty("_roof");
-                for (int i=0;i<list.arraySize;i++)
-                    if (list.GetArrayElementAtIndex(i).objectReferenceValue == r) return roof;
-            }
+                if (roof.Owns(r)) return roof;
             return null;
         }
 
@@ -500,11 +570,13 @@ namespace LevelDesign
                 if (remove)
                 {
                     Undo.RecordObject(g,Change);
-                    var n = Vector3.Cross(stamp.right,stamp.up).normalized;
+                    var normalMatrix = r.transform.worldToLocalMatrix.transpose;
+                    var n = normalMatrix.MultiplyVector(Vector3.Cross(stamp.right,stamp.up)).normalized;
                     int removed = g.stamps.RemoveAll(s => {
-                        var v = s.point-stamp.point;
-                        return Vector3.Dot(n,Vector3.Cross(s.right,s.up)) > 0 && Mathf.Abs(Vector3.Dot(n,v)) < .002f &&
-                            r.transform.TransformVector(v).magnitude < r.transform.TransformVector(stamp.right).magnitude*.5f;
+                        var v = r.transform.TransformVector(s.point-stamp.point);
+                        var other = normalMatrix.MultiplyVector(Vector3.Cross(s.right,s.up)).normalized;
+                        return Vector3.Dot(n,other) > 0 && Mathf.Abs(Vector3.Dot(n,v)) <= Mathf.Max(.002f,stamp.depth) &&
+                            v.magnitude < r.transform.TransformVector(stamp.right).magnitude*.5f;
                     });
                     if (removed == 0) continue;
                     if (g.stamps.Count == 0)
@@ -549,7 +621,7 @@ namespace LevelDesign
             return null;
         }
 
-        static void Rebuild(SurfaceDecalBatch batch, DecalGeometry geo)
+        internal static void Rebuild(SurfaceDecalBatch batch, DecalGeometry geo)
         {
             var filter = batch.GetComponent<MeshFilter>();
             // A duplicate may reference the same mesh. Replace the reference instead of
@@ -557,11 +629,13 @@ namespace LevelDesign
             var mesh = new Mesh { name = batch.name };
             // The front-facing brush frame points left when viewed from outside.
             // Keep the original UV convention for existing prototype stamps.
+            var matrix = batch.receiver.transform.localToWorldMatrix;
             geo.Bake(mesh, batch.slot, batch.stamps,
-                batch.style != Style.Prototype && batch.receiver.localToWorldMatrix.determinant > 0);
+                batch.style != Style.Prototype && matrix.determinant > 0,matrix);
             Undo.RegisterCreatedObjectUndo(mesh, Change);
             Undo.RecordObject(filter, Change);
             filter.sharedMesh = mesh;
+            batch.SyncLightmap();
         }
     }
 }

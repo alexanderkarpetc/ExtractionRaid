@@ -13,6 +13,7 @@ Shader "ExtractionRaid/Surface Decal"
         _DitherTextureEnabled("Texture", Float) = 0
         _DitherSoftness("Softness", Float) = 0.1
         Dither("Dither", Float) = 0
+        [HideInInspector] _RoofFade("Roof fade", Float) = 0
         _Dither("Dither Fallback", Float) = 0
     }
     SubShader
@@ -32,18 +33,33 @@ Shader "ExtractionRaid/Surface Decal"
             #pragma vertex Vert
             #pragma fragment Frag
             #pragma multi_compile_fog
+            #pragma multi_compile _ LIGHTMAP_ON
+            #pragma multi_compile _ DIRLIGHTMAP_COMBINED
+            #pragma multi_compile _ LIGHTMAP_SHADOW_MIXING
+            #pragma multi_compile _ SHADOWS_SHADOWMASK
+            #pragma multi_compile _ _MAIN_LIGHT_SHADOWS _MAIN_LIGHT_SHADOWS_CASCADE _MAIN_LIGHT_SHADOWS_SCREEN
+            #pragma shader_feature_local _DECAL_PREVIEW_LM
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
             TEXTURE2D(_MainTex);
             SAMPLER(sampler_MainTex);
             TEXTURE2D(_DitherTexture);
             SAMPLER(sampler_DitherTexture);
+            #if defined(_DECAL_PREVIEW_LM)
+                TEXTURE2D(_PreviewMap);
+                TEXTURE2D(_PreviewDirection);
+                TEXTURE2D(_PreviewShadowMask);
+                SAMPLER(sampler_PreviewMap);
+            #endif
             CBUFFER_START(UnityPerMaterial)
+                float4 _PreviewST;
+                half _PreviewDirectional;
                 float4 _DitherTexture_ST;
                 half _DitherEnabled, Dither, _Dither, _ZoneDitherEnabled;
                 float _DitherPatternScale;
                 half _DitherTextureEnabled, _DitherSoftness;
                 half _AlphaBlend;
+                half _RoofFade;
             CBUFFER_END
             #include "EnvironmentDither.hlsl"
             struct Varyings
@@ -54,8 +70,10 @@ Shader "ExtractionRaid/Surface Decal"
                 half4 tint : COLOR;
                 half fog : TEXCOORD2;
                 float3 positionWS : TEXCOORD3;
+                float2 lightUV : TEXCOORD4;
             };
-            Varyings Vert(float3 p : POSITION, float2 uv : TEXCOORD0, float2 mask : TEXCOORD1, half4 tint : COLOR)
+            Varyings Vert(float3 p : POSITION, float2 uv : TEXCOORD0, float2 mask : TEXCOORD1,
+                float2 lightUV : TEXCOORD2, half4 tint : COLOR)
             {
                 Varyings o;
                 o.positionCS = TransformObjectToHClip(p);
@@ -64,6 +82,11 @@ Shader "ExtractionRaid/Surface Decal"
                 o.tint = tint;
                 o.fog = ComputeFogFactor(o.positionCS.z);
                 o.positionWS = TransformObjectToWorld(p);
+                #if defined(_DECAL_PREVIEW_LM)
+                    o.lightUV = lightUV * _PreviewST.xy + _PreviewST.zw;
+                #else
+                    o.lightUV = lightUV * unity_LightmapST.xy + unity_LightmapST.zw;
+                #endif
                 return o;
             }
             half4 Frag(Varyings i) : SV_Target
@@ -79,8 +102,32 @@ Shader "ExtractionRaid/Surface Decal"
                 {
                     float3 n = normalize(cross(ddy(i.positionWS), ddx(i.positionWS)));
                     if (dot(n, GetWorldSpaceViewDir(i.positionWS)) < 0) n = -n;
-                    Light main = GetMainLight();
-                    half3 light = max(0.12h, SampleSH(n) + main.color * saturate(dot(n, main.direction)));
+                    #if defined(LIGHTMAP_ON) || defined(_DECAL_PREVIEW_LM)
+                        #if defined(_DECAL_PREVIEW_LM)
+                            half3 gi = _PreviewDirectional > .5h
+                                ? SampleDirectionalLightmap(TEXTURE2D_ARGS(_PreviewMap,sampler_PreviewMap),
+                                    TEXTURE2D_ARGS(_PreviewDirection,sampler_PreviewMap),
+                                    i.lightUV,half4(1,1,0,0),n,true)
+                                : SampleSingleLightmap(TEXTURE2D_ARGS(_PreviewMap,sampler_PreviewMap),
+                                    i.lightUV,half4(1,1,0,0),true);
+                            half4 shadowMask = SAMPLE_TEXTURE2D(_PreviewShadowMask,sampler_PreviewMap,i.lightUV);
+                        #else
+                            half3 gi = SAMPLE_GI(i.lightUV,half3(0,0,0),n);
+                            half4 shadowMask = SAMPLE_SHADOWMASK(i.lightUV);
+                        #endif
+                        #if defined(_MAIN_LIGHT_SHADOWS_SCREEN)
+                            float4 coord = ComputeScreenPos(TransformWorldToHClip(i.positionWS));
+                        #else
+                            float4 coord = TransformWorldToShadowCoord(i.positionWS);
+                        #endif
+                        Light main = GetMainLight(coord,i.positionWS,shadowMask);
+                        MixRealtimeAndBakedGI(main,n,gi);
+                        half3 light = gi + main.color * (main.distanceAttenuation * main.shadowAttenuation *
+                            saturate(dot(n,main.direction)));
+                    #else
+                        Light main = GetMainLight();
+                        half3 light = max(0.12h, SampleSH(n) + main.color * saturate(dot(n, main.direction)));
+                    #endif
                     return half4(MixFog(color * light, i.fog), coverage);
                 }
                 half3 rgb = lerp(1.0h, color, coverage);
