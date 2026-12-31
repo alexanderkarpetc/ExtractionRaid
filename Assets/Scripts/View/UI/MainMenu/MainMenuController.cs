@@ -21,20 +21,27 @@ namespace View.UI.MainMenu
     {
         const string ArenaSceneName = "FactoryArena";
 
-        [SerializeField, Tooltip("Optional full-screen texture. Leave empty for the original background. Use Non Power of 2 = None on import.")]
+        [SerializeField, InspectorName("Station Texture"), Tooltip("Optional station override. Leave empty for the original background.")]
         Texture2D background;
 
         [Header("Menu audio")]
-        [SerializeField] AudioClip music;
+        [SerializeField, InspectorName("Station Music")] AudioClip music;
+        [SerializeField] AudioClip campMusic;
         [SerializeField] AudioClip selectionSound;
         [SerializeField] AudioClip pressSound;
         [SerializeField, Range(0, 1)] float musicVolume = .29f;
         [SerializeField, Range(0, 1)] float effectsVolume = MenuSounds.DefaultVolume;
 
+        [Header("Camp ambience")]
+        [SerializeField, Range(0, 1)] float campfireVolume = .56f;
+        [SerializeField, Range(0, 1)] float breezeVolume = .21f;
+        [SerializeField, Range(0, 1)] float canopyVolume = .25f;
+
         [Header("Station ambience")]
         [SerializeField, Range(0, 1)] float ambienceVolume = .25f;
 
-        AudioSource _wind, _station;
+        AudioSource _wind, _station, _campfire, _canopy;
+        Backdrop _audioBackdrop;
         readonly System.Random _variation = new System.Random();
         AudioClip[] _birds, _steam, _rails;
         float _ambienceFade, _nextEvent, _eventGain;
@@ -61,32 +68,63 @@ namespace View.UI.MainMenu
         {
             if (!_musicSource) _musicSource = CreateMenuSource(true);
             if (!_effectsSource) _effectsSource = gameObject.AddComponent<AudioSource>();
-            if (!music) music = Resources.Load<AudioClip>("Audio/Music/LastPlatform");
             _sounds = new MenuSounds(_root, _effectsSource, selectionSound, pressSound, effectsVolume);
             _sounds.Open();
-            _musicSource.clip = music;
-            _musicFade = 0;
-            _musicSource.volume = 0;
-            if (music) _musicSource.Play();
-            StartAmbience();
+            StartBackdropAudio();
         }
 
-        void StartAmbience()
+        void StartBackdropAudio()
         {
-            if (!_wind)
+            StopAmbience();
+            _audioBackdrop = backdrop;
+            bool camp = backdrop == Backdrop.Camp;
+            if (camp && !campMusic) campMusic = Resources.Load<AudioClip>("Audio/Music/CampHorizon");
+            if (!camp && !music) music = Resources.Load<AudioClip>("Audio/Music/LastPlatform");
+            _musicSource.Stop();
+            _musicSource.clip = camp ? campMusic : music;
+            _musicSource.volume = _musicFade = 0;
+            if (_musicSource.clip) _musicSource.Play();
+            _ambienceFade = 0;
+            if (camp)
             {
-                _wind = CreateMenuSource(true);
-                _wind.clip = Resources.Load<AudioClip>("Audio/Station/Wind");
-                _station = CreateMenuSource(false);
+                StartLoop(ref _wind, "Audio/Environment/Wind/wind_light_loop_b");
+                StartLoop(ref _campfire, "Audio/Environment/Emitters/campfire_loop");
+                StartLoop(ref _canopy, "Audio/Environment/Foliage/canopy_rustle_loop_b");
+                _campfire.panStereo = .1f;
+                _canopy.panStereo = -.18f;
+                // Let the two equal-length forest loops drift apart.
+                _canopy.pitch = .96f;
+                return;
+            }
+
+            StartLoop(ref _wind, "Audio/Station/Wind");
+            if (!_station) _station = CreateMenuSource(false);
+            if (_birds == null)
+            {
                 _birds = LoadVariants("Birds", 3);
                 _steam = LoadVariants("Steam", 2);
                 _rails = LoadVariants("Rail", 2);
             }
 
-            _wind.volume = _station.volume = _ambienceFade = 0;
-            if (_wind.clip) _wind.Play();
             _lastEvent = -1;
             _nextEvent = Time.unscaledTime + Range(2, 4);
+        }
+
+        void StartLoop(ref AudioSource source, string path)
+        {
+            if (!source) source = CreateMenuSource(true);
+            source.volume = 0;
+            source.clip = Resources.Load<AudioClip>(path);
+            if (source.clip) source.Play();
+        }
+
+        void StopAmbience()
+        {
+            StopSteam();
+            if (_station) _station.Stop();
+            if (_wind) _wind.Stop();
+            if (_campfire) _campfire.Stop();
+            if (_canopy) _canopy.Stop();
         }
 
         static AudioClip[] LoadVariants(string group, int count)
@@ -103,7 +141,15 @@ namespace View.UI.MainMenu
         {
             _ambienceFade = Mathf.MoveTowards(_ambienceFade, _leaving ? 0 : 1,
                 Time.unscaledDeltaTime * (_leaving ? 8f : .625f));
-            _wind.volume = ambienceVolume * AudioPreferences.AmbienceGain * _ambienceFade;
+            float level = AudioPreferences.AmbienceGain * _ambienceFade;
+            if (_audioBackdrop == Backdrop.Camp)
+            {
+                _wind.volume = breezeVolume * level;
+                _campfire.volume = campfireVolume * level;
+                _canopy.volume = canopyVolume * level;
+                return;
+            }
+            _wind.volume = ambienceVolume * level;
             _station.volume = _wind.volume * _eventGain;
             if (_leaving || Time.unscaledTime < _nextEvent || _station.isPlaying) return;
 
@@ -126,16 +172,15 @@ namespace View.UI.MainMenu
         void Update()
         {
 #if UNITY_EDITOR
-            if (!Application.IsPlaying(gameObject))
-            {
-                RefreshPreview();
-                return;
-            }
+            if (!Application.IsPlaying(gameObject)) return;
 #endif
             if (_settingsPanel != null && _settingsPanel.CaptureInput())
                 _captureFrame = Time.frameCount;
             if (!_musicSource) return;
-            if (!_backplate || !_frameSprite) SyncBackdrop(_root);
+            if (!_backplate || !_frameSprite || backdrop != _appliedBackdrop) SyncBackdrop(_root);
+            if (_campMaterial && backdrop == Backdrop.Camp)
+                _campMaterial.SetFloat("_Clock", Time.unscaledTime);
+            if (_audioBackdrop != backdrop) StartBackdropAudio();
             UpdateAmbience();
             SyncSteam();
             _musicFade = Mathf.MoveTowards(_musicFade, _leaving ? 0 : musicVolume,
@@ -176,7 +221,7 @@ namespace View.UI.MainMenu
             if (!Application.IsPlaying(gameObject))
             {
                 // UIDocument builds its root after this early-running component is enabled.
-                UnityEditor.EditorApplication.delayCall += RefreshPreview;
+                UnityEditor.EditorApplication.update += TickPreview;
                 return;
             }
 #endif
@@ -192,7 +237,7 @@ namespace View.UI.MainMenu
             RestorePanelClear();
             ReleaseBackdrop();
 #if UNITY_EDITOR
-            UnityEditor.EditorApplication.delayCall -= RefreshPreview;
+            UnityEditor.EditorApplication.update -= TickPreview;
             if (_preview != null)
             {
                 _preview.RemoveFromHierarchy();
@@ -203,9 +248,7 @@ namespace View.UI.MainMenu
             if (_settingsPanel != null && _settings.resolvedStyle.display == DisplayStyle.Flex) _settingsPanel.Close();
             _settingsPanel = null;
             StopAllCoroutines();
-            if (_wind) _wind.Stop();
-            StopSteam();
-            if (_station) _station.Stop();
+            StopAmbience();
             if (_musicSource) _musicSource.Stop();
             if (_effectsSource) _effectsSource.Stop();
             _sounds = null;

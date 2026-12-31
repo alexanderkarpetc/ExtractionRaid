@@ -39,8 +39,9 @@ namespace View.UI.MainMenu
             if (!isActiveAndEnabled || tree.panel == null) return;
             var surface = tree.Q("root");
             var image = tree.Q("backdrop");
-            var texture = background ? background : image.resolvedStyle.backgroundImage.texture;
             var cam = Camera.main;
+            var camp = PrepareCamp();
+            var texture = camp ? _camp : background ? background : image.resolvedStyle.backgroundImage.texture;
             if (!texture || !cam || cam.gameObject.scene != gameObject.scene || cam.aspect <= 0 ||
                 (cam.cullingMask & 1) == 0)
             {
@@ -55,18 +56,22 @@ namespace View.UI.MainMenu
             {
                 var host = new GameObject("Main menu backdrop") { hideFlags = HideFlags.HideAndDontSave };
                 _backplate = host.AddComponent<SpriteRenderer>();
+                _stationMaterial = _backplate.sharedMaterial;
                 _backplate.sortingOrder = short.MinValue;
                 _backplate.allowOcclusionWhenDynamic = false;
             }
 
-            // Match the menu's cover, left-center crop without stretching the artwork.
+            _appliedBackdrop = backdrop;
+            _backplate.sharedMaterial = camp ? _campMaterial : _stationMaterial;
+            if (stationFX && Application.IsPlaying(gameObject) && stationFX.gameObject.activeSelf == camp)
+                stationFX.gameObject.SetActive(!camp);
+
+            // Keep the campsite visible on narrower screens. Station FX are anchored left.
             if (!_frameSprite || _frameSprite.texture != texture || !Mathf.Approximately(_frameAspect, cam.aspect))
             {
                 if (_frameSprite) ReleaseTransient(_frameSprite);
                 _frameAspect = cam.aspect;
-                float height = Mathf.Min(texture.height, texture.width / _frameAspect);
-                float width = Mathf.Min(texture.width, height * _frameAspect);
-                var rect = new Rect(0, (texture.height - height) * .5f, width, height);
+                var rect = BackdropCrop(texture.width, texture.height, _frameAspect, camp);
                 _frameSprite = Sprite.Create(texture, rect, Vector2.one * .5f, 100f, 0, SpriteMeshType.FullRect);
                 _frameSprite.hideFlags = HideFlags.HideAndDontSave;
                 _backplate.sprite = _frameSprite;
@@ -83,9 +88,20 @@ namespace View.UI.MainMenu
             if (t.position != center || t.rotation != cam.transform.rotation)
                 t.SetPositionAndRotation(center, cam.transform.rotation);
             if (t.localScale != scale) t.localScale = scale;
-            FitStationFX(cam);
+            if (!camp) FitStationFX(cam);
             surface.style.backgroundColor = Color.clear;
             image.style.opacity = 0;
+        }
+
+        public static Rect BackdropCrop(float sourceWidth, float sourceHeight, float aspect, bool camp)
+        {
+            float height = Mathf.Min(sourceHeight, sourceWidth / aspect);
+            float width = Mathf.Min(sourceWidth, height * aspect);
+            float left = camp ? (sourceWidth - width) * .79f : 0;
+            float bottom = (sourceHeight - height) * .5f;
+            // The fire pit is 13% above the bottom. Keep it on ultrawide displays.
+            if (camp) bottom = Mathf.Min(bottom, sourceHeight * .09f);
+            return new Rect(left, bottom, width, height);
         }
 
         float FrameDistance(Camera cam) =>
@@ -93,6 +109,9 @@ namespace View.UI.MainMenu
 
         void ReleaseBackdrop()
         {
+            if (_campMaterial) ReleaseTransient(_campMaterial);
+            _campMaterial = null;
+            _camp = null;
             if (_backplate) ReleaseTransient(_backplate.gameObject);
             if (_frameSprite) ReleaseTransient(_frameSprite);
             _backplate = null;
@@ -108,6 +127,23 @@ namespace View.UI.MainMenu
 #if UNITY_EDITOR
         TemplateContainer _preview;
         VisualTreeAsset _previewAsset;
+        double _nextPreview;
+
+        // UIDocument can rebuild its root after scene load or a domain reload.
+        // ExecuteAlways.Update alone won't retry while the editor is idle.
+        void TickPreview()
+        {
+            double now = EditorApplication.timeSinceStartup;
+            if (now < _nextPreview || EditorApplication.isPlayingOrWillChangePlaymode ||
+                !this || !isActiveAndEnabled || gameObject.scene != UnityEngine.SceneManagement.SceneManager.GetActiveScene()) return;
+            _nextPreview = now + .1;
+            if (!_doc || _preview == null || _preview.parent != _doc.rootVisualElement ||
+                !_backplate || backdrop != _appliedBackdrop || !Mathf.Approximately(_frameAspect, Camera.main ? Camera.main.aspect : 0))
+            {
+                RefreshPreview();
+                EditorApplication.QueuePlayerLoopUpdate();
+            }
+        }
 
         void RefreshPreview()
         {

@@ -4,6 +4,32 @@ namespace View.UI.MainMenu
 {
     public partial class MainMenuController
     {
+        public enum Backdrop { Camp, Station }
+        [Header("Main menu background")]
+        [SerializeField, Tooltip("Camp = animated mountain campsite. Station = original railway station.")]
+        Backdrop backdrop = Backdrop.Camp;
+        public Backdrop CurrentBackdrop { get => backdrop; set => backdrop = value; }
+
+        Backdrop _appliedBackdrop;
+        Material _stationMaterial, _campMaterial;
+        Texture2D _camp;
+
+        bool PrepareCamp()
+        {
+            if (backdrop != Backdrop.Camp) return false;
+            if (_campMaterial && _camp) return true;
+            const string path = "UI/MainMenu/";
+            _camp = Resources.Load<Texture2D>(path + "Camp");
+            var shader = Resources.Load<Shader>(path + "CampAtmosphere");
+            var moon = Resources.Load<Texture2D>(path + "Moon");
+            var layers = Resources.Load<Texture2D>(path + "CampLayers");
+            if (!_camp || !shader || !shader.isSupported || !moon || !layers) return false;
+            _campMaterial = new Material(shader) { hideFlags = HideFlags.HideAndDontSave };
+            _campMaterial.SetTexture("_Moon", moon);
+            _campMaterial.SetTexture("_Layers", layers);
+            return true;
+        }
+
         [Header("Station particles")]
         [SerializeField] Transform stationFX;
         [SerializeField] ParticleSystem steamLeft;
