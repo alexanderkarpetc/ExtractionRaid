@@ -177,7 +177,7 @@ namespace View.UI.MainMenu
             if (_settingsPanel != null && _settingsPanel.CaptureInput())
                 _captureFrame = Time.frameCount;
             if (!_musicSource) return;
-            if (!_backplate || !_frameSprite || backdrop != _appliedBackdrop) SyncBackdrop(_root);
+            if (!_backplate || !_frameSprite || backdrop != _appliedBackdrop || NewYearChanged) SyncBackdrop(_root);
             if (_campMaterial && backdrop == Backdrop.Camp)
                 _campMaterial.SetFloat("_Clock", Time.unscaledTime);
             if (_audioBackdrop != backdrop) StartBackdropAudio();

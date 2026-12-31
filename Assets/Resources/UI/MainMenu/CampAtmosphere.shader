@@ -43,10 +43,21 @@ Shader "LastRun/Menu/Camp"
                 return smoothstep(.008,.34,max(rgb.r,max(rgb.g,rgb.b)));
             }
 
+            float4 cloudSample(float2 uv)
+            {
+                float3 rgb = layer(uv,float2(0,1));
+                float a = cloudDensity(rgb);
+                return float4(rgb*a,a);
+            }
+
             // Image space in source pixels, origin at the top left, independent of camera crop.
             float3 sky(float3 col, float2 p, float t)
             {
-                float2 d = (p-float2(1088+35*sin(.017*t),139-19*sin(.023*t)))/102;
+                // Positive Y points down. Reset only after the disc has set behind the ridge.
+                float passTime = frac((t+30)/360)*360;
+                float2 center = lerp(float2(1038,107),float2(1250,270),passTime/360);
+                float moonFade = smoothstep(0,16,passTime)*(1-smoothstep(344,360,passTime));
+                float2 d = (p-center)/102;
                 float r = length(d);
                 // Trace the skyline below the lunar orbit. Keep the lit peaks in front.
                 float ridge = min(182+.34*abs(p.x-968), min(164+.46*abs(p.x-1097),
@@ -56,21 +67,24 @@ Shader "LastRun/Menu/Camp"
                 float2 uv = .5+float2(.49,-.49)*d;
                 float3 moon = tex2Dlod(_Moon,float4(uv,0,0)).rgb;
                 float3 skyColor = col;
-                col += visible*float3(.13,.046,.016)*exp(-3*r*r);
-                col = lerp(col,moon,visible*(1-smoothstep(.991,1,r))*.94);
+                col += moonFade*visible*float3(.13,.046,.016)*exp(-3*r*r);
+                col = lerp(col,moon,moonFade*visible*(1-smoothstep(.991,1,r))*.94);
 
                 float2 cloudUV = float2(frac((p.x-3*t)/540),1-(p.y-56)/106);
                 float3 cloud = layer(cloudUV,float2(0,1));
-                // Feather only the silhouette. Keep the painted detail sharp inside.
                 float core = cloudDensity(cloud);
-                float2 edge = float2(2.5/540,3.0/106);
-                float sides = cloudDensity(layer(cloudUV+edge,float2(0,1)))
-                            + cloudDensity(layer(cloudUV-edge,float2(0,1)))
-                            + cloudDensity(layer(cloudUV+float2(edge.x,-edge.y),float2(0,1)))
-                            + cloudDensity(layer(cloudUV-float2(edge.x,-edge.y),float2(0,1)));
-                float coverage = (.4*core+.15*sides)*smoothstep(.07,.29,cloudUV.y);
-                // Tint the cloud with the sky before moonlight, so the core hides the disc.
-                float3 cloudColor = lerp(skyColor,cloud,.58*core);
+                float2 edge = float2(1.7/540,1.4/106);
+                float4 sides = cloudSample(cloudUV+edge)+cloudSample(cloudUV-edge)
+                             + cloudSample(cloudUV+float2(edge.x,-edge.y))
+                             + cloudSample(cloudUV-float2(edge.x,-edge.y));
+                float coverage = (.4*core+.15*sides.a)*smoothstep(.07,.29,cloudUV.y);
+                // Extend the interior colour over black-matted edges without blurring the core.
+                float3 rim = max(skyColor,sides.rgb/max(sides.a,.001));
+                float interior = smoothstep(2.5,4,sides.a)*core;
+                float3 pigment = lerp(max(cloud,rim),cloud,interior);
+                float3 cloudColor = lerp(skyColor,pigment,.58);
+                // Transmit soft backlight through the fringe, never through the opaque core.
+                cloudColor += .42*(1-interior)*max(col-skyColor,0);
                 return lerp(col,cloudColor,coverage*visible*smoothstep(650,850,p.x));
             }
 

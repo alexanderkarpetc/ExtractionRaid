@@ -88,6 +88,7 @@ namespace View.UI.MainMenu
             if (t.position != center || t.rotation != cam.transform.rotation)
                 t.SetPositionAndRotation(center, cam.transform.rotation);
             if (t.localScale != scale) t.localScale = scale;
+            SyncNewYear(camp);
             if (!camp) FitStationFX(cam);
             surface.style.backgroundColor = Color.clear;
             image.style.opacity = 0;
@@ -109,6 +110,7 @@ namespace View.UI.MainMenu
 
         void ReleaseBackdrop()
         {
+            ReleaseNewYear();
             if (_campMaterial) ReleaseTransient(_campMaterial);
             _campMaterial = null;
             _camp = null;
@@ -138,7 +140,8 @@ namespace View.UI.MainMenu
                 !this || !isActiveAndEnabled || gameObject.scene != UnityEngine.SceneManagement.SceneManager.GetActiveScene()) return;
             _nextPreview = now + .1;
             if (!_doc || _preview == null || _preview.parent != _doc.rootVisualElement ||
-                !_backplate || backdrop != _appliedBackdrop || !Mathf.Approximately(_frameAspect, Camera.main ? Camera.main.aspect : 0))
+                !_backplate || backdrop != _appliedBackdrop || NewYearChanged ||
+                !Mathf.Approximately(_frameAspect, Camera.main ? Camera.main.aspect : 0))
             {
                 RefreshPreview();
                 EditorApplication.QueuePlayerLoopUpdate();
