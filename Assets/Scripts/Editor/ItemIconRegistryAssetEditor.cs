@@ -22,6 +22,8 @@ namespace Editor
         {
             serializedObject.Update();
 
+            if (GUILayout.Button("Browse Item Icons"))
+                ItemIconBrowserWindow.ShowRegistry((ItemIconRegistryAsset)target);
             DrawToolbar();
             EditorGUILayout.Space(4);
             DrawStats();

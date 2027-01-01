@@ -20,9 +20,16 @@ into cached runtime stats. `WeaponSyncSystem` rebuilds equipped state when the s
   Buttstock and Magazine mods have no models yet.
 - `Raid → Weapons → Build Weapon Attachments` builds the mod prefabs, mounts and links. Existing mounts are kept.
 - `WeaponPreviewElement` is the 3D weapon picture in the Weapon Builder and the attachment editor.
-- Weapon icons are `UI/WeaponIcons/Icon_Weapon_<PayloadId>_<DeliveryId>`, with a shadow of the same name in
-  `UI/Atomic/Surfaces/Shadows`. A new core needs one per pair (`render_icons.py`, then `finish_icons.py`);
-  a missing icon falls back to the registry's `Weapon` icon.
+- [WeaponIconCache](../../Assets/Scripts/View/UI/WeaponIconCache.cs) belongs to App. Inventory, shops,
+  buyback, repair and hotbar share a picture by payload, delivery and sorted visible attachment slots/IDs.
+  Install/remove must replace the attachment array so bound slots detect changes. Stats, ammo and
+  attachments without a model do not invalidate the picture.
+- First display queues one capture using WeaponPreviewElement. Keep the pair art in
+  `UI/WeaponIcons/Icon_Weapon_<PayloadId>_<DeliveryId>` and its Atomic shadow as a loading/error
+  fallback. The registry Weapon sprite covers missing pairs. The interactive builder remains live 3D.
+- Generated PNGs under `Application.persistentDataPath/WeaponIcons/<version>` are disposable local
+  data. Bump WeaponIconCache.Version when replacing models, mounts, materials or render settings
+  under unchanged IDs. In-memory textures live until App shutdown.
 - Attachment slots and compatibility are data-driven. Installation is authoritative in
   `AttachmentInstallSystem`; UI may preview but cannot decide compatibility or stat application.
   The attachment editor also takes mods from the stash in the hideout, after the backpack. Removed mods

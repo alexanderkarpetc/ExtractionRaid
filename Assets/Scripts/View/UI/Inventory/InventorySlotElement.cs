@@ -1,4 +1,5 @@
 using Adapters;
+using ApplicationCore;
 using Constants;
 using State;
 using Systems;
@@ -219,6 +220,7 @@ namespace View.UI.Inventory
             if (hidden) item = null;
             SlotRef = slotRef;
             CurrentItem = item;
+            if (item == null || !item.HasWeaponConfiguration) ClearWeapon();
             EnableInClassList("has-item", item != null);
 
             if (item == null)
@@ -387,6 +389,8 @@ namespace View.UI.Inventory
         string _fallbackId;
         Texture2D _fallbackArt;
         string _weaponPayload, _weaponDelivery;
+        AttachmentInstance[] _weaponMods;
+        WeaponIconCache.Picture _picture;
         Texture2D _weaponArt;
 
         void UpdateIcon(ItemState item)
@@ -406,26 +410,45 @@ namespace View.UI.Inventory
             if (key != _shadowKey)
             {
                 _shadowKey = key;
-                var texture = key == null ? null : Resources.Load<Texture2D>("UI/Atomic/Surfaces/Shadows/" + key);
+                var texture = _picture?.Shadow;
+                if (!texture && key != null) texture = Resources.Load<Texture2D>("UI/Atomic/Surfaces/Shadows/" + key);
                 _shadow.style.backgroundImage = texture ? new StyleBackground(texture) : StyleKeyword.None;
             }
             if (hasIcon)
                 _icon.style.backgroundImage = sprite != null ? new StyleBackground(sprite) : new StyleBackground(fallback);
         }
 
-        // Slots rebind often, so the picture is looked up only when the cores change.
+        void ClearWeapon()
+        {
+            if (_picture != null && _picture.Pending) _picture.Ready -= OnWeaponReady;
+            _picture = null;
+            _weaponPayload = _weaponDelivery = null;
+            _weaponMods = null;
+            _weaponArt = null;
+        }
+
+        void OnWeaponReady()
+        {
+            if (CurrentItem != null) UpdateIcon(CurrentItem);
+        }
+
+        // AttachmentInstallSystem replaces the array. Ammo and durability changes reuse the image.
         Texture2D WeaponArt(ItemState item)
         {
             if (!item.HasWeaponConfiguration) return null;
-            string payload = item.WeaponConfiguration.Payload.DefinitionId;
-            string delivery = item.WeaponConfiguration.Delivery.DefinitionId;
-            if (_weaponPayload != payload || _weaponDelivery != delivery)
+            var build = item.WeaponConfiguration;
+            if (_weaponPayload != build.Payload.DefinitionId || _weaponDelivery != build.Delivery.DefinitionId ||
+                !ReferenceEquals(_weaponMods, build.Attachments))
             {
-                _weaponPayload = payload;
-                _weaponDelivery = delivery;
-                _weaponArt = AtomicArt.ForWeapon(item);
+                ClearWeapon();
+                _weaponPayload = build.Payload.DefinitionId;
+                _weaponDelivery = build.Delivery.DefinitionId;
+                _weaponMods = build.Attachments;
+                if (App.IsInitialized) _picture = App.Instance.WeaponIcons?.Request(build);
+                if (_picture != null && _picture.Pending) _picture.Ready += OnWeaponReady;
+                if (_picture?.Icon == null) _weaponArt = AtomicArt.ForWeapon(item);
             }
-            return _weaponArt;
+            return _picture?.Icon ?? _weaponArt;
         }
 
         // ── Drag visuals (Stage 2) ────────────────────────────

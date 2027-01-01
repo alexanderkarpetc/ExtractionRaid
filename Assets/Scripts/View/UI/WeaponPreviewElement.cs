@@ -18,6 +18,7 @@ namespace View.UI
         const int   MaxTextureWidth = 1600;
 
         static int s_stages;
+        bool _iconStage;
 
         GameObject _stage;
         Transform _turntable;
@@ -54,6 +55,13 @@ namespace View.UI
         public void Show(PayloadCoreDefinition payload, DeliveryCoreDefinition delivery,
             AttachmentInstance[] mods = null, ICoreDefinitionRegistry registry = null)
         {
+            Prepare(payload, delivery, mods, registry);
+            Draw();
+        }
+
+        void Prepare(PayloadCoreDefinition payload, DeliveryCoreDefinition delivery,
+            AttachmentInstance[] mods, ICoreDefinitionRegistry registry)
+        {
             GameObject basePrefab = null;
             GameObject barrelPrefab = delivery != null ? delivery.BarrelPrefab : null;
             if (payload != null) payload.ResolveModels(delivery, out basePrefab, out barrelPrefab);
@@ -71,7 +79,6 @@ namespace View.UI
             if (_model.TryGetComponent<WeaponView>(out var view)) view.SetAttachments(mods, registry);
             LayerUtils.SetLayerRecursively(_model, LayerUtils.UI);
             Center();
-            Draw();
         }
 
         /// <summary>Removes the model, its stage and the texture. Call when the window closes.</summary>
@@ -99,7 +106,7 @@ namespace View.UI
         {
             // Two windows can be open at once, so every stage gets its own place.
             _stage = new GameObject("Weapon Preview");
-            _stage.transform.position = new Vector3(20f * (s_stages++ % 8), 600f, 0f);
+            _stage.transform.position = new Vector3(_iconStage ? -20f : 20f * (s_stages++ % 8), 600f, 0f);
             _turntable = new GameObject("Turntable").transform;
             _turntable.SetParent(_stage.transform, false);
 
@@ -164,6 +171,34 @@ namespace View.UI
             _model.transform.position -= bounds.center - _turntable.position;
         }
 
+        // Share the exact model assembly and lights with the interactive builder.
+        internal static Color32[] RenderIcon(PayloadCoreDefinition payload, DeliveryCoreDefinition delivery,
+            AttachmentInstance[] mods, ICoreDefinitionRegistry registry)
+        {
+            const int resolution = 512;
+            var preview = new WeaponPreviewElement { _iconStage = true };
+            var previous = RenderTexture.active;
+            Texture2D image = null;
+            try
+            {
+                preview.Prepare(payload, delivery, mods, registry);
+                if (!preview._model || preview._extents == Vector3.zero) return null;
+                preview._yaw = -108f;
+                preview._camera.transform.localRotation *= Quaternion.Euler(0, 0, -36);
+                preview.Render(resolution, resolution);
+                RenderTexture.active = preview._texture;
+                image = new Texture2D(resolution, resolution, TextureFormat.RGBA32, false);
+                image.ReadPixels(new Rect(0, 0, resolution, resolution), 0, 0, false);
+                return image.GetPixels32();
+            }
+            finally
+            {
+                RenderTexture.active = previous;
+                if (image) Object.Destroy(image);
+                preview.Release();
+            }
+        }
+
         void Draw()
         {
             var rect = contentRect;
@@ -172,6 +207,12 @@ namespace View.UI
             // Drawn at up to twice the layout size, which also smooths the edges.
             int width = Mathf.Min(MaxTextureWidth, Mathf.RoundToInt(rect.width * 2f));
             int height = Mathf.Max(1, Mathf.RoundToInt(width * rect.height / rect.width));
+            Render(width, height);
+            MarkDirtyRepaint();
+        }
+
+        void Render(int width, int height)
+        {
             if (_texture == null || _texture.width != width || _texture.height != height)
             {
                 _camera.targetTexture = null;
@@ -179,7 +220,7 @@ namespace View.UI
                 if (_texture != null) Object.Destroy(_texture);
                 _raw = new RenderTexture(width, height, 24, RenderTextureFormat.ARGB32);
                 _texture = new RenderTexture(width, height, 0, RenderTextureFormat.ARGB32);
-                style.backgroundImage = Background.FromRenderTexture(_texture);
+                if (!_iconStage) style.backgroundImage = Background.FromRenderTexture(_texture);
             }
             _camera.targetTexture = _raw;
 
@@ -187,14 +228,13 @@ namespace View.UI
             float aspect = (float)width / height;
             float radius = new Vector2(_extents.x, _extents.z).magnitude;
             _camera.aspect = aspect;
-            _camera.orthographicSize = Padding * Mathf.Max(radius / aspect, _extents.y + radius * 0.25f);
+            _camera.orthographicSize = _iconStage ? _extents.magnitude * 1.03f : Padding * Mathf.Max(radius / aspect, _extents.y + radius * 0.25f);
             _turntable.localRotation = Quaternion.Euler(0f, _yaw, 0f);
 
             var previous = RenderTexture.active;
             _camera.Render();
             Graphics.Blit(_raw, _texture, _cutout);
             RenderTexture.active = previous;
-            MarkDirtyRepaint();
         }
     }
 }

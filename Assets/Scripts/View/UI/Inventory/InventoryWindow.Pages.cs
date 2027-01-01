@@ -274,7 +274,11 @@ namespace View.UI.Inventory
 
         void SetPicture(VisualElement picture, ItemState item)
         {
-            var weapon = AtomicArt.ForWeapon(item);
+            var icon = item.HasWeaponConfiguration
+                ? App.Instance.WeaponIcons?.Request(item.WeaponConfiguration) : null;
+            if (icon != null && icon.Pending)
+                icon.Ready += () => picture.style.backgroundImage = new StyleBackground(icon.Icon);
+            var weapon = icon?.Icon ?? AtomicArt.ForWeapon(item);
             if (weapon != null) picture.style.backgroundImage = new StyleBackground(weapon);
             else SetPicture(picture, item.DefinitionId);
         }

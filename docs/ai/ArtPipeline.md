@@ -39,6 +39,14 @@ Keep a single texture at the `UI/MainMenu/Camp` Resources key.
 - For material textures, request neutral lighting, no baked highlights or shadows where appropriate, and seamless tiling when required. Inspect before import.
 - For architectural surface textures in Nano Banana, start with [SurfaceStyle/Style.txt](../../../ArtRepo/ArtSource/NanoBanana/SurfaceStyle/Style.txt) and the approved references alongside it (`WornMetal.png`, `T_Wall_01.png`, `T_Wall_Floor12.png`). Include the style text in the prompt for each generation.
 
+### Inventory icons
+
+Use the approved [inventory style sheet](../../../ArtRepo/ArtSource/NanoBanana/InventoryV1/00-Style.jpg)
+and [generation guide](../../../ArtRepo/ArtSource/NanoBanana/InventoryV1/Style.md) for Nano Banana.
+Keep wear localized and silhouettes readable at 80 and 112 px on the Atomic slot.
+Use the source manifest for cell IDs. Review chroma-key edges and transparent materials before import.
+See [UI styling](ui-styling.md#atomic-inventory) for registry precedence and shadow baking.
+
 ## 3D generation
 
 - For new visible models, use Tripo or Meshy through MCP. Do not build props or characters

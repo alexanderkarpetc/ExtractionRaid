@@ -32,6 +32,7 @@ namespace ApplicationCore
         public bool IsTestFight => _testFightLevelId != null;
         public QuestDatabase QuestDatabase { get; private set; }
         public CoreDefinitionDatabase CoreDefinitionDatabase { get; private set; }
+        internal View.UI.WeaponIconCache WeaponIcons { get; private set; }
         public ICoreDefinitionRegistry CoreDefinitions { get; private set; }
 
         // Set when a raid ends (death from ProcessDeathEvents, or RequestExtraction).
@@ -137,6 +138,7 @@ namespace ApplicationCore
             if (CoreDefinitionDatabase != null)
             {
                 CoreDefinitions = new DatabaseCoreDefinitionRegistry(CoreDefinitionDatabase);
+                WeaponIcons = new View.UI.WeaponIconCache(CoreDefinitions);
             }
             else
             {
@@ -442,6 +444,7 @@ namespace ApplicationCore
 
         public void LateTick()
         {
+            WeaponIcons?.Tick();
             using (MkDestructible.Auto()) _destructiblePresenter.LateTick(RaidSession);
             using (MkPlayer.Auto()) _playerPresenter.LateTick(RaidSession);
             // RagdollPresenter MUST run before BotPresenter — it grabs character body GO
@@ -498,6 +501,7 @@ namespace ApplicationCore
         {
             if (_instance == null) return;
 
+            _instance.WeaponIcons?.Dispose();
             _instance.DisposePresenters();
             _instance.EndRaid();
             _instance.Arena?.Dispose();
