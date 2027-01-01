@@ -15,7 +15,11 @@ namespace Tests.EditMode
             float aspect = (float)width / height;
             var frame = MainMenuController.BackdropCrop(1376, 768, aspect, true);
             Assert.That(frame.width / frame.height, Is.EqualTo(aspect).Within(.001f));
-            Assert.That(frame.Contains(new Vector2(750, 100)), Is.True);
+            var anchor = MainMenuController.CampfireViewport(frame, 1376, 768);
+            Assert.That(new Rect(0, 0, 1, 1).Contains(anchor), Is.True);
+            var pit = Rect.NormalizedToPoint(frame, anchor);
+            Assert.That(pit.x, Is.EqualTo(752).Within(.01f));
+            Assert.That(pit.y, Is.EqualTo(138).Within(.01f));
             Assert.That(frame.Contains(new Vector2(1034, 438)), Is.True);
         }
 

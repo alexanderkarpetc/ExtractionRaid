@@ -30,6 +30,34 @@ namespace View.UI.MainMenu
             return true;
         }
 
+        [Header("Camp particles")]
+        [SerializeField, Tooltip("Camera child following the fire pit. Author effects under Campfire.")]
+        Transform campFX;
+
+        // Fire pit in CampAtmosphere's design coordinates, converted to bottom-left UV.
+        public static Vector2 CampfireViewport(Rect frame, float width, float height) =>
+            Rect.PointToNormalized(frame, new Vector2(width * (752f / 1376), height * (138f / 768)));
+
+        void SyncSceneFX(Camera cam, bool camp)
+        {
+            if (camp && campFX)
+            {
+                var uv = CampfireViewport(_frameSprite.rect, _camp.width, _camp.height);
+                float depth = campFX.localPosition.z;
+                var position = cam.ViewportToWorldPoint(new Vector3(uv.x, uv.y, depth));
+                float height = cam.orthographic ? 2 * cam.orthographicSize
+                    : 2 * depth * Mathf.Tan(.5f * cam.fieldOfView * Mathf.Deg2Rad);
+                var scale = Vector3.one * (height * _camp.height / _frameSprite.rect.height / ReferenceHeight);
+                if (campFX.position != position) campFX.position = position;
+                if (campFX.localScale != scale) campFX.localScale = scale;
+            }
+            if (!camp) FitStationFX(cam);
+            if (campFX && campFX.gameObject.activeSelf != camp) campFX.gameObject.SetActive(camp);
+            if (stationFX && stationFX.gameObject.activeSelf == camp) stationFX.gameObject.SetActive(!camp);
+        }
+
+        const float ReferenceHeight = 11.547005f; // 60 degree FOV at distance 10
+
         [Header("Station particles")]
         [SerializeField] Transform stationFX;
         [SerializeField] ParticleSystem steamLeft;
@@ -38,12 +66,11 @@ namespace View.UI.MainMenu
         ParticleSystem _activeSteam;
         float _steamClock;
 
-        // The three emitters are authored at 16:9. Only the parent follows the
+        // Station emitters are authored at 16:9. Only the parent follows the
         // backdrop crop, leaving the local transforms and particle modules editable.
         void FitStationFX(Camera cam)
         {
-            if (!stationFX || !Application.IsPlaying(gameObject)) return;
-            const float referenceHeight = 11.547005f; // 60 degree FOV at distance 10
+            if (!stationFX) return;
             const float aspect = 16f / 9f;
             var pos = stationFX.localPosition;
             float height = cam.orthographic ? 2 * cam.orthographicSize
@@ -51,7 +78,7 @@ namespace View.UI.MainMenu
             float fullHeight = height * Mathf.Max(1, cam.aspect / aspect);
             pos.x = (fullHeight * aspect - height * cam.aspect) * .5f;
             stationFX.localPosition = pos;
-            stationFX.localScale = Vector3.one * (fullHeight / referenceHeight);
+            stationFX.localScale = Vector3.one * (fullHeight / ReferenceHeight);
         }
 
         int SelectSteamPort(int variant)

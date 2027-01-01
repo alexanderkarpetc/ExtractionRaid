@@ -63,8 +63,6 @@ namespace View.UI.MainMenu
 
             _appliedBackdrop = backdrop;
             _backplate.sharedMaterial = camp ? _campMaterial : _stationMaterial;
-            if (stationFX && Application.IsPlaying(gameObject) && stationFX.gameObject.activeSelf == camp)
-                stationFX.gameObject.SetActive(!camp);
 
             // Keep the campsite visible on narrower screens. Station FX are anchored left.
             if (!_frameSprite || _frameSprite.texture != texture || !Mathf.Approximately(_frameAspect, cam.aspect))
@@ -89,7 +87,7 @@ namespace View.UI.MainMenu
                 t.SetPositionAndRotation(center, cam.transform.rotation);
             if (t.localScale != scale) t.localScale = scale;
             SyncNewYear(camp);
-            if (!camp) FitStationFX(cam);
+            SyncSceneFX(cam, camp);
             surface.style.backgroundColor = Color.clear;
             image.style.opacity = 0;
         }
