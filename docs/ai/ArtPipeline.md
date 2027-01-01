@@ -2,6 +2,15 @@
 
 Read this before generating, importing, or optimizing game art for ExtractionRaid.
 
+## Main menu campsite
+
+Use `E:\ExtractionRaid\ArtRepo\ArtSource\UI\MainMenu\Camp.png` as the master for every
+campsite background edit. Take reference crops from this PNG, composite changes into
+the master at 3870 × 2160, and check unchanged regions before exporting. Keep seasonal
+overlays, UI and animated effects separate. Copy the approved PNG unchanged to
+`Assets/Resources/UI/MainMenu/Camp.png` for Unity, preserving its existing `.meta`.
+Keep a single texture at the `UI/MainMenu/Camp` Resources key.
+
 ## Art direction and reuse
 
 - **Excluded source — `PolygonApocalypse`**. Everything in that folder is legacy third-party
