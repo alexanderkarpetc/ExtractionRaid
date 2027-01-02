@@ -74,7 +74,7 @@ namespace View.UI
             {
                 "Metal_Parts" or "Gunpowder" or "Scatter" or "SingleAction" or
                 "Cloth" or "Adhesive" or "Chemicals" or "Plastic" or "BallisticRound" or
-                "LaserCharge" or "Basic_Scope" or "Extended_Mag" or "Long_Barrel" or
+                "Plasma" or "LaserCharge" or "Basic_Scope" or "Extended_Mag" or "Long_Barrel" or
                 "Stabilized_Stock" or "Recoil_Grip" or "Electronics" => id,
                 "Advanced_Scope" => "Basic_Scope",
                 "Fast_Reload_Mag" => "Extended_Mag",

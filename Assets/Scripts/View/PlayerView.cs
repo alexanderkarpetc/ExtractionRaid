@@ -105,7 +105,7 @@ namespace View
                         _body.SwapWeaponModel(
                             state.EquippedWeapon.BasePrefab,
                             state.EquippedWeapon.BarrelPrefab,
-                            state.EquippedWeapon.PrefabId);
+                            state.EquippedWeapon.PrefabId, state.EquippedWeapon.PayloadDefinition is State.PlasmaPayloadDefinition);
                         _onMuzzlePointChanged?.Invoke(_body.MuzzlePoint);
                     }
                     if (_body.WeaponView != null)

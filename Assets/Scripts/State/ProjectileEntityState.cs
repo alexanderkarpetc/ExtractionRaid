@@ -19,6 +19,8 @@ namespace State
         public float BleedChance;
         public EId TargetedEntityId; // EId of the character the player aimed at (convergence), default = not targeted
         public PayloadArchetypeKey Archetype; // A2 — drives per-payload impact VFX dispatch.
+        public Vector3 Origin;
+        public FiringPattern Pattern;
         public int PierceRemaining;           // characters this shot still passes through (laser pistol overdrive)
         public EId LastPiercedId;             // the last character pierced; its repeat hits are ignored
 
@@ -34,6 +36,7 @@ namespace State
                 Id = id,
                 OwnerId = ownerId,
                 Position = position,
+                Origin = position,
                 Direction = direction,
                 Speed = speed,
                 SpawnTime = spawnTime,

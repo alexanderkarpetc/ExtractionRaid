@@ -65,7 +65,7 @@ namespace Systems
                     damage *= projectile.HeadshotDamageMultiplier;
 
                 // Helmet ricochet check (before armor damage reduction)
-                if (isHeadshot && state.ArmorMap.TryGetValue(hit.TargetId, out var ricoSlots))
+                if (projectile?.Archetype != PayloadArchetypeKey.Plasma && isHeadshot && state.ArmorMap.TryGetValue(hit.TargetId, out var ricoSlots))
                 {
                     var helmet = ricoSlots.Helmet;
                     float ricochetRoll = randomProvider != null ? randomProvider() : Random.value;
@@ -234,6 +234,8 @@ namespace Systems
                         // still filters out body/head hits via StringPayload, тому передача
                         // non-zero direction here безпечна для wall decal logic.
                         context.Events.ProjectileHit(hit.ProjectileId, hit.HitPoint, proj.Direction, hitType, proj.Archetype);
+                        if (proj.Archetype == PayloadArchetypeKey.Plasma)
+                            PlasmaSystem.Impact(state, proj, hit.HitPoint, hit.TargetId, in context);
                         if (proj.PierceRemaining > 0)
                         {
                             proj.PierceRemaining--;
@@ -248,7 +250,7 @@ namespace Systems
             }
         }
 
-        static bool IsRolling(RaidState state, EId targetId)
+        internal static bool IsRolling(RaidState state, EId targetId)
         {
             if (state.PlayerEntity != null && targetId == state.PlayerEntity.Id)
                 return state.PlayerEntity.IsRolling;

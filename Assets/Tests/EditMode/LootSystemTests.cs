@@ -527,7 +527,7 @@ namespace Tests.EditMode
         // ── Tier 6 G2: Module Loot Economy ────────────────────
 
         static readonly System.Collections.Generic.HashSet<string> ExpectedModuleIds =
-            new() { "BallisticRound", "LaserCharge", "SingleAction", "Auto", "Scatter", "LeverAction" };
+            new() { "BallisticRound", "LaserCharge", "Plasma", "SingleAction", "Auto", "Scatter", "LeverAction" };
 
         [Test]
         public void ModuleCache_RegistryLookup_Succeeds()

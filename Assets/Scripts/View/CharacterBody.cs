@@ -173,7 +173,7 @@ namespace View
         /// barrel становиться child of base's DeliverySocket. RightHandGrip resolves on base.
         /// Returns the new WeaponView (or null if assembly failed).
         /// </summary>
-        public WeaponView SwapWeaponModel(GameObject basePrefab, GameObject barrelPrefab, string prefabIdForTracking = null)
+        public WeaponView SwapWeaponModel(GameObject basePrefab, GameObject barrelPrefab, string prefabIdForTracking = null, bool plasma = false)
         {
             if (_currentWeaponModel != null)
                 Destroy(_currentWeaponModel);
@@ -190,6 +190,7 @@ namespace View
             _currentWeaponModel.transform.localRotation = Quaternion.identity;
 
             _currentWeaponView = _currentWeaponModel.GetComponent<WeaponView>();
+            if (plasma) _currentWeaponView?.TintPlasmaReceiver();
             _currentWeaponView?.AttachDelivery(barrelPrefab);
 
             if (_rightHandIK != null)

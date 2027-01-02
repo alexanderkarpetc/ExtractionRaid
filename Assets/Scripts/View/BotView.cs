@@ -74,7 +74,8 @@ namespace View
 
         WeaponView ShowWeapon(WeaponEntityState weapon)
         {
-            var model = _body.SwapWeaponModel(weapon.BasePrefab, weapon.BarrelPrefab, weapon.PrefabId);
+            var model = _body.SwapWeaponModel(weapon.BasePrefab, weapon.BarrelPrefab, weapon.PrefabId,
+                weapon.PayloadDefinition is State.PlasmaPayloadDefinition);
             if (model != null) model.SetAttachments(weapon.Attachments, App.Instance?.CoreDefinitions);
             return model;
         }

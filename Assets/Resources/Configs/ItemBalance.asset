@@ -458,6 +458,11 @@ MonoBehaviour:
     DropWeight: 18
     MinDropCount: 1
     MaxDropCount: 1
+  - DefinitionId: Plasma
+    Price: 80
+    DropWeight: 12
+    MinDropCount: 1
+    MaxDropCount: 1
   - DefinitionId: LaserCharge
     Price: 70
     DropWeight: 14

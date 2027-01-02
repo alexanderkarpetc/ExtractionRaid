@@ -447,6 +447,7 @@ namespace Session
         public readonly ICoreDefinitionRegistry CoreDefinitions;
         public readonly AimConfig AimConfig;
         public readonly ShootingConfig ShootingConfig;
+        public readonly PlasmaConfig PlasmaConfig;
         public readonly StaminaConfig StaminaConfig;
         public readonly StaggerConfig StaggerConfig;
         public readonly ArmorConfig ArmorConfig;
@@ -480,7 +481,8 @@ namespace Session
             PlayerProgressionConfig? playerProgressionConfig = null,
             SlotConfig? slotConfig = null,
             BotDormancyConfig? botDormancyConfig = null,
-            RepairConfig repairConfig = default)
+            RepairConfig repairConfig = default,
+            PlasmaConfig? plasmaConfig = null)
         {
             RepairConfig = repairConfig;
             SlotConfig = slotConfig ?? SlotConfig.Default;
@@ -495,6 +497,7 @@ namespace Session
             CoreDefinitions = coreDefinitions;
             AimConfig = aimConfig ?? AimConfig.Default;
             ShootingConfig = shootingConfig ?? ShootingConfig.Default;
+            PlasmaConfig = plasmaConfig ?? PlasmaConfig.Default;
             StaminaConfig = staminaConfig ?? StaminaConfig.Default;
             StaggerConfig = staggerConfig ?? StaggerConfig.Default;
             ArmorConfig = armorConfig ?? ArmorConfig.Default;

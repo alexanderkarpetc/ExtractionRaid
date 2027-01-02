@@ -109,6 +109,10 @@ namespace Editor
                 : "no limit");
             Field("Is Running", state.IsRunning);
             Field("Projectiles", state.Projectiles.Count);
+            foreach (var c in state.PlasmaCharges)
+                Field($"Plasma {c.Owner} → {c.Target}", $"{c.Hits} decay {c.NextDecay:F2}");
+            foreach (var a in state.PlasmaAreas)
+                Field($"Plasma {a.Owner} @ {a.Center}", $"r {a.Radius:F1} start {a.Start:F2} end {a.End:F2} tick {a.NextTick:F2} dmg {a.TickDamage:F1}");
             Field("Range DPS", state.RangeDps);
             Field("Range damage", state.RangeDamage);
             Field("Range first hit", state.RangeFirstHitTime);
@@ -417,6 +421,8 @@ namespace Editor
 
                 EditorGUI.indentLevel++;
                 Field("Position", proj.Position);
+                Field("Origin", proj.Origin);
+                Field("Pattern", proj.Pattern.ToString());
                 Field("Direction", proj.Direction);
                 Field("Speed", proj.Speed);
                 Field("Damage", proj.Damage);

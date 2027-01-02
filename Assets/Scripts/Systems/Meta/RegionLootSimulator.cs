@@ -18,7 +18,7 @@ namespace Systems.Meta
     public static class RegionLootSimulator
     {
         static string CaliberOf(in BotTypeConfig cfg) => AmmoCatalog.CaliberOf(
-            cfg.WeaponConfig.Payload.DefinitionId == "LaserCharge" ? "Ammo_EnergyCell" : "Ammo_Rifle",
+            cfg.WeaponConfig.Payload.DefinitionId is "LaserCharge" or "Plasma" ? "Ammo_EnergyCell" : "Ammo_Rifle",
             cfg.WeaponConfig.Delivery.DefinitionId);
 
         public struct Rolled

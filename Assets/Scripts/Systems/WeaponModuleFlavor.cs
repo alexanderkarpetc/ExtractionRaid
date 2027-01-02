@@ -16,6 +16,7 @@ namespace Systems
         public static string ForPayload(string payloadId) => payloadId switch
         {
             "BallisticRound" => "Solid bullet, grounded baseline.",
+            "Plasma"         => "Slow explosive bolts. Keep clear of the blast.",
             "LaserCharge"    => "Charged energy beam — high damage, slower fire.",
             _                => string.Empty,
         };

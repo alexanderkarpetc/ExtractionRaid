@@ -28,6 +28,7 @@ namespace View.UI
         Material _cutout;
 
         GameObject _model, _shownBase, _shownBarrel;
+        bool _shownPlasma;
         Vector3 _extents;
         float _yaw = DefaultYaw;
 
@@ -73,8 +74,12 @@ namespace View.UI
             }
 
             if (_stage == null) CreateStage();
-            if (_model == null || basePrefab != _shownBase || barrelPrefab != _shownBarrel)
+            bool plasma = payload is PlasmaPayloadDefinition;
+            if (_model == null || basePrefab != _shownBase || barrelPrefab != _shownBarrel || plasma != _shownPlasma)
+            {
+                _shownPlasma = plasma;
                 BuildModel(basePrefab, barrelPrefab);
+            }
 
             if (_model.TryGetComponent<WeaponView>(out var view)) view.SetAttachments(mods, registry);
             LayerUtils.SetLayerRecursively(_model, LayerUtils.UI);
@@ -153,7 +158,11 @@ namespace View.UI
             _shownBase = basePrefab;
             _shownBarrel = barrelPrefab;
             _model = Object.Instantiate(basePrefab != null ? basePrefab : barrelPrefab, _turntable);
-            if (basePrefab != null && _model.TryGetComponent<WeaponView>(out var view)) view.AttachDelivery(barrelPrefab);
+            if (basePrefab != null && _model.TryGetComponent<WeaponView>(out var view))
+            {
+                if (_shownPlasma) view.TintPlasmaReceiver();
+                view.AttachDelivery(barrelPrefab);
+            }
         }
 
         void Center()

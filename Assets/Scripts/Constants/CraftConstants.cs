@@ -99,6 +99,17 @@ namespace Constants
                 new CraftIngredient("Gunpowder", 2),
             });
 
+        public static readonly CraftRecipe PlasmaModule = new(
+            "PlasmaModule", "Plasma Core (Payload)",
+            "Slow explosive bolts powered by energy cells.",
+            CraftCategory.Weapons, "Plasma", 1,
+            new[]
+            {
+                new CraftIngredient("Electronics", 4),
+                new CraftIngredient("Plasma_Residue", 1),
+                new CraftIngredient("Metal_Parts", 2),
+            });
+
         public static readonly CraftRecipe LaserChargeModule = new(
             "LaserChargeModule", "Laser Charge (Payload)",
             "Energy charge payload — fires after a brief charge-up. Pricey.",
@@ -175,7 +186,7 @@ namespace Constants
                 new CraftIngredient("Metal_Parts", 2));
 
         static IEnumerable<CraftRecipe> Energy(string recipeId, string caliber, int count) =>
-            Grades(recipeId, caliber, count, "Charged cells for laser payloads.",
+            Grades(recipeId, caliber, count, "Energy cells for laser and plasma payloads.",
                 "Ion_Battery", "Energy_Core",
                 new CraftIngredient("Electronics", 2),
                 new CraftIngredient("Metal_Parts", 1),
@@ -325,7 +336,7 @@ namespace Constants
         {
             Bandage, FieldMedkit, AdvancedMedkit,
             // Weapon Builder modules (Cluster A 2026-05-01)
-            BallisticRoundModule, LaserChargeModule,
+            BallisticRoundModule, LaserChargeModule, PlasmaModule,
             SingleActionModule, AutoModule, ScatterModule, LeverActionModule,
             BasicScope, AdvancedScope,
             LongBarrel, ShortBarrel,

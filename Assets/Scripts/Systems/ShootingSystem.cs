@@ -223,6 +223,7 @@ namespace Systems
                     bleedChance: totalBleedChance,
                     archetype: PayloadArchetypeKeyExt.FromArchetypeString(weapon.PayloadDefinition?.Archetype),
                     impactImpulse: weapon.Stats.ImpactImpulse);
+                projectile.Pattern = pattern;
                 projectile.PierceRemaining = pierce;
 
                 state.Projectiles.Add(projectile);

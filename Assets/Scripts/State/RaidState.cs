@@ -37,6 +37,8 @@ namespace State
         public bool IsRunning;
         public PlayerEntityState PlayerEntity;
         public List<ProjectileEntityState> Projectiles;
+        public readonly List<PlasmaCharge> PlasmaCharges = new();
+        public readonly List<PlasmaArea> PlasmaAreas = new();
         public List<GrenadeEntityState> Grenades;
         public List<FireZoneState> FireZones;
         public Dictionary<EId, HealthState> HealthMap;

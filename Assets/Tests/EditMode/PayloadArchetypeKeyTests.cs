@@ -28,6 +28,11 @@ namespace Tests.EditMode
         [Test]
         public void FromArchetypeString_Unknown_FallsBackToBallistic()
             => Assert.AreEqual(PayloadArchetypeKey.Ballistic,
+                PayloadArchetypeKeyExt.FromArchetypeString("Unknown"));
+
+        [Test]
+        public void FromArchetypeString_Plasma_MapsToPlasma()
+            => Assert.AreEqual(PayloadArchetypeKey.Plasma,
                 PayloadArchetypeKeyExt.FromArchetypeString("Plasma"));
     }
 }

@@ -853,6 +853,14 @@ namespace State
                     AllowedSlots = ItemSlotType.Backpack,
                     MaxStackSize = 1,
                 },
+                ["Plasma"] = new()
+                {
+                    Id = "Plasma",
+                    DisplayName = "Plasma Core",
+                    Category = ItemCategory.WeaponMod,
+                    AllowedSlots = ItemSlotType.Backpack,
+                    MaxStackSize = 1,
+                },
                 ["LaserCharge"] = new()
                 {
                     Id = "LaserCharge",
@@ -919,7 +927,7 @@ namespace State
             Set("Grenade", 35); Set("Grenade_Shock", 45); Set("Grenade_Fire", 45); Set("Grenade_Impact", 80);
 
             // Weapon-builder modules — valuable weapon parts.
-            Set("BallisticRound", 55); Set("LaserCharge", 70);
+            Set("BallisticRound", 55); Set("LaserCharge", 70); Set("Plasma", 80);
             Set("SingleAction", 45);   Set("Auto", 60); Set("Scatter", 55); Set("LeverAction", 65);
 
             // Weapon attachment mods. Tiered like Tarkov relative to this economy: cheap

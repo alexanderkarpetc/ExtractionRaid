@@ -444,6 +444,7 @@ namespace Session
             SpawnArmorLineup();
             SpawnAmmoBoxes();
             SpawnWeaponBox("WeaponBox_Ballistic", "Ballistic Guns", "BallisticRound", new UnityEngine.Vector3(-24f, 0f, -9f));
+            SpawnWeaponBox("WeaponBox_Plasma", "Plasma Guns", "Plasma", new UnityEngine.Vector3(-24f, 0f, -3f));
             SpawnWeaponBox("WeaponBox_Energy", "Energy Guns", "LaserCharge", new UnityEngine.Vector3(-24f, 0f, -6f));
         }
 
@@ -747,6 +748,7 @@ namespace Session
                     ScopeNearDistance = DevCheats.ScopeNearDistance,
                     ScopeFarDistance = DevCheats.ScopeFarDistance,
                 },
+                plasmaConfig: PlasmaConfig.Default,
                 shootingConfig: new ShootingConfig
                 {
                     RangeResetSeconds = ShootingConfig.Default.RangeResetSeconds,
@@ -957,6 +959,7 @@ namespace Session
                 HordeSpawnSystem.Tick(RaidState, in context, _eventBuffer, _coreDefinitions);
 
             ProjectileSystem.Tick(RaidState, in context);
+            PlasmaSystem.Tick(RaidState, in context);
             GrenadeSystem.TickExplosions(RaidState, in context);
             FireSystem.Tick(RaidState, in context);
             ExtractionSystem.Tick(RaidState, in context);

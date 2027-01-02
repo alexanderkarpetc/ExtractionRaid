@@ -134,6 +134,8 @@ namespace Systems
             // A payload may author its own pair of models for a delivery (the ballistic pistol).
             result.PayloadDefinition.ResolveModels(result.DeliveryDefinition, out var basePrefab, out var barrelPrefab);
             string prefabId  = basePrefab != null ? basePrefab.name : null;
+            if (prefabId != null && result.PayloadDefinition is PlasmaPayloadDefinition)
+                prefabId += "_Plasma";
 
             string caliber = AmmoCatalog.CaliberOf(result.PayloadDefinition?.AmmoType, config.Delivery.DefinitionId);
 

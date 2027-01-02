@@ -96,6 +96,18 @@ offered round is usable and restockable.
 - Resolve the earliest valid hit and emit one authoritative hit result.
 - Systems calculate damage; projectile views/adapters report geometry and render the outcome.
 
+## Plasma impacts
+
+Plasma shares energy calibers with lasers and uses the delivery's normal trigger and cadence.
+Snapshot the delivery pattern and origin on the projectile. Changing the equipped weapon while
+a bolt is in flight must not change its impact.
+
+Character hits go through direct armor resolution before detonation. Plasma does not ricochet.
+World collisions also detonate, while lifetime expiry simply removes the bolt. Area damage uses
+horizontal falloff, a cover check and grenade-style HP damage, including risk to the shooter.
+Auto charges belong to a shooter and victim pair. Only surface hits leave Scatter pools.
+The presenter reads the same transient raid areas that drive gameplay.
+
 ## Physical prop impacts
 
 Range targets use the surface collision path. Only player projectiles hitting marked targets

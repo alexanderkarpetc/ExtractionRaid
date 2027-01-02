@@ -14,6 +14,19 @@ namespace View
     /// </summary>
     public class WeaponView : MonoBehaviour
     {
+        // The prototype shares the laser receiver. Tint only its mesh, before attaching the barrel.
+        public void TintPlasmaReceiver()
+        {
+            var block = new MaterialPropertyBlock();
+            foreach (var mesh in GetComponentsInChildren<MeshRenderer>(true))
+            {
+                mesh.GetPropertyBlock(block);
+                block.SetColor("_ColorEmission", new Color(.03f, .85f, .18f));
+                block.SetFloat("_BrightnessEmission", .42f);
+                mesh.SetPropertyBlock(block);
+            }
+        }
+
         [SerializeField] ParticleSystem _muzzleFlashPrefab;
         [SerializeField] Animator _animator;
 

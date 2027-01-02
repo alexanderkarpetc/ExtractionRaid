@@ -9,6 +9,7 @@ namespace View
 {
     public class ProjectilePresenter
     {
+        readonly PlasmaEffects _plasma = new();
         readonly GameObject _projectilePrefab;
         readonly GameObject _laserTrailPrefab;
         readonly GameObject _surfaceImpactPrefab;
@@ -43,6 +44,7 @@ namespace View
         {
             if (session == null) return;
 
+            _plasma.Draw(session.RaidState);
             var events = session.ConsumeEvents();
 
             foreach (var e in events.All)
@@ -118,7 +120,8 @@ namespace View
 
             // Per-archetype trail swap: laser uses TrailBullet02 (energy beam look),
             // ballistic keeps prefab default (TrailBullet).
-            if (payloadArchetype == "Laser" && _laserTrailPrefab != null)
+            if (payloadArchetype == "Plasma") _plasma.Bolt(go);
+            else if (payloadArchetype == "Laser" && _laserTrailPrefab != null)
             {
                 var existingTrail = go.transform.Find("TrailBullet");
                 if (existingTrail != null) Object.Destroy(existingTrail.gameObject);
@@ -131,6 +134,7 @@ namespace View
         void SpawnImpactVfx(Vector3 position, Vector3 bulletDirection, string hitType,
             PayloadArchetypeKey archetype)
         {
+            if (archetype == PayloadArchetypeKey.Plasma) return; // PlasmaEffects draws the actual blast.
             // Parse hitType format: "body:0.45" or "head:0.00" or legacy "body"/"head"/"surface"
             string baseType = hitType;
             float absorption = 0f;
@@ -252,6 +256,7 @@ namespace View
                     Object.Destroy(kvp.Value.gameObject);
             }
 
+            _plasma.Dispose();
             _views.Clear();
         }
     }

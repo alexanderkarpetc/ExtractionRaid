@@ -44,6 +44,7 @@ namespace Constants
         {
             "BallisticRound",
             "LaserCharge",
+            "Plasma",
             "SingleAction",
             "Auto",
             "Scatter",

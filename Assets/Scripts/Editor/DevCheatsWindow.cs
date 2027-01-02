@@ -30,6 +30,7 @@ namespace Editor
         static readonly (string Id, string DisplayName)[] SpawnableModules =
         {
             ("BallisticRound", "Ballistic Round (Payload)"),
+            ("Plasma",         "Plasma Core (Payload)"),
             ("LaserCharge",    "Laser Charge (Payload)"),
             ("SingleAction",   "Single-Action (Delivery)"),
             ("Auto",           "Auto (Delivery)"),

@@ -53,6 +53,8 @@ namespace Systems
         {
             ["BallisticRound"] = new[]
                 { I("Gunpowder", 4),   I("Military_Components", 2), I("Military_Components", 4), I("Resonance_Plate", 1) },
+            ["Plasma"] = new[]
+                { I("Electronics", 5), I("Plasma_Residue", 3), I("Pulse_Emitter", 2), I("Phase_Shard", 3) },
             ["LaserCharge"] = new[]
                 { I("Electronics", 5), I("Ion_Battery", 3),         I("Pulse_Emitter", 2),       I("Phase_Shard", 3) },
         };

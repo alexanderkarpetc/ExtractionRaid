@@ -39,6 +39,9 @@ namespace Systems
                     RecordRangeHit(state, projectile.Damage, in context);
                 }
 
+                if (projectile.Archetype == PayloadArchetypeKey.Plasma)
+                    PlasmaSystem.Impact(state, projectile, collision.Position + collision.Normal * 0.04f, EId.None, in context);
+
                 float magnitude = projectile.ImpactImpulse;
                 var impulse = magnitude > 0f && !float.IsInfinity(magnitude)
                     ? projectile.Direction.normalized * magnitude

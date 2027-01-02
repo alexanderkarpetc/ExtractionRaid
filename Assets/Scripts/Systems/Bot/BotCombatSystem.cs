@@ -228,6 +228,7 @@ namespace Systems.Bot
                     archetype:        PayloadArchetypeKeyExt.FromArchetypeString(weapon.PayloadDefinition?.Archetype),
                     impactImpulse: weapon.Stats.ImpactImpulse);
 
+                projectile.Pattern = weapon.DeliveryDefinition?.Pattern ?? FiringPattern.Auto;
                 state.Projectiles.Add(projectile);
                 ctx.Events.ProjectileSpawned(projectileId, spawnPos, pelletDir.normalized,
                     weapon.Stats.Damage, weapon.PayloadDefinition?.Archetype);
