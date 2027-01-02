@@ -1,4 +1,3 @@
-using ApplicationCore;
 using Constants;
 using Session;
 using State;
@@ -8,7 +7,7 @@ namespace Systems
 {
     public static class GrenadeSystem
     {
-        public static void Tick(RaidState state, in RaidContext context)
+        public static void Tick(RaidState state, InventoryState inventory, in RaidContext context)
         {
             var player = state.PlayerEntity;
             if (player == null) return;
@@ -16,23 +15,21 @@ namespace Systems
             var input = context.Input;
             if (input == null) return;
 
-            bool grenadeViaQuickSlot = input.QuickSlotPressed >= 0
-                && QuickSlotSystem.GetActiveDefinitionId(player, App.Instance.Player.Inventory) == "Grenade";
-
-            if (input.GrenadePressed || grenadeViaQuickSlot)
+            if (StatusEffectSystem.IsStunned(state, player.Id))
             {
-                if (player.IsInGrenadeMode)
-                {
-                    ExitGrenadeMode(player);
-                    return;
-                }
+                ExitGrenadeMode(player);
+                return;
+            }
 
-                if (InventorySystem.CountGrenades(App.Instance.Player.Inventory) > 0 && !player.IsRolling && !player.AreHandsBusy)
-                {
-                    player.IsInGrenadeMode = true;
-                    player.GrenadeThrowCharging = false;
-                }
-
+            var requested = RequestedByQuickSlot(inventory, input.QuickSlotPressed);
+            if (requested != null)
+            {
+                Select(player, inventory, requested);
+                return;
+            }
+            if (input.GrenadePressed)
+            {
+                Select(player, inventory, NextCarried(player, inventory));
                 return;
             }
 
@@ -47,9 +44,45 @@ namespace Systems
 
             if (input.AttackJustReleased && player.GrenadeThrowCharging)
             {
-                ThrowGrenade(state, player, context);
+                ThrowGrenade(state, player, inventory, context);
                 ExitGrenadeMode(player);
             }
+        }
+
+        static GrenadeSpec RequestedByQuickSlot(InventoryState inventory, int pressed)
+        {
+            if (pressed < 0 || pressed >= InventoryState.QuickSlotCount) return null;
+            int slot = inventory.QuickSlotBindings[pressed];
+            return slot < 0 ? null : GrenadeCatalog.ByItem(inventory.Backpack[slot]?.DefinitionId);
+        }
+
+        // The grenade key walks through the carried types and puts the grenade away after the last one.
+        static GrenadeSpec NextCarried(PlayerEntityState player, InventoryState inventory)
+        {
+            int first = player.IsInGrenadeMode ? (int)player.SelectedGrenade + 1 : 0;
+            for (int i = first; i < GrenadeCatalog.Count; i++)
+            {
+                var spec = GrenadeCatalog.Get((GrenadeType)i);
+                if (InventorySystem.CountItems(inventory, spec.ItemId) > 0) return spec;
+            }
+            return null;
+        }
+
+        // Null, or the type already in hand, puts the grenade away.
+        static void Select(PlayerEntityState player, InventoryState inventory, GrenadeSpec spec)
+        {
+            bool wasInMode = player.IsInGrenadeMode;
+            if (spec == null || (wasInMode && player.SelectedGrenade == spec.Type))
+            {
+                ExitGrenadeMode(player);
+                return;
+            }
+            if (!wasInMode && (player.IsRolling || player.AreHandsBusy)) return;
+            if (InventorySystem.CountItems(inventory, spec.ItemId) == 0) return;
+
+            player.IsInGrenadeMode = true;
+            player.GrenadeThrowCharging = false;
+            player.SelectedGrenade = spec.Type;
         }
 
         static void UpdateTargetDistance(PlayerEntityState player, Adapters.IInputAdapter input)
@@ -62,10 +95,11 @@ namespace Systems
                 GrenadeConstants.MinThrowRange, GrenadeConstants.MaxThrowRange);
         }
 
+        /// <summary>Launch velocity that lands the grenade at the given distance from the thrower.</summary>
         public static Vector3 ComputeThrowVelocity(Vector3 horizontalDir, float distance)
         {
-            float gravity = Mathf.Abs(Physics.gravity.y);
-            float speed = GrenadeConstants.ComputeThrowSpeed(distance, gravity);
+            float speed = GrenadeConstants.ComputeThrowSpeed(
+                distance - GrenadeConstants.LaunchForward, GrenadeConstants.Gravity.magnitude);
 
             float rad = GrenadeConstants.UpwardAngle * Mathf.Deg2Rad;
             var throwDir = (horizontalDir * Mathf.Cos(rad) +
@@ -73,26 +107,27 @@ namespace Systems
             return throwDir * speed;
         }
 
-        static void ThrowGrenade(RaidState state, PlayerEntityState player, in RaidContext context)
+        static void ThrowGrenade(RaidState state, PlayerEntityState player, InventoryState inventory,
+            in RaidContext context)
         {
+            var spec = GrenadeCatalog.Get(player.SelectedGrenade);
+            if (!InventorySystem.ConsumeOne(inventory, spec.ItemId)) return;
+
             var aimDir = player.AimDirection;
             if (aimDir.sqrMagnitude < 0.001f)
                 aimDir = player.FacingDirection;
 
             var horizontalDir = new Vector3(aimDir.x, 0f, aimDir.z).normalized;
-            var velocity = ComputeThrowVelocity(horizontalDir, player.GrenadeTargetDistance);
-            var spawnPos = player.Position + Vector3.up * GrenadeConstants.LaunchHeight + horizontalDir * 0.5f;
+            Launch(state, player.Id, player.Position, horizontalDir, player.GrenadeTargetDistance, spec, context);
+        }
 
+        internal static void Launch(RaidState state, EId ownerId, Vector3 from, Vector3 horizontalDir,
+            float distance, GrenadeSpec spec, in RaidContext context)
+        {
             var id = state.AllocateEId();
-            var grenade = GrenadeEntityState.Create(
-                id, player.Id, state.ElapsedTime,
-                GrenadeConstants.FuseTime, GrenadeConstants.Damage,
-                GrenadeConstants.ExplosionRadius);
-
-            state.Grenades.Add(grenade);
-            InventorySystem.ConsumeOneGrenade(App.Instance.Player.Inventory);
-
-            context.Events.GrenadeSpawned(id, spawnPos, velocity);
+            state.Grenades.Add(GrenadeEntityState.Create(id, ownerId, state.ElapsedTime, spec));
+            context.Events.GrenadeSpawned(id, GrenadeConstants.LaunchPoint(from, horizontalDir),
+                ComputeThrowVelocity(horizontalDir, distance), spec.Type);
         }
 
         static void ExitGrenadeMode(PlayerEntityState player)
@@ -106,7 +141,15 @@ namespace Systems
             for (int i = state.Grenades.Count - 1; i >= 0; i--)
             {
                 var grenade = state.Grenades[i];
-                if (state.ElapsedTime - grenade.SpawnTime < grenade.FuseTime)
+                var spec = GrenadeCatalog.Get(grenade.Type);
+
+                if (grenade.ImpactTime < 0f && context.GrenadePositions != null
+                    && context.GrenadePositions.HasImpacted(grenade.Id))
+                    grenade.ImpactTime = state.ElapsedTime;
+
+                bool impactFuseBurnt = grenade.ImpactTime >= 0f
+                    && state.ElapsedTime - grenade.ImpactTime >= spec.ImpactFuse;
+                if (!impactFuseBurnt && state.ElapsedTime - grenade.SpawnTime < grenade.FuseTime)
                     continue;
 
                 var pos = context.GrenadePositions?.GetPosition(grenade.Id);
@@ -118,39 +161,44 @@ namespace Systems
                 }
 
                 var explosionPos = pos.Value;
-                ApplyExplosionDamage(state, grenade, explosionPos, context);
+                ApplyExplosion(state, grenade, spec, explosionPos, context);
+                if (spec.FireTime > 0f)
+                    FireSystem.Ignite(state, grenade.OwnerId, explosionPos, spec, in context);
 
-                context.Events.GrenadeExploded(grenade.Id, explosionPos);
+                context.Events.GrenadeExploded(grenade.Id, explosionPos, grenade.Type);
                 context.Events.GrenadeDespawned(grenade.Id);
                 state.Grenades.RemoveAt(i);
             }
         }
 
-        static void ApplyExplosionDamage(
-            RaidState state, GrenadeEntityState grenade, Vector3 center, in RaidContext context)
+        static void ApplyExplosion(RaidState state, GrenadeEntityState grenade, GrenadeSpec spec,
+            Vector3 center, in RaidContext context)
         {
             if (state.PlayerEntity != null)
-                TryDamageEntity(state, grenade.OwnerId, state.PlayerEntity.Id,
-                    state.PlayerEntity.Position, center, grenade, context);
+                TryHitEntity(state, grenade, spec, state.PlayerEntity.Id,
+                    state.PlayerEntity.Position, spec.StunTime, center, context);
 
             for (int i = 0; i < state.Bots.Count; i++)
             {
                 var bot = state.Bots[i];
                 if (Bot.BotSquadSystem.AreSquadmates(state, grenade.OwnerId, bot.Id)) continue;
-                TryDamageEntity(state, grenade.OwnerId, bot.Id,
-                    bot.Position, center, grenade, context);
+
+                bool isBoss = bot.Ability != null && !bot.Ability.LeaderId.IsValid;
+                bool stunned = TryHitEntity(state, grenade, spec, bot.Id, bot.Position,
+                    isBoss ? spec.BossStunTime : spec.StunTime, center, context);
+                if (stunned) bot.Ability?.Interrupt();
             }
         }
 
-        static void TryDamageEntity(
-            RaidState state, EId ownerId, EId targetId, Vector3 targetPos,
-            Vector3 center, GrenadeEntityState grenade, in RaidContext context)
+        /// <summary>Returns true when the target survived and is now stunned.</summary>
+        static bool TryHitEntity(RaidState state, GrenadeEntityState grenade, GrenadeSpec spec, EId targetId,
+            Vector3 targetPos, float stunTime, Vector3 center, in RaidContext context)
         {
             var dist = Vector3.Distance(center, targetPos);
-            if (dist > grenade.ExplosionRadius) return;
+            if (dist > grenade.ExplosionRadius) return false;
 
-            if (!state.HealthMap.TryGetValue(targetId, out var health)) return;
-            if (!health.IsAlive) return;
+            if (!state.HealthMap.TryGetValue(targetId, out var health)) return false;
+            if (!health.IsAlive) return false;
 
             if (context.Physics != null)
             {
@@ -158,7 +206,7 @@ namespace Systems
                 var explosionEye = center + Vector3.up * 0.2f;
                 if (context.Physics.Linecast(
                         explosionEye, eyePos, BotConstants.VisionBlockingMask))
-                    return;
+                    return false;
             }
 
             float falloff = 1f - (dist / grenade.ExplosionRadius);
@@ -168,12 +216,20 @@ namespace Systems
                 && state.PlayerEntity != null
                 && targetId == state.PlayerEntity.Id;
 
-            DamageSystem.ApplyCombatDamage(state, health, targetId, ownerId, godModePlayerVictim ? 0f : damage);
+            DamageSystem.ApplyCombatDamage(state, health, targetId, grenade.OwnerId, godModePlayerVictim ? 0f : damage);
 
-            if (health.IsAlive)
-                context.Events.EntityDamaged(targetId, health.CurrentHp, health.MaxHp);
-            else
-                context.Events.EntityDied(targetId, ownerId);
+            if (!health.IsAlive)
+            {
+                context.Events.EntityDied(targetId, grenade.OwnerId);
+                return false;
+            }
+
+            context.Events.EntityDamaged(targetId, health.CurrentHp, health.MaxHp);
+            if (stunTime <= 0f) return false;
+
+            StatusEffectSystem.ApplyTimed(state, targetId, StatusEffectType.Stunned, grenade.OwnerId,
+                stunTime, context.Events);
+            return true;
         }
     }
 }

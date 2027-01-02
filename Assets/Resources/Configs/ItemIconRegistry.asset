@@ -26,7 +26,7 @@ MonoBehaviour:
   - DefinitionId: Ammo_EnergyCell
     Icon: {fileID: 21300000, guid: df677b0ec923a004fb90ad4d04eef2d5, type: 3}
   - DefinitionId: Grenade
-    Icon: {fileID: 538110778, guid: 7feed2e0c43e2d249bb50d81e7a5ae72, type: 3}
+    Icon: {fileID: 21300000, guid: 5817e3d1520fd8f4f82be7f1b0e5a096, type: 3}
   - DefinitionId: Bandage
     Icon: {fileID: 1367448054, guid: 7feed2e0c43e2d249bb50d81e7a5ae72, type: 3}
   - DefinitionId: Advanced_Medkit
@@ -291,3 +291,9 @@ MonoBehaviour:
     Icon: {fileID: 21300000, guid: 4034cbfe3a3181d42adb936de4484bfe, type: 3}
   - DefinitionId: LeverAction
     Icon: {fileID: 21300000, guid: d7cfe12606bb1b34b93375f2321bf2ee, type: 3}
+  - DefinitionId: Grenade_Shock
+    Icon: {fileID: 21300000, guid: 6519188cd3d19c2449d4fbbca4d94eb1, type: 3}
+  - DefinitionId: Grenade_Fire
+    Icon: {fileID: 21300000, guid: 02ec5fd541588564d9355cf00a149597, type: 3}
+  - DefinitionId: Grenade_Impact
+    Icon: {fileID: 21300000, guid: ffe1e653e16b23845aaaf505aea97b2e, type: 3}

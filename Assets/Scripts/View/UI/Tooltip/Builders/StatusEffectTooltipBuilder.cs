@@ -20,9 +20,22 @@ namespace View.UI.Tooltip.Builders
             {
                 case StatusEffectType.Bleeding:
                     return BuildBleed(e);
+                case StatusEffectType.Stunned:
+                    return new TooltipModel("Stunned", "Status effect",
+                        description: "You cannot move, dodge, shoot or use items.");
+                case StatusEffectType.Burning:
+                    return BuildBurn();
                 default:
                     return new TooltipModel(e.Type.ToString());
             }
+        }
+
+        static TooltipModel BuildBurn()
+        {
+            float dps = StatusEffectConstants.BurnDamagePerTick / StatusEffectConstants.BurnTickInterval;
+            var rows = new[] { new TooltipRow("Damage", $"{dps:0.#} HP/sec") };
+            return new TooltipModel("Burning", "Status effect", new[] { new TooltipSection("Effect", rows) },
+                description: "Get out of the fire. It goes out shortly after.");
         }
 
         static TooltipModel BuildBleed(StatusEffectInstance e)

@@ -18,6 +18,14 @@ namespace Systems
 
             ClearStaleBindings(inventory);
 
+            // A stun knocks the item out of the hands.
+            if (StatusEffectSystem.IsStunned(state, player.Id))
+            {
+                player.ActiveQuickSlot = -1;
+                player.QuickSlotHeld = false;
+                return;
+            }
+
             int held = input.QuickSlotHeld;
             if (player.ActiveQuickSlot >= 0 && held != player.ActiveQuickSlot)
             {

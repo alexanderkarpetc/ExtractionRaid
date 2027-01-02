@@ -39,5 +39,14 @@ MonoBehaviour:
   - ItemDefId: Armor_Flak
     WeaponPreset: {fileID: 0}
     Quantity: 2
+  - ItemDefId: Grenade_Shock
+    WeaponPreset: {fileID: 0}
+    Quantity: 3
+  - ItemDefId: Grenade_Fire
+    WeaponPreset: {fileID: 0}
+    Quantity: 3
+  - ItemDefId: Grenade_Impact
+    WeaponPreset: {fileID: 0}
+    Quantity: 1
   SellRatio: 0.5
   DefaultSellPrice: 2

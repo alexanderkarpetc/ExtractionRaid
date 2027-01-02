@@ -22,6 +22,7 @@ namespace Systems
             if (player == null) return;
             if (player.AreHandsBusy) return;
             if (player.IsInMenu) return;
+            if (StatusEffectSystem.IsStunned(state, player.Id)) return;
 
             var weapon = player.EquippedWeapon;
             if (weapon == null) return;

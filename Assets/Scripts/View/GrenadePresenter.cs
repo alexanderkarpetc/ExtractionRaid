@@ -1,29 +1,43 @@
+using System;
 using System.Collections.Generic;
 using Adapters;
+using Constants;
 using Session;
 using State;
 using UnityEngine;
+using Object = UnityEngine.Object;
 
 namespace View
 {
     public class GrenadePresenter
     {
-        readonly GameObject _grenadePrefab;
+        readonly GameObject[] _prefabs = new GameObject[GrenadeCatalog.Count];
         readonly GrenadePositionAdapter _positionAdapter;
+        readonly Action<Vector3, float> _onBounce;
+        readonly GrenadeEffects _effects = new();
         readonly Dictionary<EId, GrenadeView> _views = new();
 
-        public GrenadePresenter(GrenadePositionAdapter positionAdapter)
+        public GrenadePresenter(GrenadePositionAdapter positionAdapter, Action<Vector3, float> onBounce)
         {
+            _onBounce = onBounce;
             _positionAdapter = positionAdapter;
-            _grenadePrefab = Resources.Load<GameObject>("Prefabs/Grenade");
-
-            if (_grenadePrefab == null)
-                Debug.LogWarning("[GrenadePresenter] Prefab not found at Resources/Prefabs/Grenade");
+            for (int i = 0; i < _prefabs.Length; i++)
+            {
+                string path = "Prefabs/Grenades/" + GrenadeCatalog.Get((GrenadeType)i).ItemId;
+                _prefabs[i] = Resources.Load<GameObject>(path);
+                if (_prefabs[i] == null)
+                    Debug.LogWarning($"[GrenadePresenter] No prefab at Resources/{path}. " +
+                                     "Run Raid → Weapons → Set Up Grenades.");
+            }
         }
 
         public void LateTick(RaidSession session)
         {
-            if (session == null) return;
+            if (session == null)
+            {
+                _effects.Clear();
+                return;
+            }
 
             var events = session.ConsumeEvents();
 
@@ -32,39 +46,64 @@ namespace View
                 switch (e.Type)
                 {
                     case RaidEventType.GrenadeSpawned:
-                        SpawnView(e.Id, e.Position, e.Direction);
+                        SpawnView(e, session.RaidState);
                         break;
                     case RaidEventType.GrenadeExploded:
-                        OnExploded(e.Id, e.Position);
+                        _effects.Burst(GrenadeCatalog.Get(e.Grenade), e.Position);
                         break;
                     case RaidEventType.GrenadeDespawned:
                         DespawnView(e.Id);
                         break;
                 }
             }
+
+            _effects.Tick(session.RaidState);
         }
 
-        void SpawnView(EId id, Vector3 position, Vector3 velocity)
+        void SpawnView(RaidEvent e, RaidState state)
         {
-            if (_grenadePrefab == null) return;
-
-            var go = Object.Instantiate(_grenadePrefab, position, Quaternion.identity);
+            var prefab = _prefabs[(int)e.Grenade];
+            GameObject go;
+            if (prefab != null)
+                go = Object.Instantiate(prefab);
+            else
+            {
+                // A plain capsule keeps the throw playable until the prefabs are built.
+                go = GameObject.CreatePrimitive(PrimitiveType.Capsule);
+                go.transform.localScale = Vector3.one * 0.15f;
+            }
+            go.transform.SetPositionAndRotation(e.Position, Quaternion.LookRotation(
+                new Vector3(e.Direction.x, 0f, e.Direction.z) + Vector3.forward * 0.0001f));
             var view = go.GetComponent<GrenadeView>();
             if (view == null)
                 view = go.AddComponent<GrenadeView>();
 
-            view.Initialize(id, velocity);
-            _views[id] = view;
-            _positionAdapter.Register(id, go.transform);
-
-            var playerView = Object.FindAnyObjectByType<PlayerView>();
-            if (playerView != null)
-                view.IgnoreCollisionWith(playerView.gameObject);
+            var ownerId = FindOwnerId(e.Id, state);
+            bool isOwn = state.PlayerEntity != null && state.PlayerEntity.Id == ownerId;
+            view.Initialize(e.Id, e.Direction, GrenadeCatalog.Get(e.Grenade), warnInFlight: !isOwn,
+                _positionAdapter.MarkImpacted, _onBounce);
+            _views[e.Id] = view;
+            _positionAdapter.Register(e.Id, go.transform);
+            view.IgnoreCollisionWith(FindOwner(ownerId, isOwn));
         }
 
-        void OnExploded(EId id, Vector3 position)
+        static EId FindOwnerId(EId grenadeId, RaidState state)
         {
-            // TODO: spawn explosion VFX/SFX at position
+            foreach (var grenade in state.Grenades)
+                if (grenade.Id == grenadeId) return grenade.OwnerId;
+            return EId.None;
+        }
+
+        static GameObject FindOwner(EId ownerId, bool isPlayer)
+        {
+            if (isPlayer)
+            {
+                var player = Object.FindAnyObjectByType<PlayerView>();
+                return player != null ? player.gameObject : null;
+            }
+            foreach (var bot in Object.FindObjectsByType<BotView>(FindObjectsSortMode.None))
+                if (bot.EId == ownerId) return bot.gameObject;
+            return null;
         }
 
         void DespawnView(EId id)
@@ -73,7 +112,7 @@ namespace View
 
             if (_views.TryGetValue(id, out var view))
             {
-                Object.Destroy(view.gameObject);
+                if (view != null) Object.Destroy(view.gameObject);
                 _views.Remove(id);
             }
         }
@@ -90,6 +129,7 @@ namespace View
             }
 
             _views.Clear();
+            _effects.Dispose();
         }
     }
 }

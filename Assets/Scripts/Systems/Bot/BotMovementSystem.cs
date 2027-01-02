@@ -17,6 +17,12 @@ namespace Systems.Bot
                 if (!state.HealthMap.TryGetValue(bot.Id, out var hp) || !hp.IsAlive)
                     continue;
 
+                if (StatusEffectSystem.IsStunned(state, bot.Id))
+                {
+                    bot.Velocity = Vector3.zero;
+                    continue;
+                }
+
                 if (!BotConstants.TryGetConfig(bot.TypeId, out var config))
                     continue;
 

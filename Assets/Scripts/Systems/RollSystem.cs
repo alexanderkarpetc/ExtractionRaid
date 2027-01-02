@@ -20,6 +20,12 @@ namespace Systems
             var player = state.PlayerEntity;
             if (player == null) return;
 
+            if (StatusEffectSystem.IsStunned(state, player.Id))
+            {
+                player.IsRolling = false;
+                return;
+            }
+
             if (player.IsRolling)
             {
                 if (elapsed - player.RollStartTime >= DodgeConstants.Duration)

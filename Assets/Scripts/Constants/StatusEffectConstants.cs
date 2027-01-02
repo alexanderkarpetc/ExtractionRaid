@@ -10,5 +10,10 @@ namespace Constants
 
         public const float BleedTickInterval = 1f;
         public const float BandageUseTime = 3f;
+
+        // Burning. Runs on for BurnTime after leaving the fire.
+        public const float BurnDamagePerTick = 4f;
+        public const float BurnTickInterval = 0.5f;
+        public const float BurnTime = 2.5f;
     }
 }

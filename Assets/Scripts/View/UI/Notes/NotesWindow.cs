@@ -146,7 +146,7 @@ namespace View.UI.Notes
                     new ControlHint("RMB", "Aim"),
                     new ControlHint("R", "Reload"),
                     new ControlHint("B", "Switch ammo"),
-                    new ControlHint("G", "Grenade"),
+                    new ControlHint("G", "Grenade, again: next type"),
                 },
             },
             new NoteEntry

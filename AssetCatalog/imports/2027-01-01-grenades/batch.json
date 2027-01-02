@@ -1,0 +1,42 @@
+{
+    "title": "Гранати",
+    "notes": "Моделі зроблено в Blender. Перевірено розміри, осі та кількість підсіток. Хват і вигляд у Play Mode не перевірено.",
+    "items": [
+        {
+            "action": "Додано",
+            "prefab": "Assets/Resources/Prefabs/Grenades/Grenade.prefab",
+            "source": "SM_Grenade.fbx",
+            "size": "0.208 × 0.295 × 0.227 м",
+            "before": "—",
+            "after": 1350,
+            "materials": 1,
+            "texture": "Base Color · 512 × 512",
+            "colliders": "BoxCollider",
+            "note": "Геометрію та текстуру створено скриптом build_grenades.py."
+        },
+        {
+            "action": "Додано",
+            "prefab": "Assets/Resources/Prefabs/Grenades/Grenade_Shock.prefab",
+            "source": "SM_Grenade_Shock.fbx",
+            "size": "0.153 × 0.306 × 0.195 м",
+            "before": "—",
+            "after": 1322,
+            "materials": 2,
+            "texture": "Base Color · 512 × 512",
+            "colliders": "BoxCollider",
+            "note": "Геометрію та текстуру створено скриптом build_grenades.py."
+        },
+        {
+            "action": "Додано",
+            "prefab": "Assets/Resources/Prefabs/Grenades/Grenade_Fire.prefab",
+            "source": "SM_Grenade_Fire.fbx",
+            "size": "0.206 × 0.314 × 0.206 м",
+            "before": "—",
+            "after": 848,
+            "materials": 2,
+            "texture": "Base Color · 512 × 512",
+            "colliders": "BoxCollider",
+            "note": "Геометрію та текстуру створено скриптом build_grenades.py."
+        }
+    ]
+}

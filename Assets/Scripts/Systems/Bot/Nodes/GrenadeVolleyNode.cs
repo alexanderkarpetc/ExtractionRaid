@@ -11,7 +11,7 @@ namespace Systems.Bot.Nodes
     {
         const float HiddenAtLeast = 1f;
         const float HiddenAtMost = 6f;
-        const float MaxDistance = 18f;
+        const float MaxDistance = GrenadeConstants.MaxThrowRange;
 
         public string Name => "Grenade Volley";
 

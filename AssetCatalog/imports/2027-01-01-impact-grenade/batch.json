@@ -1,0 +1,18 @@
+{
+    "title": "Контактна граната",
+    "notes": "Моделі зроблено в Blender. Перевірено розміри, осі та кількість підсіток. Хват і вигляд у Play Mode не перевірено.",
+    "items": [
+        {
+            "action": "Додано",
+            "prefab": "Assets/Resources/Prefabs/Grenades/Grenade_Impact.prefab",
+            "source": "SM_Grenade_Impact.fbx",
+            "size": "0.214 × 0.268 × 0.225 м",
+            "before": "—",
+            "after": 1470,
+            "materials": 1,
+            "texture": "Base Color · 512 × 512",
+            "colliders": "BoxCollider",
+            "note": "Геометрію та текстуру створено скриптом build_grenades.py."
+        }
+    ]
+}

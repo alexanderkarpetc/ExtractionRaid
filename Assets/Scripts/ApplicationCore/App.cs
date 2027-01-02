@@ -103,7 +103,8 @@ namespace ApplicationCore
             _destructiblePresenter = new DestructiblePresenter();
             _groundItemPresenter = new GroundItemPresenter();
             _botPresenter = new BotPresenter();
-            _grenadePresenter = new GrenadePresenter(_grenadePositionAdapter);
+            _grenadePresenter = new GrenadePresenter(_grenadePositionAdapter,
+                (point, speed) => _gameAudioPresenter.PlayGrenadeBounce(point, speed));
             _lootablePresenter = new LootablePresenter();
             _hitPausePresenter = new HitPausePresenter();
             _cameraShakePresenter = new CameraShakePresenter();

@@ -52,6 +52,20 @@ Extraction snapshots the totals before teardown. Death retains the stopped raid.
 - Ricochet has a distinct marker, sound and physical deflection.
 - Armor state uses readable healthy/damaged/critical presentation rather than exposing raw formulas.
 
+## Grenades
+
+- Frag, shock, fire and impact (bursts on contact). Numbers and colours of each type live in `GrenadeCatalog`, the shared throw in
+  `GrenadeConstants`; the aim line and the thrown body use the same gravity and launch point.
+- The body is a physics object in the view. It only reports its first hit; the system owns both fuses,
+  the blast and the fire puddle (`FireSystem`).
+- After the first floor hit it keeps a share of its speed and skids past the aimed point on purpose.
+- Sounds are in `Audio/Grenades`, made by `ArtSource/Weapons/Grenades/build_sounds.py` in ArtRepo.
+- Stun and burning are timed status effects: applying one again extends it. Every system that lets a
+  character act must check `StatusEffectSystem.IsStunned`. Bosses are stunned for less, and a stun
+  breaks the ability they were running.
+- Bots throw frag grenades only.
+- Prefabs, icons, prices and shop stock come from `Raid → Weapons → Set Up Grenades`.
+
 ## Architectural constraints
 
 - `DamageSystem` and `ArmorSystem` are stateless.

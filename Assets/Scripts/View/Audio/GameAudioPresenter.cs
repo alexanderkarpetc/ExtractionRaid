@@ -279,6 +279,7 @@ namespace View.Audio
                 _stepProgress = 1f;
                 _activeTerminals.Clear();
                 _botVoiceMemories.Clear();
+                StopFireLoops();
                 return;
             }
 
@@ -320,6 +321,7 @@ namespace View.Audio
             TickBackpack(session.IsActive ? player : null, session.Arena == null);
             TickFootsteps(player, session.Arena != null);
             TickVoicePause(paused);
+            TickFireLoops(state, paused);
         }
 
         void HandleEvent(RaidEvent e, RaidState state, PlayerEntityState player, Vector3 listenerPosition)
@@ -440,7 +442,16 @@ namespace View.Audio
                 case RaidEventType.EntityHit:
                     PlayEntityHit(e);
                     break;
+                case RaidEventType.GrenadeSpawned:
+                    PlaySpatial(_clips.GrenadeThrow, e.Position, Volume(0.7f, Audio.Grenades), 20f);
+                    break;
+                case RaidEventType.GrenadeExploded:
+                    PlayGrenadeBurst(e, listenerPosition);
+                    break;
                 case RaidEventType.StatusEffectApplied:
+                    if (e.StringPayload == nameof(StatusEffectType.Stunned)
+                        && TryGetEntityPosition(state, e.Id, out var stunPosition))
+                        PlaySpatial(_clips.Stunned, stunPosition, Volume(0.6f, Audio.Grenades), 24f);
                     if (e.StringPayload == "Bleeding" && TryGetEntityPosition(state, e.Id, out var bleedPosition))
                         PlaySpatial(_clips.Bleeding, bleedPosition, Volume(0.72f, Audio.Bleeding), 24f);
                     break;
@@ -1557,6 +1568,7 @@ namespace View.Audio
             ResetConditions();
             _rollSource = _breathSource = _pulseSource = null;
             _arenaRollPlayed = false;
+            _fireLoops.Clear();
             if (_root != null) Object.Destroy(_root.gameObject);
             _root = null;
             _musicSource = null;

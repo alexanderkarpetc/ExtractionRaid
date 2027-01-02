@@ -36,6 +36,7 @@ namespace State
         public bool IsInGrenadeMode;
         public bool GrenadeThrowCharging;
         public float GrenadeTargetDistance;
+        public GrenadeType SelectedGrenade;
 
         public bool IsUsingBandage;
         public float BandageUseStartTime;

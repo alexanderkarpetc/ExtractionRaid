@@ -14,6 +14,12 @@ namespace Systems
             var player = state.PlayerEntity;
             if (player == null) return;
 
+            if (StatusEffectSystem.IsStunned(state, player.Id))
+            {
+                player.Velocity = Vector3.zero;
+                return;
+            }
+
             if (player.IsRolling)
             {
                 player.Velocity = player.RollDirection * DodgeConstants.Speed;

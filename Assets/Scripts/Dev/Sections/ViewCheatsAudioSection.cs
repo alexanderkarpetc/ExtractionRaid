@@ -45,6 +45,9 @@ namespace Dev
         [Range(0f, 1f)] public float Ricochet = 1f;
         [Range(0f, 2f)] public float Headshot = 2f;
 
+        [Header("Grenades")]
+        [Range(0f, 1f)] public float Grenades = 0.65f;
+
         [Header("Characters")]
         [Range(0f, 1f)] public float Bleeding = 1f;
         [Range(0f, 1f)] public float Medicine = 1f;

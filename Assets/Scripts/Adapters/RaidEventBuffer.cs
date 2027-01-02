@@ -97,6 +97,7 @@ namespace Adapters
         // Payload archetype (A2) для ProjectileHit + EntityHit events — drives per-payload
         // impact VFX swap, blood-decal suppression, rim-flash tint.
         public PayloadArchetypeKey Archetype;
+        public GrenadeType Grenade; // GrenadeSpawned, GrenadeExploded
         // Arena: came from another peer. Views react to it as usual, but it is neither
         // sent back nor allowed to create authoritative results such as loot.
         public bool IsReplicated;
@@ -334,22 +335,24 @@ namespace Adapters
             });
         }
 
-        public void GrenadeSpawned(EId id, Vector3 position, Vector3 velocity)
+        public void GrenadeSpawned(EId id, Vector3 position, Vector3 velocity, GrenadeType type = GrenadeType.Frag)
         {
             _events.Add(new RaidEvent
             {
                 Type = RaidEventType.GrenadeSpawned,
+                Grenade = type,
                 Id = id,
                 Position = position,
                 Direction = velocity,
             });
         }
 
-        public void GrenadeExploded(EId id, Vector3 position)
+        public void GrenadeExploded(EId id, Vector3 position, GrenadeType type = GrenadeType.Frag)
         {
             _events.Add(new RaidEvent
             {
                 Type = RaidEventType.GrenadeExploded,
+                Grenade = type,
                 Id = id,
                 Position = position,
             });

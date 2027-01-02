@@ -124,6 +124,20 @@ namespace View.Audio
             return group;
         }
 
+        const string GrenadeRoot = "Audio/Grenades";
+        readonly AudioClip[][] _grenadeBursts =
+        {
+            LoadNamed(GrenadeRoot, "frag_1", "frag_2", "frag_3"),
+            LoadNamed(GrenadeRoot, "shock_1", "shock_2", "shock_3"),
+            LoadNamed(GrenadeRoot, "fire_1", "fire_2", "fire_3"),
+            LoadNamed(GrenadeRoot, "impact_1", "impact_2", "impact_3"),
+        };
+        public AudioClip[] GrenadeBurst(GrenadeType type) => _grenadeBursts[(int)type];
+        public readonly AudioClip[] GrenadeThrow = LoadNamed(GrenadeRoot, "throw_1", "throw_2");
+        public readonly AudioClip[] GrenadeBounce = LoadNamed(GrenadeRoot, "bounce_1", "bounce_2", "bounce_3");
+        public readonly AudioClip[] Stunned = Load("Audio/Environment/RandomEvents/Electric/Crackle");
+        public readonly AudioClip FireLoop = Resources.Load<AudioClip>("Audio/Environment/Emitters/campfire_loop");
+
         public readonly AudioClip[] FleshImpacts = Load("Audio/Impacts/Flesh");
         public readonly AudioClip[] ArmorImpacts = Load("Audio/Impacts/Armor");
         public readonly AudioClip[] Ricochets = Load("Audio/Impacts/Ricochet");

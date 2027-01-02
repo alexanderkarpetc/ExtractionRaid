@@ -893,7 +893,8 @@ namespace Session
                     player.IsADS = context.Input.AdsPressed
                                    && !player.IsRolling
                                    && !player.AreHandsBusy
-                                   && !player.IsInMenu;
+                                   && !player.IsInMenu
+                                   && !StatusEffectSystem.IsStunned(RaidState, player.Id);
                     float adsTarget = player.IsADS ? 1f : 0f;
                     float adsSpeed = 1f / Mathf.Max(0.01f, DevCheats.AdsTransitionTime);
                     player.AdsBlend = Mathf.MoveTowards(player.AdsBlend, adsTarget,
@@ -932,8 +933,8 @@ namespace Session
             bool medicinePaused = Arena == null && actor?.IsPaused == true
                 && (actor.IsUsingMedkit || actor.IsUsingBandage);
             if (!medicinePaused) QuickSlotSystem.Tick(RaidState, in context);
-            GrenadeSystem.Tick(RaidState, in context);
             var medicineInventory = App.Instance.Player.Inventory;
+            GrenadeSystem.Tick(RaidState, medicineInventory, in context);
             if (!medicinePaused) MedkitSystem.Tick(RaidState, medicineInventory, in context);
             StatusEffectSystem.Tick(RaidState, in context);
             if (!medicinePaused) BandageSystem.Tick(RaidState, medicineInventory, in context);
@@ -957,6 +958,7 @@ namespace Session
 
             ProjectileSystem.Tick(RaidState, in context);
             GrenadeSystem.TickExplosions(RaidState, in context);
+            FireSystem.Tick(RaidState, in context);
             ExtractionSystem.Tick(RaidState, in context);
             // After extraction (a run that just completed wins the tie), before DamageSystem so the
             // timeout death lands in the same frame's death processing as any other kill.

@@ -7,9 +7,16 @@ namespace Adapters
     public class GrenadePositionAdapter : IGrenadePositionAdapter
     {
         readonly Dictionary<EId, Transform> _tracked = new();
+        readonly HashSet<EId> _impacted = new();
 
         public void Register(EId id, Transform transform) => _tracked[id] = transform;
-        public void Unregister(EId id) => _tracked.Remove(id);
+        public void MarkImpacted(EId id) => _impacted.Add(id);
+
+        public void Unregister(EId id)
+        {
+            _tracked.Remove(id);
+            _impacted.Remove(id);
+        }
 
         public Vector3? GetPosition(EId id)
         {
@@ -18,6 +25,12 @@ namespace Adapters
             return null;
         }
 
-        public void Clear() => _tracked.Clear();
+        public bool HasImpacted(EId id) => _impacted.Contains(id);
+
+        public void Clear()
+        {
+            _tracked.Clear();
+            _impacted.Clear();
+        }
     }
 }

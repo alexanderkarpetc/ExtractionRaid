@@ -27,6 +27,8 @@ namespace View.UI
         public static string EmojiFor(StatusEffectInstance e) => e.Type switch
         {
             StatusEffectType.Bleeding => "🩸",
+            StatusEffectType.Stunned => "⚡",
+            StatusEffectType.Burning => "🔥",
             _ => "?",
         };
 
@@ -38,6 +40,8 @@ namespace View.UI
         {
             StatusEffectType.Bleeding when e.Level >= 2 => "bh-status-tile--bleed-heavy",
             StatusEffectType.Bleeding                   => "bh-status-tile--bleed-light",
+            StatusEffectType.Stunned => "bh-status-tile--stunned",
+            StatusEffectType.Burning => "bh-status-tile--burning",
             _ => "bh-status-tile--bleed-light",
         };
 
@@ -52,16 +56,20 @@ namespace View.UI
         {
             StatusEffectType.Bleeding when e.Level >= 2 => new Color(0.82f, 0.10f, 0.10f, 0.95f), // ≈ rgba(210,25,25,0.95)
             StatusEffectType.Bleeding                   => new Color(0.59f, 0.12f, 0.12f, 0.85f), // ≈ rgba(150,30,30,0.85)
+            StatusEffectType.Stunned => new Color(0.08f, 0.35f, 0.59f, 0.92f),
+            StatusEffectType.Burning => new Color(0.55f, 0.20f, 0.04f, 0.92f),
             _ => new Color(0.5f, 0.5f, 0.5f, 0.8f),
         };
 
         /// <summary>
         /// Procedural icon shape index (consumed by `StatusEffectIcon.shader` `_IconShape`).
-        /// 0 = blood drop, 1 = cross (X), 2 = spiral (future).
+        /// 0 = drop (blood, flame), 1 = cross (X), 2 = spiral (future), 3 = lightning bolt.
         /// </summary>
         public static int IconShapeFor(StatusEffectInstance e) => e.Type switch
         {
             StatusEffectType.Bleeding => 0, // drop
+            StatusEffectType.Stunned => 3,
+            StatusEffectType.Burning => 0, // the drop reads as a flame in orange
             _ => 0,
         };
 
@@ -74,6 +82,8 @@ namespace View.UI
         {
             // Bright red drop on dark/medium-red bg — same red-on-red palette as the HUD emoji.
             StatusEffectType.Bleeding => new Color(1f, 0.3f, 0.3f, 1f),
+            StatusEffectType.Stunned => new Color(0.55f, 0.92f, 1f, 1f),
+            StatusEffectType.Burning => new Color(1f, 0.62f, 0.1f, 1f),
             _ => new Color(1f, 1f, 1f, 1f),
         };
     }

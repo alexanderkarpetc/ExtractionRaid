@@ -43,7 +43,12 @@ namespace Game.Editor
             public string  Before;
             public Color   Glow = new Color(0.25f, 0.95f, 0.80f);
 
-            public string PrefabPath => Name == Magazine ? MagazinePath : $"{ModuleRoot}/{Name}.prefab";
+            // Other model sets keep their files elsewhere.
+            public string ModelFolder = ModelRoot, MaterialFolder = MaterialRoot, PrefabFolder = ModuleRoot;
+            public float  Scale = 1f;
+            public string Colliders = "Немає";
+
+            public string PrefabPath => Name == Magazine ? MagazinePath : $"{PrefabFolder}/{Name}.prefab";
         }
 
         internal static Model Define(string name, Accent accent, Vector3 min, Vector3 max, string copyFrom = null)
@@ -84,7 +89,7 @@ namespace Game.Editor
 
         internal static bool TryLoadMesh(Model model)
         {
-            string path = $"{ModelRoot}/SM_{model.Name}.fbx";
+            string path = $"{model.ModelFolder}/SM_{model.Name}.fbx";
             var importer = AssetImporter.GetAtPath(path) as ModelImporter;
             if (importer == null)
             {
@@ -144,12 +149,12 @@ namespace Game.Editor
 
         static Material BuildMaterial(Model model, string suffix, Color emission, float brightness)
         {
-            string path = $"{MaterialRoot}/M_{model.Name}{suffix}.mat";
+            string path = $"{model.MaterialFolder}/M_{model.Name}{suffix}.mat";
             var material = AssetDatabase.LoadAssetAtPath<Material>(path);
             if (material != null) return material;
 
             material = new Material(Shader.Find("ExtractShaders/VibeCharacterShader"));
-            material.SetTexture("_Texture", AssetDatabase.LoadAssetAtPath<Texture2D>($"{ModelRoot}/T_{model.Name}_BaseColor.png"));
+            material.SetTexture("_Texture", AssetDatabase.LoadAssetAtPath<Texture2D>($"{model.ModelFolder}/T_{model.Name}_BaseColor.png"));
             material.SetFloat("_Saturate", 1.1f);
             // The shader averages the plain and the tinted colour, so a neutral tint needs full strength.
             material.SetColor("_Color2", Color.white);
@@ -299,8 +304,8 @@ namespace Game.Editor
                 pictures[$"{model.Name}-angled.png"] = Render(prefab, new Vector3(20f, -125f, 0f));
                 pictures[$"{model.Name}-top.png"]    = Render(prefab, new Vector3(60f, -90f, 0f));
 
-                var texture = AssetDatabase.LoadAssetAtPath<Texture2D>($"{ModelRoot}/T_{model.Name}_BaseColor.png");
-                var size = Vector3.Scale(model.Mesh.bounds.size, model.Name == Magazine ? Vector3.one * MagazineScale : Vector3.one);
+                var texture = AssetDatabase.LoadAssetAtPath<Texture2D>($"{model.ModelFolder}/T_{model.Name}_BaseColor.png");
+                var size = model.Mesh.bounds.size * (model.Name == Magazine ? MagazineScale : model.Scale);
                 batch.items.Add(new Item
                 {
                     action    = model.CopyFrom != null || model.Before == "—" ? "Додано" : "Оновлено",
@@ -311,7 +316,7 @@ namespace Game.Editor
                     after     = Triangles(model.Mesh),
                     materials = model.Mesh.subMeshCount,
                     texture   = $"Base Color · {texture.width} × {texture.height}",
-                    colliders = model.Name == Magazine ? "BoxCollider" : "Немає",
+                    colliders = model.Name == Magazine ? "BoxCollider" : model.Colliders,
                     note      = $"Геометрію та текстуру створено скриптом {generator}.",
                 });
             }

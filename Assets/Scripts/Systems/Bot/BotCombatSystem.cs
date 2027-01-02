@@ -17,6 +17,8 @@ namespace Systems.Bot
                 if (!state.HealthMap.TryGetValue(bot.Id, out var hp) || !hp.IsAlive)
                     continue;
 
+                if (StatusEffectSystem.IsStunned(state, bot.Id)) continue;
+
                 if (!BotConstants.TryGetConfig(bot.TypeId, out var config))
                     continue;
 
@@ -265,17 +267,7 @@ namespace Systems.Bot
                 horizontalDir = Vector3.forward;
             horizontalDir.Normalize();
 
-            var velocity = GrenadeSystem.ComputeThrowVelocity(horizontalDir, dist);
-            var spawnPos = bot.Position + Vector3.up * GrenadeConstants.LaunchHeight + horizontalDir * 0.5f;
-
-            var id = state.AllocateEId();
-            var grenade = GrenadeEntityState.Create(
-                id, bot.Id, state.ElapsedTime,
-                GrenadeConstants.FuseTime, GrenadeConstants.Damage, GrenadeConstants.ExplosionRadius);
-
-            state.Grenades.Add(grenade);
-            ctx.Events.GrenadeSpawned(id, spawnPos, velocity);
-
+            GrenadeSystem.Launch(state, bot.Id, bot.Position, horizontalDir, dist, GrenadeCatalog.Frag, in ctx);
             bot.Blackboard.GrenadesRemaining--;
         }
     }

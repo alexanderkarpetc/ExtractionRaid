@@ -3,6 +3,8 @@ namespace State
     public enum StatusEffectType : byte
     {
         Bleeding,
+        Stunned, // cannot move, dodge, shoot or use items
+        Burning,
     }
 
     public class StatusEffectInstance
@@ -12,5 +14,6 @@ namespace State
         public int Level = 1; // 1 = light, 2 = heavy (for Bleeding)
         public float AppliedTime;
         public float LastTickTime;
+        public float EndTime; // 0 = lasts until something removes it
     }
 }

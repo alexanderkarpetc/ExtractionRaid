@@ -30,7 +30,17 @@ namespace Systems
                         case StatusEffectType.Bleeding:
                             TickBleed(effect, health, entityId, state, context);
                             break;
+                        case StatusEffectType.Burning:
+                            TickBurn(effect, health, entityId, state, context);
+                            break;
                     }
+
+                    if (effect.EndTime > 0f && state.ElapsedTime >= effect.EndTime)
+                    {
+                        effects.RemoveAt(i);
+                        context.Events.StatusEffectRemoved(entityId, effect.Type.ToString());
+                    }
+                    if (!health.IsAlive) break;
                 }
             }
         }
@@ -53,6 +63,24 @@ namespace Systems
             bool suppressBleedDamage = isPlayerVictim
                 && (context.CheatsConfig.GodMode || context.CheatsConfig.IgnoreBleedOnPlayer);
 
+            ApplyTickDamage(effect, health, entityId, state, dmg, suppressBleedDamage, context);
+        }
+
+        static void TickBurn(StatusEffectInstance effect, HealthState health,
+            EId entityId, RaidState state, in RaidContext context)
+        {
+            if (state.ElapsedTime - effect.LastTickTime < StatusEffectConstants.BurnTickInterval)
+                return;
+
+            effect.LastTickTime = state.ElapsedTime;
+            bool godMode = context.CheatsConfig.GodMode && state.PlayerEntity?.Id == entityId;
+            ApplyTickDamage(effect, health, entityId, state, StatusEffectConstants.BurnDamagePerTick, godMode, context);
+        }
+
+        // isBleed on the events below means "damage over time": a quiet popup and no hit reaction.
+        static void ApplyTickDamage(StatusEffectInstance effect, HealthState health, EId entityId,
+            RaidState state, float dmg, bool suppressBleedDamage, in RaidContext context)
+        {
             if (!suppressBleedDamage)
                 DamageSystem.ApplyCombatDamage(state, health, entityId, effect.SourceId, dmg);
 
@@ -121,6 +149,31 @@ namespace Systems
                 LastTickTime = state.ElapsedTime,
             });
         }
+
+        /// <summary>An effect that wears off by itself. Applying it again only extends it.</summary>
+        public static void ApplyTimed(RaidState state, EId entityId, StatusEffectType type, EId sourceId,
+            float duration, Adapters.IRaidEvents events)
+        {
+            float endTime = state.ElapsedTime + duration;
+            if (state.StatusEffects.TryGetValue(entityId, out var effects))
+            {
+                foreach (var effect in effects)
+                {
+                    if (effect.Type != type) continue;
+                    if (endTime > effect.EndTime) effect.EndTime = endTime;
+                    effect.SourceId = sourceId;
+                    return;
+                }
+            }
+
+            ApplyEffect(state, entityId, type, sourceId);
+            effects = state.StatusEffects[entityId];
+            effects[effects.Count - 1].EndTime = endTime;
+            events.StatusEffectApplied(entityId, type.ToString());
+        }
+
+        public static bool IsStunned(RaidState state, EId entityId) =>
+            HasEffect(state, entityId, StatusEffectType.Stunned);
 
         public static void RemoveEffect(RaidState state, EId entityId, StatusEffectType type)
         {

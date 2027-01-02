@@ -16,6 +16,9 @@ namespace Systems
             "Advanced_Medkit",
             "Bandage",
             "Grenade",
+            "Grenade_Shock",
+            "Grenade_Fire",
+            "Grenade_Impact",
         };
 
         public static bool IsAssignable(string definitionId) =>

@@ -401,19 +401,21 @@ namespace Systems
             return -1;
         }
 
-        public static int CountGrenades(InventoryState inventory)
+        /// <summary>Occupied backpack slots with this item. For items that do not stack.</summary>
+        public static int CountItems(InventoryState inventory, string definitionId)
         {
             int count = 0;
             for (int i = 0; i < InventoryState.BackpackSize; i++)
-                if (inventory.Backpack[i]?.DefinitionId == "Grenade") count++;
+                if (inventory.Backpack[i]?.DefinitionId == definitionId) count++;
             return count;
         }
 
-        public static bool ConsumeOneGrenade(InventoryState inventory)
+        /// <summary>Removes one item that does not stack.</summary>
+        public static bool ConsumeOne(InventoryState inventory, string definitionId)
         {
             for (int i = 0; i < InventoryState.BackpackSize; i++)
             {
-                if (inventory.Backpack[i]?.DefinitionId == "Grenade")
+                if (inventory.Backpack[i]?.DefinitionId == definitionId)
                 {
                     inventory.Backpack[i] = null;
                     inventory.Version++;

@@ -6,6 +6,7 @@
 //   0 = blood drop (bleed L1, L2 — color encodes severity)
 //   1 = X cross    (fracture, future)
 //   2 = spiral     (pain, future)
+//   3 = lightning bolt (stun)
 
 Shader "BattleHud/StatusEffectIcon"
 {
@@ -18,7 +19,7 @@ Shader "BattleHud/StatusEffectIcon"
         _OutlineWidth ("Outline width (UV units)", Range(0, 0.15)) = 0.04
         _EdgeSoftness ("Edge softness", Range(0.001, 0.05)) = 0.01
         _CornerRadius ("Tile corner radius (UV units)", Range(0, 0.5)) = 0.12
-        _IconShape ("Icon shape (0=drop, 1=cross, 2=spiral)", Float) = 0
+        _IconShape ("Icon shape (0=drop, 1=cross, 2=spiral, 3=bolt)", Float) = 0
     }
 
     SubShader
@@ -92,11 +93,35 @@ Shader "BattleHud/StatusEffectIcon"
                 return max(a, b) - thickness * 1.414;
             }
 
+            // SDF triangle.
+            float sdTriangle(float2 p, float2 a, float2 b, float2 c)
+            {
+                float2 e0 = b - a, e1 = c - b, e2 = a - c;
+                float2 v0 = p - a, v1 = p - b, v2 = p - c;
+                float2 q0 = v0 - e0 * saturate(dot(v0, e0) / dot(e0, e0));
+                float2 q1 = v1 - e1 * saturate(dot(v1, e1) / dot(e1, e1));
+                float2 q2 = v2 - e2 * saturate(dot(v2, e2) / dot(e2, e2));
+                float s = sign(e0.x * e2.y - e0.y * e2.x);
+                float2 d = min(min(float2(dot(q0, q0), s * (v0.x * e0.y - v0.y * e0.x)),
+                                   float2(dot(q1, q1), s * (v1.x * e1.y - v1.y * e1.x))),
+                                   float2(dot(q2, q2), s * (v2.x * e2.y - v2.y * e2.x)));
+                return -sqrt(d.x) * sign(d.y);
+            }
+
+            // Lightning bolt: two blades that overlap in the middle.
+            float sdBolt(float2 p)
+            {
+                float top = sdTriangle(p, float2(0.10, 0.38), float2(-0.22, -0.05), float2(0.06, -0.05));
+                float bottom = sdTriangle(p, float2(-0.10, -0.38), float2(0.22, 0.05), float2(-0.06, 0.05));
+                return min(top, bottom);
+            }
+
             // Pick shape SDF by index.
             float sampleShape(float2 p)
             {
                 int shape = (int)(_IconShape + 0.5);
                 if (shape == 1) return sdCross(p, 0.06);
+                if (shape == 3) return sdBolt(p);
                 // Default: drop (also used by shape 2 spiral until implemented).
                 return sdDrop(p);
             }

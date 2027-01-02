@@ -98,6 +98,14 @@ namespace State
             PathCornerCount = 0;
         }
 
+        /// <summary>A stun breaks an attack. Resting phases and the rally run on.</summary>
+        public void Interrupt()
+        {
+            if (Phase == BotAbilityPhase.Vent || Phase == BotAbilityPhase.Rally) return;
+            Phase = BotAbilityPhase.None;
+            Telegraph = BotTelegraph.None;
+        }
+
         public void ShowCue(BotCue cue, float now, float duration)
         {
             Cue = cue;

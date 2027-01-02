@@ -37,8 +37,8 @@ namespace Adapters
         void WeaponChargeCompleted(string prefabId);
         void WeaponChargeCancelled(string prefabId);
 
-        void GrenadeSpawned(EId id, Vector3 position, Vector3 velocity);
-        void GrenadeExploded(EId id, Vector3 position);
+        void GrenadeSpawned(EId id, Vector3 position, Vector3 velocity, GrenadeType type = GrenadeType.Frag);
+        void GrenadeExploded(EId id, Vector3 position, GrenadeType type = GrenadeType.Frag);
         void GrenadeDespawned(EId id);
 
         void MedkitUseStarted();

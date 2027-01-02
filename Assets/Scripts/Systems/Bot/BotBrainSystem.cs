@@ -22,6 +22,13 @@ namespace Systems.Bot
                 bot.ClearIntents();
                 bot.Blackboard.DebugStatus = "Idle";
 
+                if (StatusEffectSystem.IsStunned(state, bot.Id))
+                {
+                    bot.IsRolling = false;
+                    bot.Blackboard.DebugStatus = "Stunned";
+                    continue;
+                }
+
                 // Reaction gate: the timer runs from target acquisition and unlocks the
                 // whole response chain (facing, chase, fire) at once. Gating only the
                 // first shot was a tell — the bot would whip around instantly, then
@@ -43,6 +50,13 @@ namespace Systems.Bot
 
                 var tree = BotTreeBuilder.GetOrBuild(in config);
                 tree.Tick(bot, state, in ctx, in config);
+
+                // Nobody stands in a fire, whatever else they were doing.
+                if (FireSystem.TryGetEscape(state, bot.Position, bot.FacingDirection, out var escape))
+                {
+                    bot.DesiredVelocity = escape * config.ChaseSpeed;
+                    bot.SpeedLimit = 0f;
+                }
 
                 if (bb.HasTarget && !bb.IsAlert && (bot.Ability == null || bot.Ability.Phase == BotAbilityPhase.None))
                     bb.DebugStatus = "Reacting...";

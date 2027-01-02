@@ -76,6 +76,25 @@ namespace View
                         }
                         break;
 
+                    case RaidEventType.GrenadeExploded when player != null:
+                    {
+                        // Felt fully next to the blast and not at all three radii away.
+                        float reach = Constants.GrenadeCatalog.Get(e.Grenade).Radius * 3f;
+                        float closeness = 1f - Mathf.Clamp01(Vector3.Distance(e.Position, player.Position) / reach);
+                        if (closeness <= 0f) break;
+                        float power = e.Grenade switch
+                        {
+                            State.GrenadeType.Frag => 6f,
+                            State.GrenadeType.Impact => 4.5f,
+                            _ => 3f,
+                        };
+                        _shake.Tremor(
+                            magnitude:        cfg.FireTremorMagnitude * power * closeness * scale,
+                            durationUnscaled: 0.35f,
+                            frequency:        cfg.TremorFrequency);
+                        break;
+                    }
+
                     case RaidEventType.EntityDamaged:
                         if (player != null && e.Id == player.Id)
                         {

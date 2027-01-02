@@ -75,6 +75,16 @@
     border-color: rgba(255, 200, 80, 0.95);
 }
 
+.bh-status-tile--stunned {
+    background-color: rgba(20, 90, 150, 0.92);
+    border-color: rgba(140, 235, 255, 0.95);
+}
+
+.bh-status-tile--burning {
+    background-color: rgba(140, 50, 10, 0.92);
+    border-color: rgba(255, 160, 40, 0.95);
+}
+
 .bh-status-tile__icon {
     /* +70% bump from 22 → 38px so emoji icons read at glanceable distance.
      * Single value applies to every status type's tile uniformly. */

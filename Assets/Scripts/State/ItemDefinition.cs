@@ -130,7 +130,31 @@ namespace State
                 ["Grenade"] = new()
                 {
                     Id = "Grenade",
-                    DisplayName = "Grenade",
+                    DisplayName = "Frag Grenade",
+                    Category = ItemCategory.Throwable,
+                    AllowedSlots = ItemSlotType.Backpack,
+                    MaxStackSize = 1,
+                },
+                ["Grenade_Shock"] = new()
+                {
+                    Id = "Grenade_Shock",
+                    DisplayName = "Shock Grenade",
+                    Category = ItemCategory.Throwable,
+                    AllowedSlots = ItemSlotType.Backpack,
+                    MaxStackSize = 1,
+                },
+                ["Grenade_Fire"] = new()
+                {
+                    Id = "Grenade_Fire",
+                    DisplayName = "Fire Grenade",
+                    Category = ItemCategory.Throwable,
+                    AllowedSlots = ItemSlotType.Backpack,
+                    MaxStackSize = 1,
+                },
+                ["Grenade_Impact"] = new()
+                {
+                    Id = "Grenade_Impact",
+                    DisplayName = "Impact Grenade",
                     Category = ItemCategory.Throwable,
                     AllowedSlots = ItemSlotType.Backpack,
                     MaxStackSize = 1,
@@ -892,7 +916,7 @@ namespace State
 
             // Meds / throwables. Armor and ammo carry their own Value (ArmorCatalog, AmmoCatalog).
             Set("Bandage", 8); Set("Medkit", 45); Set("Advanced_Medkit", 110);
-            Set("Grenade", 35);
+            Set("Grenade", 35); Set("Grenade_Shock", 45); Set("Grenade_Fire", 45); Set("Grenade_Impact", 80);
 
             // Weapon-builder modules — valuable weapon parts.
             Set("BallisticRound", 55); Set("LaserCharge", 70);

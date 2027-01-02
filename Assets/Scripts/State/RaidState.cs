@@ -38,6 +38,7 @@ namespace State
         public PlayerEntityState PlayerEntity;
         public List<ProjectileEntityState> Projectiles;
         public List<GrenadeEntityState> Grenades;
+        public List<FireZoneState> FireZones;
         public Dictionary<EId, HealthState> HealthMap;
         public List<GroundItemState> GroundItems;
         public List<BotEntityState> Bots;
@@ -69,6 +70,7 @@ namespace State
                 _allocateEId = allocateEId,
                 Projectiles = new List<ProjectileEntityState>(),
                 Grenades = new List<GrenadeEntityState>(),
+                FireZones = new List<FireZoneState>(),
                 HealthMap = new Dictionary<EId, HealthState>(),
                 GroundItems = new List<GroundItemState>(),
                 Bots = new List<BotEntityState>(),

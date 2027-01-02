@@ -154,16 +154,18 @@ namespace Tests.EditMode.Fakes
         public bool GrenadeSpawnedCalled;
         public EId GrenadeSpawnedId;
         public Vector3 GrenadeSpawnedVelocity;
-        public void GrenadeSpawned(EId id, Vector3 position, Vector3 velocity)
+        public GrenadeType GrenadeSpawnedType;
+        public void GrenadeSpawned(EId id, Vector3 position, Vector3 velocity, GrenadeType type = GrenadeType.Frag)
         {
             GrenadeSpawnedCalled = true;
             GrenadeSpawnedId = id;
             GrenadeSpawnedVelocity = velocity;
+            GrenadeSpawnedType = type;
         }
 
         public bool GrenadeExplodedCalled;
         public EId GrenadeExplodedId;
-        public void GrenadeExploded(EId id, Vector3 position)
+        public void GrenadeExploded(EId id, Vector3 position, GrenadeType type = GrenadeType.Frag)
         {
             GrenadeExplodedCalled = true;
             GrenadeExplodedId = id;

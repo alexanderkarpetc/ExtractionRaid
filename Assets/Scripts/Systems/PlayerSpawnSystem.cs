@@ -140,6 +140,9 @@ namespace Systems
             inventory.Backpack[6] = ItemState.Create(state.AllocateEId(), "Grenade");
             inventory.Backpack[7] = ItemState.Create(state.AllocateEId(), "Medkit");
             inventory.Backpack[8] = ItemState.Create(state.AllocateEId(), "Bandage");
+            inventory.Backpack[9] = ItemState.Create(state.AllocateEId(), "Grenade_Shock");
+            inventory.Backpack[10] = ItemState.Create(state.AllocateEId(), "Grenade_Fire");
+            inventory.Backpack[11] = ItemState.Create(state.AllocateEId(), "Grenade_Impact");
 
             // Every kind of round for the two equipped guns, to compare them on the armor line-up.
             for (int tier = 0; tier < AmmoCatalog.TierCount; tier++)

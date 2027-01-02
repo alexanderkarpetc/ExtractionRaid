@@ -703,3 +703,18 @@ MonoBehaviour:
     DropWeight: 1
     MinDropCount: 1
     MaxDropCount: 2
+  - DefinitionId: Grenade_Shock
+    Price: 95
+    DropWeight: 15
+    MinDropCount: 1
+    MaxDropCount: 1
+  - DefinitionId: Grenade_Fire
+    Price: 95
+    DropWeight: 15
+    MinDropCount: 1
+    MaxDropCount: 1
+  - DefinitionId: Grenade_Impact
+    Price: 180
+    DropWeight: 6
+    MinDropCount: 1
+    MaxDropCount: 1

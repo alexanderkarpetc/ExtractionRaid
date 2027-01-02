@@ -190,7 +190,12 @@ namespace Editor
             Field("Grenade Mode", p.IsInGrenadeMode);
             Field("Grenade Charging", p.GrenadeThrowCharging);
             Field("Grenade Target Dist", p.GrenadeTargetDistance);
-            Field("Grenade Count", InventorySystem.CountGrenades(App.Instance.Player.Inventory));
+            Field("Selected Grenade", p.SelectedGrenade);
+            for (int i = 0; i < Constants.GrenadeCatalog.Count; i++)
+            {
+                var spec = Constants.GrenadeCatalog.Get((GrenadeType)i);
+                Field($"{spec.Type} Count", InventorySystem.CountItems(App.Instance.Player.Inventory, spec.ItemId));
+            }
             Field("Using Medkit", p.IsUsingMedkit);
             if (p.IsUsingMedkit)
             {
@@ -443,7 +448,7 @@ namespace Editor
                 if (!_grenadeFolds.ContainsKey(key)) _grenadeFolds[key] = false;
 
                 float fuseRemaining = Mathf.Max(0f, g.FuseTime - (state.ElapsedTime - g.SpawnTime));
-                string header = $"{g.Id} → Owner({g.OwnerId.Value})  [fuse {fuseRemaining:F1}s]";
+                string header = $"{g.Id} {g.Type} → Owner({g.OwnerId.Value})  [fuse {fuseRemaining:F1}s]";
 
                 _grenadeFolds[key] = EditorGUILayout.Foldout(_grenadeFolds[key], header, true);
                 if (!_grenadeFolds[key]) continue;
@@ -451,7 +456,15 @@ namespace Editor
             EditorGUI.indentLevel++;
             Field("Damage", g.Damage);
                 Field("Explosion Radius", g.ExplosionRadius);
+                Field("Impact Time", g.ImpactTime < 0f ? "In flight" : $"{g.ImpactTime:F2}s");
                 EditorGUI.indentLevel--;
+            }
+
+            for (int i = 0; i < state.FireZones.Count; i++)
+            {
+                var zone = state.FireZones[i];
+                Field($"Fire {zone.Id} r={zone.Radius:F1}",
+                    $"{zone.Position} owner {zone.OwnerId}, {Mathf.Max(0f, zone.EndTime - state.ElapsedTime):F1}s left");
             }
 
             EditorGUI.indentLevel--;
@@ -596,7 +609,9 @@ namespace Editor
                 for (int i = 0; i < effects.Count; i++)
                 {
                     float duration = state.ElapsedTime - effects[i].AppliedTime;
-                    Field(entityLabel, $"{effects[i].Type} ({duration:F1}s) from {effects[i].SourceId}");
+                    string left = effects[i].EndTime > 0f
+                        ? $", {Mathf.Max(0f, effects[i].EndTime - state.ElapsedTime):F1}s left" : "";
+                    Field(entityLabel, $"{effects[i].Type} ({duration:F1}s{left}) from {effects[i].SourceId}");
                 }
             }
 

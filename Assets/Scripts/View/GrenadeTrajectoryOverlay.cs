@@ -1,5 +1,6 @@
 using Constants;
 using State;
+using Systems;
 using UnityEngine;
 
 namespace View
@@ -10,6 +11,8 @@ namespace View
         LineRenderer _radiusLine;
         Vector3 _landingPoint;
         bool _hasLanding;
+        float _radius;
+        readonly Vector3[] _points = new Vector3[GrenadeConstants.MaxTrajectorySegments + 1];
 
         const int RadiusSegments = 48;
 
@@ -19,8 +22,6 @@ namespace View
             _trajectoryLine.startWidth = 0.05f;
             _trajectoryLine.endWidth = 0.05f;
             _trajectoryLine.material = new Material(Shader.Find("Sprites/Default"));
-            _trajectoryLine.startColor = new Color(1f, 0.4f, 0f, 0.8f);
-            _trajectoryLine.endColor = new Color(1f, 0.2f, 0f, 0.3f);
             _trajectoryLine.positionCount = 0;
             _trajectoryLine.useWorldSpace = true;
 
@@ -30,8 +31,6 @@ namespace View
             _radiusLine.startWidth = 0.04f;
             _radiusLine.endWidth = 0.04f;
             _radiusLine.material = new Material(Shader.Find("Sprites/Default"));
-            _radiusLine.startColor = new Color(1f, 0.15f, 0f, 0.5f);
-            _radiusLine.endColor = new Color(1f, 0.15f, 0f, 0.5f);
             _radiusLine.loop = true;
             _radiusLine.positionCount = 0;
             _radiusLine.useWorldSpace = true;
@@ -39,7 +38,7 @@ namespace View
 
         public void UpdateTrajectory(PlayerEntityState player)
         {
-            if (player == null || !player.IsInGrenadeMode || !player.GrenadeThrowCharging)
+            if (player == null || !player.IsInGrenadeMode)
             {
                 Hide();
                 return;
@@ -51,17 +50,16 @@ namespace View
 
             var horizontalDir = new Vector3(aimDir.x, 0f, aimDir.z).normalized;
 
-            var gravityVec = Physics.gravity;
-            float speed = GrenadeConstants.ComputeThrowSpeed(
-                player.GrenadeTargetDistance, Mathf.Abs(gravityVec.y));
-            float rad = GrenadeConstants.UpwardAngle * Mathf.Deg2Rad;
-            var throwDir = (horizontalDir * Mathf.Cos(rad) +
-                            Vector3.up * Mathf.Sin(rad)).normalized;
+            var spec = GrenadeCatalog.Get(player.SelectedGrenade);
+            _radius = spec.Radius;
+            // Faint while the grenade is only in hand, solid once the throw is being held.
+            SetColor(spec.Color, player.GrenadeThrowCharging ? 0.9f : 0.4f);
 
-            var velocity = throwDir * speed;
-            var pos = player.Position + Vector3.up * GrenadeConstants.LaunchHeight + horizontalDir * 0.5f;
+            var velocity = GrenadeSystem.ComputeThrowVelocity(horizontalDir, player.GrenadeTargetDistance);
+            var start = GrenadeConstants.LaunchPoint(player.Position, horizontalDir);
+            var pos = start;
 
-            var points = new Vector3[GrenadeConstants.MaxTrajectorySegments];
+            var points = _points;
             int count = 0;
             _hasLanding = false;
 
@@ -69,10 +67,12 @@ namespace View
             {
                 points[count++] = pos;
 
-                var nextPos = pos + velocity * GrenadeConstants.TrajectoryTimeStep;
-                velocity += gravityVec * GrenadeConstants.TrajectoryTimeStep;
+                var nextPos = GrenadeConstants.PositionAt(start, velocity,
+                    (i + 1) * GrenadeConstants.TrajectoryTimeStep);
 
-                if (Physics.Linecast(pos, nextPos, out var hit))
+                // Interaction zones and other triggers do not stop a grenade.
+                if (Physics.Linecast(pos, nextPos, out var hit, Physics.DefaultRaycastLayers,
+                        QueryTriggerInteraction.Ignore))
                 {
                     points[count++] = hit.point;
                     _landingPoint = hit.point;
@@ -95,6 +95,17 @@ namespace View
             UpdateRadiusCircle();
         }
 
+        void SetColor(Color color, float alpha)
+        {
+            color.a = alpha;
+            _trajectoryLine.startColor = color;
+            color.a = alpha * 0.4f;
+            _trajectoryLine.endColor = color;
+            color.a = alpha * 0.6f;
+            _radiusLine.startColor = color;
+            _radiusLine.endColor = color;
+        }
+
         void UpdateRadiusCircle()
         {
             if (!_hasLanding)
@@ -103,7 +114,7 @@ namespace View
                 return;
             }
 
-            var radius = GrenadeConstants.ExplosionRadius;
+            var radius = _radius;
             _radiusLine.positionCount = RadiusSegments;
             var center = _landingPoint + Vector3.up * 0.05f;
 
@@ -129,7 +140,7 @@ namespace View
             if (!_hasLanding) return;
 
             Gizmos.color = new Color(1f, 0.2f, 0f, 0.4f);
-            Gizmos.DrawWireSphere(_landingPoint, GrenadeConstants.ExplosionRadius);
+            Gizmos.DrawWireSphere(_landingPoint, _radius);
         }
     }
 }
